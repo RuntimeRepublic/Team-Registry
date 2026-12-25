@@ -5,7 +5,7 @@ on:
     - cron: '7 * * * *'   # hourly
   push:
     branches: [main]
-    paths: ['teams/**', '.github/registry/**']
+    paths: ['teams/**', 'members/**', '.github/registry/**']
   discussion:
     types: [created, edited, closed, reopened, deleted]
   workflow_dispatch:

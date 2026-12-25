@@ -8,6 +8,8 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const LEVELS = ['federal', 'state', 'county', 'city', 'school'];
 const MAX_PARAGRAPHS = 3;
 const MAX_WORDS = 250;
+const LOGIN = /^[a-z0-9](?:[a-z0-9-]{0,38})$/;
+const CALLSIGN = /^[A-Za-z0-9]{3,20}$/;
 
 function storyProblems(text) {
   const paras = text.trim().split(/\n\s*\n/).filter((p) => p.trim());
@@ -55,6 +57,18 @@ function stateProblems(s) {
   return out;
 }
 
+function memberProblems(m, file) {
+  const out = [];
+  const login = file.replace(/\.json$/, '');
+  if (!m || m.format !== 'member/1') out.push('format must be "member/1".');
+  if (!m) return out;
+  if (!LOGIN.test(m.login || '')) out.push('login: your GitHub username in lower case.');
+  if (m.login !== login) out.push(`login "${m.login}" must match the file name "${login}.json".`);
+  if (!CALLSIGN.test(m.callsign || '')) out.push('callsign: 3 to 20 letters and digits, no spaces.');
+  if (m.approved && !DATE.test(m.approved)) out.push('approved must be YYYY-MM-DD (or blank until a team admin approves).');
+  return out;
+}
+
 function readJson(file, problems, label) {
   try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { problems.push(`${label}: not valid JSON (${e.message}). Check commas and quotes.`); return null; }
 }
@@ -72,10 +86,21 @@ function checkAll(root) {
     if (fs.existsSync(path.join(p, 'calendar.json'))) { const c = readJson(path.join(p, 'calendar.json'), problems, `teams/${slug}/calendar.json`); if (c) calendarProblems(c).forEach(tag); }
     if (fs.existsSync(path.join(p, 'state.json'))) { const s = readJson(path.join(p, 'state.json'), problems, `teams/${slug}/state.json`); if (s) stateProblems(s).forEach(tag); }
   }
+  const mdir = path.join(root, 'members');
+  if (fs.existsSync(mdir)) {
+    const seen = {};
+    for (const f of fs.readdirSync(mdir).filter((x) => x.endsWith('.json')).sort()) {
+      const m = readJson(path.join(mdir, f), problems, `members/${f}`);
+      memberProblems(m, f).forEach((x) => problems.push(`members/${f}: ${x}`));
+      const k = m && typeof m.callsign === 'string' ? m.callsign.toLowerCase() : null;
+      if (k && seen[k]) problems.push(`members/${f}: call sign "${m.callsign}" is already used by members/${seen[k]} (capitals don't count).`);
+      else if (k) seen[k] = f;
+    }
+  }
   return problems;
 }
 
-module.exports = { storyProblems, teamProblems, calendarProblems, stateProblems, checkAll };
+module.exports = { memberProblems, storyProblems, teamProblems, calendarProblems, stateProblems, checkAll };
 
 if (require.main === module) {
   const problems = checkAll(process.argv[2] || '.');

@@ -28,3 +28,10 @@ test('registry: real Team America folder builds, story split into paragraphs, da
   assert.equal(t.days_left, R.daysLeft('2028-04-15', '2026-12-25'));
   assert.equal(t.activity.onboarding.length, 1);
 });
+
+test('members: approved call signs only, keyed by login', () => {
+  const m = R.readMembers(root);
+  assert.equal(m.jhodges07, 'Longbow');
+  const reg = R.build({ root, activities: {}, discussions: [], today: '2026-12-25' });
+  assert.equal(reg.members.jhodges07, 'Longbow');
+});
