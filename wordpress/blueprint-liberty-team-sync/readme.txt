@@ -1,5 +1,5 @@
 === Blueprint Liberty Team Sync ===
-Version: 0.10.0
+Version: 0.11.0
 
 Copies the Team-America GitHub roster (members/ folder) into the private BuddyPress "Team America" group each night (3:17 AM site time).
 
@@ -51,3 +51,5 @@ Install: Plugins > Add New > Upload Plugin > choose blueprint-liberty-team-sync.
 0.9.0: Lots. Parcel lines from the county public parcel map (Sedgwick County first) appear when zoomed in to neighborhood level, loaded a tile at a time. Hover shows the parcel number (PIN) and acres only, no owner names; a note links to the County property tax site to look a PIN up. A Lots checkbox turns them off. The map can now zoom in further.
 
 0.10.0: My Map tab on each member's own profile (only they see it). The member taps their home once; the point is saved only in that browser and never sent to the site. Optional: keep a rough 1 km square on the site so other devices open on the same neighborhood (delete any time). Buttons: Set my home, My home, Who taxes my home (worked out on the device), Forget. Teammates show at county level only.
+
+0.11.0: Icon header: Plan, Learn, Map, Teams, Act and Me (Me shows Log in / Join, or Profile, My Map, My Districts, Invite and Log out). Items come from the "Icon Menu" in Appearance > Menus. Plan opens as a flat two-column panel. On phones the icons become a bottom bar. Tools > Team Sync: Off / Preview (admins only) / On. When shown it replaces the Elementor header (and its top bar).
