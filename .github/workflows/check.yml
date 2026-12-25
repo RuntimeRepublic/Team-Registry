@@ -20,3 +20,12 @@ jobs:
         run: node --test .github/check/check.test.js
       - name: Check every team folder
         run: node .github/check/check.js .
+
+  plugin:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: PHP tests and lint
+        run: |
+          for f in $(find wordpress -name '*.php'); do php -l "$f"; done
+          php wordpress/tests/test-logic.php
