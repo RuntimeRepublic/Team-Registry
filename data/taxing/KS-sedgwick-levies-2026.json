@@ -234,47 +234,58 @@
   "recreation": {
    "0803": {
     "mills": 7.404,
-    "line": 96
+    "line": 96,
+    "city_mills": 0
    },
    "0805": {
     "mills": 7.0,
-    "line": 98
+    "line": 98,
+    "city_mills": 0
    },
    "0806": {
     "mills": 5.901,
-    "line": 99
+    "line": 99,
+    "city_mills": 0
    },
    "0807": {
     "mills": 2.999,
-    "line": 100
+    "line": 100,
+    "city_mills": 0
    },
    "0809": {
     "mills": 1.0,
-    "line": 102
+    "line": 102,
+    "city_mills": 0
    },
    "0811": {
     "mills": 3.607,
-    "line": 104
+    "line": 104,
+    "city_mills": 0
    },
    "0813": {
     "mills": 5.588,
-    "line": 106
+    "line": 106,
+    "city_mills": 0
    },
    "0814": {
     "mills": 2.22,
-    "line": 107
+    "line": 107,
+    "city_mills": 0
    },
    "0815": {
     "mills": 1.0,
-    "line": 108
+    "line": 108,
+    "city_mills": 0
    },
    "0818": {
     "mills": 3.294,
-    "line": 111
+    "line": 111,
+    "city_mills": 0
    },
    "0819": {
     "mills": 2.0,
-    "line": 112
+    "line": 112,
+    "city_mills": 0
    }
   },
   "township": {
@@ -520,7 +531,7 @@
  },
  "rules": [
   "Inside a city, a township adds only its city share (the township General column, which the city's row shows in its Township column, lines 66-84); outside cities it adds its full total (lines 120-145).",
-  "School districts use the Total w/o Rec column (lines 94-113). Recreation commission levies are added separately where the County map has a recreation district boundary.",
+  "School districts use the Total w/o Rec column (lines 94-113). Recreation commission levies are added where the County map has a recreation district boundary, but not inside cities: the Clerk's city rows (lines 30-34, 42-45, 66-84) list the school levy without recreation, and their totals leave it out.",
   "Residential property: the first $75,000 of appraised value is exempt from the 20-mill school general fund levy (K.S.A. 79-201x), shown as general_20 for each school district.",
   "Districts on the map with no 2026 levy on the sheet (for example Delano Township, Jamesburg Park Cemetery, the industrial districts) add nothing and are marked as no 2026 levy."
  ]

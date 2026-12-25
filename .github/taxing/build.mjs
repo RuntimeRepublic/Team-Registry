@@ -80,7 +80,7 @@ function verify(c, raw) {
           if (!geoContains(d.f, p)) continue;
           const row = L.layers[k] && L.layers[k][d.id];
           if (!row || typeof row.mills !== 'number') continue;
-          tot += k === 'township' && typeof row.city_mills === 'number' ? row.city_mills : row.mills;
+          tot += (k === 'township' || k === 'recreation') && typeof row.city_mills === 'number' ? row.city_mills : row.mills;
         }
       }
       tot = Math.round(tot * 1000) / 1000;
