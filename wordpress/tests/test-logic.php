@@ -59,4 +59,11 @@ check( 'extras: bad calendar date dropped, unsafe link blanked', count( $bad['ca
 check( 'extras: idea with outside link and bad login cleaned', $bad['ideas'][0]['url'] === '' && $bad['ideas'][0]['login'] === null );
 check( 'pct: 2 of 13 is 15, null is 0, over 100 capped', blts_pct( 2, 13 ) === 15 && blts_pct( null, 13 ) === 0 && blts_pct( 20, 13 ) === 100 );
 
+// 0.4: district codes from My Districts boxes.
+check( 'district: "KS-4" is U.S. House 04', blts_district_code( 'cd', 'KS-4' ) === '04' );
+check( 'district: "27" is state senate 027', blts_district_code( 'sldu', '27' ) === '027' );
+check( 'district: "94" is state house 094', blts_district_code( 'sldl', '94' ) === '094' );
+check( 'district: "USD 266 Maize" is school district 266', blts_district_code( 'unsd', 'USD 266 Maize' ) === '266' );
+check( 'district: blank gives null', blts_district_code( 'sldl', '' ) === null );
+
 exit( $fail ? 1 : 0 );

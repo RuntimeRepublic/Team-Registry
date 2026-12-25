@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Blueprint Liberty Team Sync
  * Description: National team registry. Reads the Team-Registry feed from GitHub (data/registry.json), creates each team's private BuddyPress group, and copies its members from GitHub. Shows onboarding, a GitHub work log and a county map by call sign to signed-in members; the public sees counts only. The site is read-only: the work happens in GitHub and AI.
- * Version: 0.3.1
+ * Version: 0.4.0
  * Author: Lean Office Pro LLC for Runtime Republic
  * Requires Plugins: buddypress
  * License: GPL-2.0-or-later
@@ -25,6 +25,28 @@ const BLTS_TEAMS_OPTION  = 'blts_teams';
 
 const BLTS_REGISTRY_REPO = 'RuntimeRepublic/Team-Registry';
 const BLTS_REGISTRY_PATH = 'data/registry.json';
+// Census district layers and the My Districts box each one is matched to.
+const BLTS_DISTRICT_FIELDS = array(
+	'cd'   => 'U.S. House district',
+	'sldu' => 'Kansas Senate district',
+	'sldl' => 'Kansas House district',
+	'unsd' => 'School district (USD)',
+);
+
+/** Official district shapes for one state (built monthly from Census files by Team-Registry). Cached 12 hours. */
+function blts_districts( $st ) {
+	if ( ! preg_match( '/^[A-Z]{2}$/', $st ) ) {
+		return null;
+	}
+	$key = 'blts_dist_' . $st;
+	$d   = get_transient( $key );
+	if ( false === $d ) {
+		$d = blts_gh_json( blts_raw_url( BLTS_REGISTRY_REPO, 'data/districts/' . $st . '.json' ) );
+		$d = ( is_array( $d ) && 'districts/1' === ( $d['format'] ?? '' ) ) ? $d : array();
+		set_transient( $key, $d, 12 * HOUR_IN_SECONDS );
+	}
+	return $d ? $d : null;
+}
 
 /** Built-in fallback so Team America keeps syncing if the teams/ folder can't be read. */
 function blts_fallback_team() {
@@ -515,10 +537,13 @@ function blts_map_html( $logins, $names = true ) {
 	$id       = 'bltsmap' . $n_map;
 	$by_login = array_flip( blts_linked_users() );
 	$people   = array();
+	$uids     = array();
 	foreach ( array_unique( array_map( 'strtolower', $logins ) ) as $login ) {
 		if ( isset( $by_login[ $login ] ) ) {
 			$uid      = $by_login[ $login ];
-			$people[] = array( blts_who( $login ), blts_county_key( (string) xprofile_get_field_data( BLTS_COUNTY_FIELD, $uid ) ) );
+			$key      = blts_county_key( (string) xprofile_get_field_data( BLTS_COUNTY_FIELD, $uid ) );
+			$people[] = array( blts_who( $login ), $key );
+			$uids[]   = array( $uid, blts_who( $login ), $key );
 		}
 	}
 	$r = blts_pins( $people, $map['counties'] );
@@ -549,6 +574,42 @@ function blts_map_html( $logins, $names = true ) {
 		}
 		$svg .= '</g>';
 	}
+	$has_layers = array();
+	foreach ( $views as $st => $v ) {
+		$dist = blts_districts( $st );
+		if ( ! $dist ) {
+			continue;
+		}
+		$has_layers[ $st ] = array();
+		foreach ( (array) $dist['layers'] as $lk => $layer ) {
+			if ( ! array_key_exists( $lk, BLTS_DISTRICT_FIELDS ) || empty( $layer['features'] ) ) {
+				continue;
+			}
+			$has_layers[ $st ][ $lk ] = $layer['label'];
+			// Members in each district, from their private My Districts codes (only members placed in this state).
+			$who = array();
+			foreach ( $uids as $u ) {
+				if ( ! $u[2] || 0 !== strpos( $u[2], $st . '|' ) ) {
+					continue;
+				}
+				$code = blts_district_code( $lk, (string) xprofile_get_field_data( BLTS_DISTRICT_FIELDS[ $lk ], $u[0] ) );
+				if ( null !== $code ) {
+					$who[ $code ][] = $u[1];
+				}
+			}
+			$svg .= '<g class="dl" data-st="' . esc_attr( $st ) . '" data-layer="' . esc_attr( $lk ) . '" style="display:none">';
+			foreach ( $layer['features'] as $f ) {
+				$code  = 'unsd' === $lk ? (string) ( $f['num'] ?? '' ) : (string) $f['id'];
+				$list2 = $who[ $code ] ?? array();
+				$n     = count( $list2 );
+				$tip   = $layer['label'] . ' ' . $f['name'] . ': ' . ( $n ? ( $names ? implode( ', ', $list2 ) : $n . ( 1 === $n ? ' member' : ' members' ) ) : 'no members yet' );
+				$short = 'unsd' === $lk ? ( $f['num'] ?? '' ) : (string) (int) $f['id'];
+				$svg  .= '<path d="' . esc_attr( $f['d'] ) . '" fill="' . ( $n ? 'rgba(212,160,23,0.35)' : 'rgba(0,0,0,0)' ) . '" stroke="#D4A017" stroke-width="1" vector-effect="non-scaling-stroke"><title>' . esc_html( $tip ) . '</title></path>';
+				$svg  .= '<text class="dlab" x="' . esc_attr( $f['c'][0] ) . '" y="' . esc_attr( $f['c'][1] ) . '" text-anchor="middle" fill="#ffffff" font-size="1" font-weight="bold" pointer-events="none">' . esc_html( $short . ( $n ? ' · ' . $n : '' ) ) . '</text>';
+			}
+			$svg .= '</g>';
+		}
+	}
 	$list = '';
 	foreach ( $r['pins'] as $pin ) {
 		list( $st, $county ) = explode( '|', $pin['key'] );
@@ -567,16 +628,20 @@ function blts_map_html( $logins, $names = true ) {
 	foreach ( $views as $st => $v ) {
 		$bar .= '<option value="' . esc_attr( $st ) . '">' . esc_html( $v['name'] . ' (' . $v['n'] . ')' ) . '</option>';
 	}
-	$bar .= '</select></label><label>County / parish <select class="pick-cty" disabled><option value="">All</option></select></label></div>';
+	$bar .= '</select></label><label>County / parish <select class="pick-cty" disabled><option value="">All</option></select></label>';
+	$bar .= '<label>Districts <select class="pick-dl" disabled><option value="">None</option></select></label></div>';
 	$data = wp_json_encode( $views );
+	$dl   = wp_json_encode( (object) $has_layers );
 	$js   = '<script>(function(){var V=' . $data . ',svg=document.getElementById("' . $id . '"),bar=document.querySelector("[data-map=' . $id . ']");if(!svg||!bar)return;'
-		. 'var sS=bar.querySelector(".pick-st"),sC=bar.querySelector(".pick-cty"),sN=bar.querySelector(".pick-nat");'
+		. 'var D=' . $dl . ',sS=bar.querySelector(".pick-st"),sC=bar.querySelector(".pick-cty"),sN=bar.querySelector(".pick-nat"),sD=bar.querySelector(".pick-dl");'
+		. 'function fillD(){var keep=sD.value;sD.innerHTML="<option value=\\"\\">None</option>";var L=sS.value?D[sS.value]:null;if(!L){sD.disabled=true;return}sD.disabled=false;Object.keys(L).forEach(function(k){var o=document.createElement("option");o.value=k;o.textContent=L[k];sD.appendChild(o)});if(L[keep])sD.value=keep}'
 		. 'function fillC(){sC.innerHTML="<option value=\"\">All</option>";if(!sS.value){sC.disabled=true;return}sC.disabled=false;var c=V[sS.value].counties;Object.keys(c).sort().forEach(function(k){var o=document.createElement("option");o.value=k;o.textContent=c[k].name;sC.appendChild(o)})}'
 		. 'function box(b,pad){var w=b[2]-b[0],h=b[3]-b[1],p=Math.max(w,h)*pad;return [b[0]-p,b[1]-p,w+2*p,h+2*p]}'
-		. 'function show(){var vb=[0,0,975,610];svg.querySelectorAll(".cty").forEach(function(g){g.style.display="none"});'
+		. 'function show(){var vb=[0,0,975,610];svg.querySelectorAll(".cty,.dl").forEach(function(g){g.style.display="none"});'
 		. 'if(sS.value){var s=V[sS.value],g=svg.querySelector(".cty[data-st="+sS.value+"]");if(g)g.style.display="";vb=sC.value?box(s.counties[sC.value].bbox,0.6):box(s.bbox,0.08)}'
-		. 'svg.setAttribute("viewBox",vb.join(" "));var k=vb[2]/975;svg.querySelectorAll(".pin").forEach(function(c){c.setAttribute("r",Math.max(c.getAttribute("data-r")*k,0.6))})}'
-		. 'sN.onchange=function(){sS.value="";fillC();show()};sS.onchange=function(){fillC();show()};sC.onchange=show;fillC();show()})();</script>';
+		. 'if(sS.value&&sD.value){var gd=svg.querySelector(".dl[data-st="+sS.value+"][data-layer="+sD.value+"]");if(gd)gd.style.display=""}'
+		. 'svg.setAttribute("viewBox",vb.join(" "));var k=vb[2]/975;svg.querySelectorAll(".pin").forEach(function(c){c.setAttribute("r",Math.max(c.getAttribute("data-r")*k,0.6))});svg.querySelectorAll(".dlab").forEach(function(t){t.setAttribute("font-size",11*k)})}'
+		. 'sN.onchange=function(){sS.value="";fillC();fillD();show()};sS.onchange=function(){fillC();fillD();show()};sC.onchange=show;sD.onchange=show;fillC();fillD();show()})();</script>';
 	$note = $r['unplaced'] ? '<p class="muted">' . (int) $r['unplaced'] . ' member(s) not on the map yet' . ( $names ? ' (no "County, State" in My Districts)' : '' ) . '.</p>' : '';
 	if ( ! $names ) {
 		$note .= '<p class="muted">Pins sit at county centers and show counts only. Members sign in to see call signs.</p>';
