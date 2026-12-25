@@ -27,10 +27,13 @@ for (const st of cfg.states) {
   const layers = {
     cd: encodeLayer('cd', { type: 'FeatureCollection', features: cd.features.filter((f) => f.properties.STATEFP === st.fips) }, 0.6)
   };
-  for (const [k, f] of Object.entries(files)) layers[k] = encodeLayer(k, await load(f), 0.5);
+  for (const [k, f] of Object.entries(files)) {
+    try { layers[k] = encodeLayer(k, await load(f), 0.5); }
+    catch (e) { if (k !== 'unsd') throw e; console.log(`${st.abbr}: no school district file (${f}); skipped`); }
+  }
   const out = {
     format: 'districts/1', state: st.abbr, built: today,
-    source: { name: `U.S. Census Bureau, ${V} cartographic boundary files (1:500,000)`, url: BASE, files: [`cb_${V}_us_cd119_500k.zip`, ...Object.values(files)] },
+    source: { name: `U.S. Census Bureau, ${V} cartographic boundary files (1:500,000)`, url: BASE, files: [`cb_${V}_us_cd119_500k.zip`, ...Object.entries(files).filter(([k]) => layers[k]).map(([, f]) => f)] },
     layers
   };
   const counts = Object.fromEntries(Object.entries(layers).map(([k, l]) => [k, l.features.length]));
