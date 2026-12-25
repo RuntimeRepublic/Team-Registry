@@ -82,5 +82,6 @@ Install: Plugins > Add New > Upload Plugin > choose blueprint-liberty-team-sync.
 
 0.18.1: Tax tables end with: This data was pulled from the best available online sources and may not match county records.
 
+0.21.0: One-click updates. GitHub builds the plugin zip on each new version and WordPress shows "Update available" on the Plugins page. After an update installs, the plugin clears its caches, runs the sync and purges the SiteGround cache by itself. This is the last version installed by uploading a zip.
 0.20.0: Call-sign rosters. A team file can say "roster": "callsign": its members/ files are named by call sign (for repos that forbid usernames, like the Kansas-Property-Tax hub) and are matched to site members through Team-Registry/members. New team: Team Kansas (statewide, in the Kansas-Property-Tax hub).
 0.19.0: My Map opens to members at large whose County, State box says Sedgwick County, KS (free test, no payments). Team members keep My Map anywhere. Address Find follows the same rule. The Members at Large page tells Sedgwick County owners how to open it.

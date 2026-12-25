@@ -1,0 +1,35 @@
+# Builds the Team Sync plugin zip and attaches it to a GitHub release whenever the
+# plugin's Version line changes on main. The website's Plugins page then offers
+# a one-click "Update". The zip lives on the release only; nothing is committed.
+name: Team Sync release
+on:
+  push:
+    branches: [main]
+    paths: ['wordpress/blueprint-liberty-team-sync/**']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read version
+        id: v
+        run: |
+          V=$(grep -m1 -oP '^\s*\*\s*Version:\s*\K[0-9]+\.[0-9]+\.[0-9]+' wordpress/blueprint-liberty-team-sync/blueprint-liberty-team-sync.php)
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "Plugin version: $V"
+      - name: Build and release if new
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ steps.v.outputs.version }}
+        run: |
+          TAG="team-sync-v$V"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG already exists. Nothing to do."; exit 0
+          fi
+          php -l wordpress/blueprint-liberty-team-sync/blueprint-liberty-team-sync.php
+          (cd wordpress && zip -qr ../blueprint-liberty-team-sync.zip blueprint-liberty-team-sync -x '*/.DS_Store')
+          NOTES=$(grep -m1 "^$V:" wordpress/blueprint-liberty-team-sync/readme.txt || echo "Team Sync $V")
+          gh release create "$TAG" blueprint-liberty-team-sync.zip --title "Team Sync $V" --notes "$NOTES" --latest
