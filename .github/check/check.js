@@ -1,0 +1,84 @@
+'use strict';
+// Checks every team folder on each pull request. Plain Node, no packages.
+const fs = require('fs');
+const path = require('path');
+
+const SLUG = /^[a-z0-9](?:[a-z0-9-]{0,48}[a-z0-9])?$/;
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const LEVELS = ['federal', 'state', 'county', 'city', 'school'];
+const MAX_PARAGRAPHS = 3;
+const MAX_WORDS = 250;
+
+function storyProblems(text) {
+  const paras = text.trim().split(/\n\s*\n/).filter((p) => p.trim());
+  const words = text.trim().split(/\s+/).filter(Boolean).length;
+  const out = [];
+  if (!paras.length) out.push('Our Story is empty.');
+  if (paras.length > MAX_PARAGRAPHS) out.push(`Our Story has ${paras.length} paragraphs; the limit is ${MAX_PARAGRAPHS}.`);
+  if (words > MAX_WORDS) out.push(`Our Story has ${words} words; the limit is about ${MAX_WORDS}.`);
+  return out;
+}
+
+function teamProblems(t, slug) {
+  const out = [];
+  if (t.slug !== slug) out.push(`team.json slug "${t.slug}" must match the folder name "${slug}".`);
+  if (!SLUG.test(t.slug || '')) out.push('slug: lower case letters, numbers and dashes only.');
+  if (!t.name || t.name.length > 80) out.push('name: required, 80 characters at most.');
+  if (!LEVELS.includes(t.level)) out.push(`level must be one of: ${LEVELS.join(', ')}.`);
+  if (!/^[A-Za-z0-9-]+\/[A-Za-z0-9._-]+$/.test(t.repo || '')) out.push('repo must look like Owner/Repo.');
+  if (!Array.isArray(t.topics) || !t.topics.length || t.topics.some((x) => !/^[a-z0-9-]{1,40}$/.test(x))) out.push('topics: 1 or more short lower-case tags with dashes.');
+  if (t.deadline && !DATE.test(t.deadline)) out.push('deadline must be YYYY-MM-DD.');
+  return out;
+}
+
+function calendarProblems(c) {
+  const out = [];
+  if (!c || !Array.isArray(c.events)) return ['calendar.json needs an "events" list.'];
+  c.events.forEach((e, i) => {
+    if (!DATE.test(e.date || '')) out.push(`calendar event ${i + 1}: date must be YYYY-MM-DD.`);
+    if (!e.title || e.title.length > 90) out.push(`calendar event ${i + 1}: title required, 90 characters at most.`);
+    if (e.link && !/^https:\/\//.test(e.link)) out.push(`calendar event ${i + 1}: link must start with https://`);
+  });
+  return out;
+}
+
+function stateProblems(s) {
+  const out = [];
+  if (!s || !Array.isArray(s.measures)) return ['state.json needs a "measures" list.'];
+  if (s.measures.length < 1 || s.measures.length > 6) out.push('state.json: 1 to 6 measures.');
+  s.measures.forEach((m, i) => {
+    if (!m.name) out.push(`measure ${i + 1}: name required.`);
+    if (m.now !== null && typeof m.now !== 'number') out.push(`measure ${i + 1}: now must be a number, or null if not checked yet.`);
+    if (typeof m.target !== 'number') out.push(`measure ${i + 1}: target must be a number.`);
+    if (m.by && !DATE.test(m.by)) out.push(`measure ${i + 1}: by must be YYYY-MM-DD.`);
+  });
+  return out;
+}
+
+function readJson(file, problems, label) {
+  try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { problems.push(`${label}: not valid JSON (${e.message}). Check commas and quotes.`); return null; }
+}
+
+function checkAll(root) {
+  const problems = [];
+  const dir = path.join(root, 'teams');
+  for (const slug of fs.readdirSync(dir)) {
+    const p = path.join(dir, slug);
+    if (!fs.statSync(p).isDirectory()) continue;
+    const tag = (m) => problems.push(`teams/${slug}: ${m}`);
+    const team = fs.existsSync(path.join(p, 'team.json')) ? readJson(path.join(p, 'team.json'), problems, `teams/${slug}/team.json`) : (tag('team.json is missing.'), null);
+    if (team) teamProblems(team, slug).forEach(tag);
+    if (fs.existsSync(path.join(p, 'story.md'))) storyProblems(fs.readFileSync(path.join(p, 'story.md'), 'utf8')).forEach(tag);
+    if (fs.existsSync(path.join(p, 'calendar.json'))) { const c = readJson(path.join(p, 'calendar.json'), problems, `teams/${slug}/calendar.json`); if (c) calendarProblems(c).forEach(tag); }
+    if (fs.existsSync(path.join(p, 'state.json'))) { const s = readJson(path.join(p, 'state.json'), problems, `teams/${slug}/state.json`); if (s) stateProblems(s).forEach(tag); }
+  }
+  return problems;
+}
+
+module.exports = { storyProblems, teamProblems, calendarProblems, stateProblems, checkAll };
+
+if (require.main === module) {
+  const problems = checkAll(process.argv[2] || '.');
+  if (problems.length) { console.log(problems.map((p) => '- ' + p).join('\n')); process.exit(1); }
+  console.log('All team files look good.');
+}

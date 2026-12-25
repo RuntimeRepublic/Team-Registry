@@ -1,0 +1,3 @@
+Team America formed in November 2026 around one goal: pass the FairTax by April 15, 2028. The FairTax (H.R. 25 in the 119th Congress) would replace the federal income tax, payroll taxes and the IRS with one national sales tax and a monthly prebate. It has been introduced in Congress for more than twenty years and has never come to a vote.
+
+We are ordinary citizens, not lobbyists. Each of us has a free GitHub account and an AI. We read the official record, check each other's work, write our own letters to our members of Congress, and vote each week on the next three moves. Everything we do is public on GitHub, so anyone can check it.
