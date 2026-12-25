@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Blueprint Liberty Team Sync
  * Description: National team registry. Reads the Team-Registry feed from GitHub (data/registry.json), creates each team's private BuddyPress group, and copies its members from GitHub. Shows onboarding, a GitHub work log and a county map by call sign to signed-in members; the public sees counts only. The site is read-only: the work happens in GitHub and AI.
- * Version: 0.18.1
+ * Version: 0.20.0
  * Author: Lean Office Pro LLC for Runtime Republic
  * Requires Plugins: buddypress
  * License: GPL-2.0-or-later
@@ -563,6 +563,22 @@ function blts_user_callsign( $uid ) {
 	return $login ? (string) ( blts_callsign_map()[ $login ] ?? '' ) : '';
 }
 
+/** Counties where members at large can test My Map (free, no payments yet). James, 2026-12-25: Sedgwick County only. */
+const BLTS_MY_MAP_TEST_COUNTIES = array( 'KS|sedgwick' );
+
+/** My Map: Team members anywhere, plus members at large whose County, State box is a test county. */
+function blts_can_my_map( $uid ) {
+	$uid = (int) $uid;
+	if ( ! $uid ) {
+		return false;
+	}
+	if ( blts_is_team_member( $uid ) ) {
+		return true;
+	}
+	$key = blts_county_key( (string) xprofile_get_field_data( BLTS_COUNTY_FIELD, $uid ) );
+	return $key && in_array( $key, BLTS_MY_MAP_TEST_COUNTIES, true );
+}
+
 /** Team member = an approved call sign AND a place on at least one team roster. */
 function blts_is_team_member( $uid ) {
 	$uid   = (int) $uid;
@@ -685,7 +701,8 @@ add_action( 'bp_before_group_home_content', function () {
 	$team = is_user_logged_in() && blts_is_team_member( get_current_user_id() );
 	echo blts_css() . blts_page_css() . '<div class="blts"><div class="card"><h3>Join a team</h3>' // phpcs:ignore WordPress.Security.EscapeOutput -- built from escaped parts.
 		. ( $team ? '<p class="muted">You are a Team member. Thank you! This guide is for new members.</p>' : '' )
-		. '<p>Members at large read the site and get the newsletter. <b>Team members</b> also get My Map, call signs on the team map and their team\'s group. You become a Team member when you have both:</p>'
+		. '<p><b>Sedgwick County, KS property owners:</b> My Map is open to you now as a free test. Put <b>Sedgwick County, KS</b> in <b>Me &gt; My Districts &gt; County, State</b>, add your ZIP code, and the <b>My Map</b> tab appears on your profile: find your home, see who taxes your lot, and compare lots.</p>'
+		. '<p>Members at large read the site and get the newsletter. <b>Team members</b> also get call signs on the team map and their team\'s group. You become a Team member when you have both:</p>'
 		. '<ol><li><b>A call sign</b>, approved in <a href="https://github.com/RuntimeRepublic/Team-Registry/tree/main/members">Team-Registry/members</a> (3 to 20 letters and digits, not your real name).</li>'
 		. '<li><b>A place on a team roster</b>, by invitation from an active team member.</li></ol>'
 		. '<p>Then put your GitHub username in <b>Me &gt; My Districts &gt; GitHub username</b>. The site upgrades you within the hour.</p>'
@@ -1501,7 +1518,7 @@ add_action( 'rest_api_init', function () {
 	register_rest_route( 'blts/v1', '/geocode', array(
 		'methods'             => 'POST',
 		'permission_callback' => function () {
-			return is_user_logged_in() && blts_is_team_member( get_current_user_id() );
+			return is_user_logged_in() && blts_can_my_map( get_current_user_id() );
 		},
 		'callback'            => function ( $req ) {
 			$uid  = get_current_user_id();
@@ -1579,8 +1596,8 @@ add_action( 'rest_api_init', function () {
 } );
 
 add_action( 'bp_setup_nav', function () {
-	if ( ! function_exists( 'bp_core_new_nav_item' ) || ! is_user_logged_in() || ! blts_is_team_member( get_current_user_id() ) ) {
-		return; // My Map is for Team members (call sign + team roster).
+	if ( ! function_exists( 'bp_core_new_nav_item' ) || ! is_user_logged_in() || ! blts_can_my_map( get_current_user_id() ) ) {
+		return; // My Map: Team members, plus Sedgwick County members at large (free test).
 	}
 	bp_core_new_nav_item( array(
 		'name'                    => 'My Map',
