@@ -43,6 +43,13 @@ for (const c of cfg.counties) {
   verify(c, raw);
   const out = { format: 'taxing/1', id: c.id, state: c.state, county: c.county, name: c.name, built: today, source: { name: `${c.name} GIS, taxing authority boundaries`, url: c.service }, levy: { year: c.levy_year, pdf: c.levy_pdf, page: c.levy_page }, layers };
   if (check) { fs.mkdirSync('/tmp/taxing-check', { recursive: true }); fs.writeFileSync(`/tmp/taxing-check/${c.id}.json`, JSON.stringify(out)); }
+  if (check) {
+    // Pull requests also print the levy sheet as text, with line numbers, so a new year's levy table can be built and checked.
+    execSync(`curl -sSfL -o /tmp/levy.pdf "${c.levy_pdf}" && pdftotext -layout /tmp/levy.pdf /tmp/taxing-check/${c.id}-levy-${c.levy_year}.txt`);
+    const txt = fs.readFileSync(`/tmp/taxing-check/${c.id}-levy-${c.levy_year}.txt`, 'utf8').split('\n');
+    console.log(`--- ${c.id} levy sheet ${c.levy_year} (${txt.length} lines) ---`);
+    txt.forEach((l, i) => console.log(String(i + 1).padStart(4) + '| ' + l));
+  }
   if (!check) {
     fs.writeFileSync(`data/taxing/${c.id}.json`, JSON.stringify(out));
     // Keep the official levy sheet as text, so levies can be checked line by line.
