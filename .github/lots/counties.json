@@ -1,0 +1,13 @@
+{
+  "grid": 0.25,
+  "counties": [
+    {
+      "id": "KS-sedgwick",
+      "state": "KS",
+      "county": "sedgwick",
+      "service": "https://gismaps.sedgwickcounty.org/arcgis/rest/services/Map/Op_Parcel_Dynamic_SP/MapServer/0",
+      "fields": { "pin": "PIN", "acres": "ParcAcresC" },
+      "lookup": "https://ssc.sedgwickcounty.org/propertytax/"
+    }
+  ]
+}
