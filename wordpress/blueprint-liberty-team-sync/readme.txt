@@ -1,5 +1,5 @@
 === Blueprint Liberty Team Sync ===
-Version: 0.16.0
+Version: 0.16.1
 
 Copies the Team-America GitHub roster (members/ folder) into the private BuddyPress "Team America" group each night (3:17 AM site time).
 
@@ -71,3 +71,5 @@ Install: Plugins > Add New > Upload Plugin > choose blueprint-liberty-team-sync.
 0.15.0: Layers row on the maps: Streets, Street names, Lots (off until ticked) and, on My Map, Property taxes (off until ticked). Street names are drawn on the map when zoomed in close, and streets get brighter. Find and My home zoom quietly (streets and the gold ring only). With Lots on, your own lot is outlined in gold with a card (PIN, acres, County look-up link). With Property taxes on, the city and school district layers are tinted and the Who taxes my home table opens. Choices are remembered in the browser only.
 
 0.16.0: Member levels. Call signs come from Team-Registry members/<login>.json (via the registry feed). Each sync copies a member's call sign onto their profile name and locks the Name box; sets BuddyPress member type Team member (call sign + team roster) or Member at large; keeps everyone in the public Members at Large group (new sign-ups join on activation), which shows a Join a team guide. My Map, call signs on maps and address Find are for Team members only. Team groups cannot be joined or requested on the site; the GitHub roster decides.
+
+0.16.1: Help text under profile boxes has no white background (BuddyPress paints .description #fafafa). Keeps the saved call signs if the registry feed has no members list (older or cached feed), so team members are not dropped to Member at large.
