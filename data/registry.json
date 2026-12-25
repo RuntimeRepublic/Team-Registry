@@ -212,5 +212,8 @@
       "ideas": []
     }
   ],
-  "rule": "GitHub usernames and public links only; no call signs or personal data. Built automatically; do not edit by hand."
+  "members": {
+    "jhodges07": "Longbow"
+  },
+  "rule": "GitHub usernames, approved call signs (members/) and public links only; no personal data. The website shows call signs to signed-in team members only. Built automatically; do not edit by hand."
 }
