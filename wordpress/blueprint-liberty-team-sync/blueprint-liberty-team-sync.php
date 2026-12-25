@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Blueprint Liberty Team Sync
  * Description: National team registry. Reads the Team-Registry feed from GitHub (data/registry.json), creates each team's private BuddyPress group, and copies its members from GitHub. Shows onboarding, a GitHub work log and a county map by call sign to signed-in members; the public sees counts only. The site is read-only: the work happens in GitHub and AI.
- * Version: 0.4.0
+ * Version: 0.4.1
  * Author: Lean Office Pro LLC for Runtime Republic
  * Requires Plugins: buddypress
  * License: GPL-2.0-or-later
@@ -26,12 +26,23 @@ const BLTS_TEAMS_OPTION  = 'blts_teams';
 const BLTS_REGISTRY_REPO = 'RuntimeRepublic/Team-Registry';
 const BLTS_REGISTRY_PATH = 'data/registry.json';
 // Census district layers and the My Districts box each one is matched to.
+// Each layer lists the box's current name first, then older names it may still have.
 const BLTS_DISTRICT_FIELDS = array(
-	'cd'   => 'U.S. House district',
-	'sldu' => 'Kansas Senate district',
-	'sldl' => 'Kansas House district',
-	'unsd' => 'School district (USD)',
+	'cd'   => array( 'U.S. House district' ),
+	'sldu' => array( 'State Senate district', 'Kansas Senate district' ),
+	'sldl' => array( 'State House / Assembly district', 'Kansas House district' ),
+	'unsd' => array( 'School district', 'School district (USD)' ),
 );
+
+/** A member's value from the first My Districts box that exists under any of $names. */
+function blts_field_value( $names, $uid ) {
+	foreach ( (array) $names as $n ) {
+		if ( blts_field_id( $n ) ) {
+			return (string) xprofile_get_field_data( $n, $uid );
+		}
+	}
+	return '';
+}
 
 /** Official district shapes for one state (built monthly from Census files by Team-Registry). Cached 12 hours. */
 function blts_districts( $st ) {
@@ -592,7 +603,7 @@ function blts_map_html( $logins, $names = true ) {
 				if ( ! $u[2] || 0 !== strpos( $u[2], $st . '|' ) ) {
 					continue;
 				}
-				$code = blts_district_code( $lk, (string) xprofile_get_field_data( BLTS_DISTRICT_FIELDS[ $lk ], $u[0] ) );
+				$code = blts_district_code( $lk, blts_field_value( BLTS_DISTRICT_FIELDS[ $lk ], $u[0] ) );
 				if ( null !== $code ) {
 					$who[ $code ][] = $u[1];
 				}

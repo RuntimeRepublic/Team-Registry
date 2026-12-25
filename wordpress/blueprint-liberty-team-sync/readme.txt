@@ -1,5 +1,5 @@
 === Blueprint Liberty Team Sync ===
-Version: 0.4.0
+Version: 0.4.1
 
 Copies the Team-America GitHub roster (members/ folder) into the private BuddyPress "Team America" group each night (3:17 AM site time).
 
@@ -35,3 +35,5 @@ Install: Plugins > Add New > Upload Plugin > choose blueprint-liberty-team-sync.
 0.3.1 (also): Map pickers: Country > State / province > County / parish (only places with members are listed; Country starts with United States). State and County views zoom to places that have members and draw county (parish) lines; pins scale with the zoom. Map shapes now include states and counties (us-atlas, Census), simplified.
 
 0.4.0: District layers on the map. A Districts dropdown (U.S. House, State Senate, State House, School district) draws official Census district lines for the chosen state, numbers each district, and shades districts with members, labeled with member counts from the private My Districts boxes. Visitors see counts; signed-in members see call signs. District files are built monthly by the Build district maps workflow and cached on the site for 12 hours.
+
+0.4.1: Works with the renamed My Districts boxes ("State Senate district", "State House / Assembly district", "School district") and the old Kansas names.
