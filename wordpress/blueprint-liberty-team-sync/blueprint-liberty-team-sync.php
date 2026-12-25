@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Blueprint Liberty Team Sync
  * Description: National team registry. Reads the Team-Registry feed from GitHub (data/registry.json), creates each team's private BuddyPress group, and copies its members from GitHub. Shows onboarding, a GitHub work log and a county map by call sign to signed-in members; the public sees counts only. The site is read-only: the work happens in GitHub and AI.
- * Version: 0.15.0
+ * Version: 0.16.0
  * Author: Lean Office Pro LLC for Runtime Republic
  * Requires Plugins: buddypress
  * License: GPL-2.0-or-later
@@ -27,6 +27,10 @@ const BLTS_CRON_HOOK     = 'blts_nightly_sync';
 const BLTS_HOURLY_HOOK   = 'blts_hourly_activity';
 const BLTS_LOG_OPTION    = 'blts_last_run';
 const BLTS_TEAMS_OPTION  = 'blts_teams';
+// 0.16.0: call signs (login => call sign, from Team-Registry members/) and every team roster login.
+const BLTS_CALLSIGN_OPTION = 'blts_callsigns';
+const BLTS_ROSTER_OPTION   = 'blts_roster_logins';
+const BLTS_MAL_SLUG        = 'members-at-large';
 
 const BLTS_REGISTRY_REPO = 'RuntimeRepublic/Team-Registry';
 const BLTS_REGISTRY_PATH = 'data/registry.json';
@@ -179,6 +183,7 @@ function blts_load_registry( $fresh = false ) {
 	if ( ! is_array( $data ) || 'registry/1' !== ( $data['format'] ?? '' ) || ! is_array( $data['teams'] ?? null ) ) {
 		return null;
 	}
+	$GLOBALS['blts_reg_members'] = blts_clean_callsigns( (array) ( $data['members'] ?? array() ) );
 	$out = array();
 	foreach ( $data['teams'] as $entry ) {
 		$team = blts_valid_team( $entry );
@@ -385,6 +390,7 @@ function blts_ensure_group( $team ) {
 function blts_sync_team( $gid, $team, $linked ) {
 	$list = blts_gh_json( 'https://api.github.com/repos/' . $team['repo'] . '/contents/' . $team['members_path'] . '?ref=main' );
 	$roster = blts_logins_from_listing( $list );
+	$GLOBALS['blts_all_roster'] = array_merge( $GLOBALS['blts_all_roster'] ?? array(), array_map( 'strtolower', (array) $roster ) );
 	if ( empty( $roster ) ) {
 		return array( 'team' => $team['slug'], 'ok' => false, 'note' => 'Roster empty or unreadable; nothing changed.' );
 	}
@@ -524,7 +530,14 @@ function blts_run_sync() {
 	}
 	if ( $reg ) {
 		blts_store_registry( $reg );
+		if ( isset( $GLOBALS['blts_reg_members'] ) ) {
+			update_option( BLTS_CALLSIGN_OPTION, $GLOBALS['blts_reg_members'], false );
+		}
 	}
+	if ( ! empty( $GLOBALS['blts_all_roster'] ) ) {
+		update_option( BLTS_ROSTER_OPTION, array_values( array_unique( $GLOBALS['blts_all_roster'] ) ), false );
+	}
+	$log['members'] = blts_apply_member_levels();
 	blts_refresh_activity();
 	$log['ok']           = true;
 	$log['teams']        = count( $teams );
@@ -533,6 +546,150 @@ function blts_run_sync() {
 	update_option( BLTS_LOG_OPTION, $log, false );
 	return $log;
 }
+
+/* ---------- Member levels and call signs (0.16.0) ---------- */
+
+/** login (lower case) => call sign, from the last registry read. */
+function blts_callsign_map() {
+	$m = get_option( BLTS_CALLSIGN_OPTION, array() );
+	return is_array( $m ) ? $m : array();
+}
+
+/** A site user's approved call sign, or ''. */
+function blts_user_callsign( $uid ) {
+	$login = blts_linked_users()[ (int) $uid ] ?? '';
+	return $login ? (string) ( blts_callsign_map()[ $login ] ?? '' ) : '';
+}
+
+/** Team member = an approved call sign AND a place on at least one team roster. */
+function blts_is_team_member( $uid ) {
+	$uid   = (int) $uid;
+	$login = $uid ? ( blts_linked_users()[ $uid ] ?? '' ) : '';
+	if ( ! $login ) {
+		return false;
+	}
+	$roster = (array) get_option( BLTS_ROSTER_OPTION, array() );
+	return blts_member_level( $login, blts_callsign_map(), $roster ) === 'team-member';
+}
+
+add_action( 'bp_register_member_types', function () {
+	bp_register_member_type( 'team-member', array( 'labels' => array( 'name' => 'Team members', 'singular_name' => 'Team member' ), 'has_directory' => false ) );
+	bp_register_member_type( 'member-at-large', array( 'labels' => array( 'name' => 'Members at large', 'singular_name' => 'Member at large' ), 'has_directory' => false ) );
+} );
+
+/** The Members at Large group: public, created once. */
+function blts_ensure_mal_group() {
+	if ( ! function_exists( 'groups_get_id' ) ) {
+		return 0;
+	}
+	$gid = (int) groups_get_id( BLTS_MAL_SLUG );
+	if ( ! $gid ) {
+		$gid = (int) groups_create_group( array(
+			'creator_id'   => 1,
+			'name'         => 'Members at Large',
+			'slug'         => BLTS_MAL_SLUG,
+			'description'  => 'Everyone on BlueprintLiberty.com starts here. To get My Map, call signs on the map and a team group, join a Runtime Republic team: the guide on this page shows how.',
+			'status'       => 'public',
+			'enable_forum' => false,
+		) );
+		if ( $gid ) {
+			groups_update_groupmeta( $gid, 'invite_status', 'admins' );
+		}
+	}
+	return $gid;
+}
+
+/** Each sync: copy call signs to profile names, set member types, keep everyone in Members at Large. */
+function blts_apply_member_levels() {
+	$map    = blts_callsign_map();
+	$roster = (array) get_option( BLTS_ROSTER_OPTION, array() );
+	$linked = blts_linked_users();
+	$mal    = blts_ensure_mal_group();
+	$name_f = function_exists( 'bp_xprofile_fullname_field_id' ) ? (int) bp_xprofile_fullname_field_id() : 1;
+	$n      = array( 'team' => 0, 'at_large' => 0, 'renamed' => 0 );
+	foreach ( get_users( array( 'fields' => 'ID', 'number' => 2000 ) ) as $uid ) {
+		$uid   = (int) $uid;
+		$login = $linked[ $uid ] ?? '';
+		$level = $login ? blts_member_level( $login, $map, $roster ) : 'member-at-large';
+		if ( function_exists( 'bp_get_member_type' ) && bp_get_member_type( $uid ) !== $level ) {
+			bp_set_member_type( $uid, $level );
+		}
+		$n[ 'team-member' === $level ? 'team' : 'at_large' ]++;
+		$cs = $login ? (string) ( $map[ $login ] ?? '' ) : '';
+		if ( '' !== $cs ) {
+			$u = get_userdata( $uid );
+			if ( $u && $u->display_name !== $cs ) {
+				wp_update_user( array( 'ID' => $uid, 'display_name' => $cs ) );
+				$n['renamed']++;
+			}
+			if ( function_exists( 'xprofile_set_field_data' ) && (string) xprofile_get_field_data( $name_f, $uid ) !== $cs ) {
+				$GLOBALS['blts_setting_name'] = true;
+				xprofile_set_field_data( $name_f, $uid, $cs );
+				unset( $GLOBALS['blts_setting_name'] );
+			}
+		}
+		if ( $mal && ! groups_is_user_member( $uid, $mal ) ) {
+			groups_join_group( $mal, $uid );
+		}
+	}
+	return $n;
+}
+
+// New sign-ups join Members at Large right away and start as a Member at large.
+add_action( 'bp_core_activated_user', function ( $uid ) {
+	$mal = blts_ensure_mal_group();
+	if ( $mal ) {
+		groups_join_group( $mal, (int) $uid );
+	}
+	if ( function_exists( 'bp_set_member_type' ) ) {
+		bp_set_member_type( (int) $uid, 'member-at-large' );
+	}
+} );
+
+// The profile Name box is locked to the call sign for members who have one.
+add_filter( 'xprofile_data_value_before_save', function ( $value, $data_id = 0, $reserialize = true, $obj = null ) {
+	$name_f = function_exists( 'bp_xprofile_fullname_field_id' ) ? (int) bp_xprofile_fullname_field_id() : 1;
+	if ( ! $obj || (int) $obj->field_id !== $name_f || ! empty( $GLOBALS['blts_setting_name'] ) ) {
+		return $value;
+	}
+	$cs = blts_user_callsign( (int) $obj->user_id );
+	if ( '' === $cs || $cs === $value ) {
+		return $value;
+	}
+	if ( function_exists( 'bp_core_add_message' ) ) {
+		bp_core_add_message( 'Your name on this site is your call sign (' . $cs . '). To change it, open a pull request on your file in Team-Registry/members.', 'error' );
+	}
+	return $cs;
+}, 9, 4 );
+
+// Team groups are joined only through the team roster on GitHub: no join or membership requests on the site.
+add_filter( 'bp_user_can', function ( $retval, $user_id, $capability, $site_id = 0, $args = array() ) {
+	if ( ! in_array( $capability, array( 'groups_join_group', 'groups_request_membership' ), true ) ) {
+		return $retval;
+	}
+	$gid = (int) ( $args['group_id'] ?? 0 );
+	if ( ! $gid || ! function_exists( 'groups_get_group' ) ) {
+		return $retval;
+	}
+	$g = groups_get_group( $gid );
+	return ( $g && isset( blts_teams()[ $g->slug ] ) ) ? false : $retval;
+}, 20, 5 );
+
+// The "Join a team" guide on the Members at Large group page.
+add_action( 'bp_before_group_home_content', function () {
+	if ( ! function_exists( 'bp_get_current_group_slug' ) || BLTS_MAL_SLUG !== bp_get_current_group_slug() ) {
+		return;
+	}
+	$team = is_user_logged_in() && blts_is_team_member( get_current_user_id() );
+	echo blts_css() . blts_page_css() . '<div class="blts"><div class="card"><h3>Join a team</h3>' // phpcs:ignore WordPress.Security.EscapeOutput -- built from escaped parts.
+		. ( $team ? '<p class="muted">You are a Team member. Thank you! This guide is for new members.</p>' : '' )
+		. '<p>Members at large read the site and get the newsletter. <b>Team members</b> also get My Map, call signs on the team map and their team\'s group. You become a Team member when you have both:</p>'
+		. '<ol><li><b>A call sign</b>, approved in <a href="https://github.com/RuntimeRepublic/Team-Registry/tree/main/members">Team-Registry/members</a> (3 to 20 letters and digits, not your real name).</li>'
+		. '<li><b>A place on a team roster</b>, by invitation from an active team member.</li></ol>'
+		. '<p>Then put your GitHub username in <b>Me &gt; My Districts &gt; GitHub username</b>. The site upgrades you within the hour.</p>'
+		. blts_prompt_box( 'join-a-team.md', 'Join a team, step by step' )
+		. '</div></div>';
+} );
 
 /* ---------- Admin page: Tools > Team Sync ---------- */
 
@@ -620,9 +777,12 @@ function blts_callsigns() {
 	static $map = null;
 	if ( null === $map ) {
 		$map = array();
+		$reg = blts_callsign_map();
 		foreach ( blts_linked_users() as $uid => $login ) {
 			$u = get_userdata( $uid );
-			if ( $u ) {
+			if ( isset( $reg[ $login ] ) ) {
+				$map[ $login ] = $reg[ $login ];
+			} elseif ( $u ) {
 				$map[ $login ] = $u->display_name;
 			}
 		}
@@ -1076,10 +1236,10 @@ function blts_page_css() {
 /** [blts_registry]: the national team registry. */
 add_shortcode( 'blts_registry', function () {
 	$teams = blts_teams();
-	$full  = is_user_logged_in();
+	$full  = is_user_logged_in() && blts_is_team_member( get_current_user_id() );
 	$h     = blts_css() . blts_page_css() . '<div class="blts">';
 	if ( ! $full ) {
-		$h .= '<p class="muted">Members sign in to see call signs, onboarding and activity. The public sees counts only.</p>';
+		$h .= '<p class="muted">Team members see call signs, onboarding and activity. Everyone else sees counts only. <a href="' . esc_url( home_url( '/groups/' . BLTS_MAL_SLUG . '/' ) ) . '">How to join a team</a>.</p>';
 	}
 	$all_logins = array();
 	foreach ( $teams as $team ) {
@@ -1258,7 +1418,7 @@ add_action( 'rest_api_init', function () {
 			} elseif ( 'streets' === $req['kind'] ) {
 				$svg = blts_streets_svg( $st . '-' . preg_replace( '/[^a-z0-9]+/', '-', (string) $req['county'] ), (string) $req['part'] );
 			} else {
-				$svg = 'dist' === $req['kind'] ? blts_dist_svg( $st, (string) $req['layer'], is_user_logged_in() ) : blts_tax_svg( $st, (string) $req['county'] );
+				$svg = 'dist' === $req['kind'] ? blts_dist_svg( $st, (string) $req['layer'], is_user_logged_in() && blts_is_team_member( get_current_user_id() ) ) : blts_tax_svg( $st, (string) $req['county'] );
 			}
 			$res = new WP_REST_Response( array( 'svg' => $svg ) );
 			$res->header( 'Cache-Control', is_user_logged_in() ? 'private, max-age=300' : 'public, max-age=3600' );
@@ -1309,7 +1469,7 @@ add_action( 'rest_api_init', function () {
 	register_rest_route( 'blts/v1', '/geocode', array(
 		'methods'             => 'POST',
 		'permission_callback' => function () {
-			return is_user_logged_in();
+			return is_user_logged_in() && blts_is_team_member( get_current_user_id() );
 		},
 		'callback'            => function ( $req ) {
 			$uid  = get_current_user_id();
@@ -1387,8 +1547,8 @@ add_action( 'rest_api_init', function () {
 } );
 
 add_action( 'bp_setup_nav', function () {
-	if ( ! function_exists( 'bp_core_new_nav_item' ) || ! is_user_logged_in() ) {
-		return;
+	if ( ! function_exists( 'bp_core_new_nav_item' ) || ! is_user_logged_in() || ! blts_is_team_member( get_current_user_id() ) ) {
+		return; // My Map is for Team members (call sign + team roster).
 	}
 	bp_core_new_nav_item( array(
 		'name'                    => 'My Map',

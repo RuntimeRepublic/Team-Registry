@@ -79,4 +79,11 @@ check( 'zip5: ZIP+4 cut to 5', blts_zip5( '67205-1234' ) === '67205' );
 check( 'zip5: spaces ok', blts_zip5( ' 67205 ' ) === '67205' );
 check( 'zip5: 4 digits rejected', blts_zip5( '6720' ) === '' );
 check( 'zip5: letters rejected', blts_zip5( 'KS 67205' ) === '' );
+// 0.16.0: call signs and member levels
+$cs = blts_clean_callsigns( array( 'JHodges07' => 'Longbow', 'bad login!' => 'X', 'frank' => 'two words' ) );
+check( 'callsigns: login lower-cased, bad pairs dropped', $cs === array( 'jhodges07' => 'Longbow' ) );
+check( 'level: call sign + roster = team member', blts_member_level( 'jhodges07', $cs, array( 'JHODGES07' ) ) === 'team-member' );
+check( 'level: call sign only = member at large', blts_member_level( 'jhodges07', $cs, array() ) === 'member-at-large' );
+check( 'level: roster only = member at large', blts_member_level( 'fairtaxfrank', $cs, array( 'fairtaxfrank' ) ) === 'member-at-large' );
+check( 'level: no login = member at large', blts_member_level( '', $cs, array( '' ) ) === 'member-at-large' );
 exit( $fail ? 1 : 0 );

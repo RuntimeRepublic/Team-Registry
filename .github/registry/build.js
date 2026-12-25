@@ -1,7 +1,7 @@
 'use strict';
 // Builds data/registry.json: one status feed for every team, read by BlueprintLiberty.com.
 // Inputs: teams/<slug>/ files here, each team repo's data/activity.json, and Discussions titled "[slug] ...".
-// No call signs or personal data: GitHub usernames only (already public).
+// GitHub usernames (already public) and approved call signs from members/. No personal data.
 const fs = require('fs');
 const path = require('path');
 
@@ -50,6 +50,18 @@ function buildEntry(folder, activity, discussions, today) {
   };
 }
 
+// login -> call sign, from members/<login>.json (approved files only; a blank "approved" waits for a team admin).
+function readMembers(root) {
+  const dir = path.join(root, 'members');
+  const out = {};
+  if (!fs.existsSync(dir)) return out;
+  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.json')).sort()) {
+    let m; try { m = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')); } catch (e) { continue; }
+    if (m && m.format === 'member/1' && m.login === f.replace(/\.json$/, '') && /^[A-Za-z0-9]{3,20}$/.test(m.callsign || '') && /^\d{4}-\d{2}-\d{2}$/.test(m.approved || '')) out[m.login] = m.callsign;
+  }
+  return out;
+}
+
 function build({ root, activities, discussions, today }) {
   const slugs = fs.readdirSync(path.join(root, 'teams')).filter((s) => fs.statSync(path.join(root, 'teams', s)).isDirectory()).sort();
   const teams = [];
@@ -57,7 +69,7 @@ function build({ root, activities, discussions, today }) {
     const f = readTeamFolder(root, slug);
     if (f) teams.push(buildEntry(f, activities[slug] || null, discussions, today));
   }
-  return { format: 'registry/1', updated: today, teams, rule: 'GitHub usernames and public links only; no call signs or personal data. Built automatically; do not edit by hand.' };
+  return { format: 'registry/1', updated: today, teams, members: readMembers(root), rule: 'GitHub usernames, approved call signs (members/) and public links only; no personal data. The website shows call signs to signed-in team members only. Built automatically; do not edit by hand.' };
 }
 
-module.exports = { OUT_PATH, build, buildEntry, ideasFor, upcoming, daysLeft, readTeamFolder };
+module.exports = { OUT_PATH, build, readMembers, buildEntry, ideasFor, upcoming, daysLeft, readTeamFolder };

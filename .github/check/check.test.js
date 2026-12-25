@@ -23,6 +23,24 @@ test('calendar and state shapes', () => {
   assert.ok(C.stateProblems({ measures: [{ name: 'Seats', now: 'two', target: 13 }] }).length);
 });
 
+test('member files: login matches file, call sign shape', () => {
+  const ok = { format: 'member/1', login: 'jhodges07', callsign: 'Longbow', approved: '2026-12-25' };
+  assert.deepEqual(C.memberProblems(ok, 'jhodges07.json'), []);
+  assert.ok(C.memberProblems({ ...ok, login: 'someone' }, 'jhodges07.json').length);
+  assert.ok(C.memberProblems({ ...ok, callsign: 'Long bow' }, 'jhodges07.json').length);
+  assert.ok(C.memberProblems({ ...ok, callsign: 'LB' }, 'jhodges07.json').length);
+  assert.deepEqual(C.memberProblems({ ...ok, approved: '' }, 'jhodges07.json'), []);
+});
+
+test('member files: duplicate call signs flagged, capitals ignored', () => {
+  const fs = require('fs'); const os = require('os'); const path = require('path');
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'reg-'));
+  fs.mkdirSync(path.join(d, 'teams')); fs.mkdirSync(path.join(d, 'members'));
+  fs.writeFileSync(path.join(d, 'members', 'aaa.json'), JSON.stringify({ format: 'member/1', login: 'aaa', callsign: 'Longbow' }));
+  fs.writeFileSync(path.join(d, 'members', 'bbb.json'), JSON.stringify({ format: 'member/1', login: 'bbb', callsign: 'LongBow' }));
+  assert.match(C.checkAll(d).join('\n'), /already used/);
+});
+
 test('the real repo files pass', () => {
   assert.deepEqual(C.checkAll(require('path').join(__dirname, '..', '..')), []);
 });

@@ -302,4 +302,22 @@ if ( ! defined( 'BLTS_LOGIC' ) ) {
 	function blts_zip5( $s ) {
 		return preg_match( '/^\s*(\d{5})(?:-\d{4})?\s*$/', (string) $s, $m ) ? $m[1] : '';
 	}
+
+	/** login => call sign, keeping only well-formed pairs (lower-case GitHub login, 3-20 letters/digits). */
+	function blts_clean_callsigns( $m ) {
+		$out = array();
+		foreach ( (array) $m as $login => $cs ) {
+			$login = strtolower( (string) $login );
+			if ( preg_match( '/^[a-z0-9](?:[a-z0-9-]{0,38})$/', $login ) && preg_match( '/^[A-Za-z0-9]{3,20}$/', (string) $cs ) ) {
+				$out[ $login ] = (string) $cs;
+			}
+		}
+		return $out;
+	}
+
+	/** 'team-member' when the login has a call sign AND is on a roster; otherwise 'member-at-large'. */
+	function blts_member_level( $login, $callsigns, $roster ) {
+		$login = strtolower( (string) $login );
+		return ( '' !== $login && isset( $callsigns[ $login ] ) && in_array( $login, array_map( 'strtolower', (array) $roster ), true ) ) ? 'team-member' : 'member-at-large';
+	}
 }
