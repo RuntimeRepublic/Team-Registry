@@ -560,31 +560,23 @@ function blts_map_html( $logins, $names = true ) {
 	}
 	$svg .= '</svg>';
 
-	// Toggle: Nation / State / County (or parish), with pickers for the places that have members.
-	$bar = '<div class="maptools" data-map="' . esc_attr( $id ) . '">';
-	foreach ( array( 'nation' => 'Nation', 'state' => 'State', 'county' => 'County / parish' ) as $lv => $txt ) {
-		$bar .= '<button type="button" class="tab' . ( 'nation' === $lv ? ' on' : '' ) . '" data-level="' . $lv . '"' . ( $views || 'nation' === $lv ? '' : ' disabled' ) . '>' . esc_html( $txt ) . '</button>';
+	// Pickers: Country -> State / province -> County / parish. Only places that have members are listed.
+	$bar  = '<div class="maptools" data-map="' . esc_attr( $id ) . '">';
+	$bar .= '<label>Country <select class="pick-nat"><option value="US">United States</option></select></label>';
+	$bar .= '<label>State / province <select class="pick-st"><option value="">All</option>';
+	foreach ( $views as $st => $v ) {
+		$bar .= '<option value="' . esc_attr( $st ) . '">' . esc_html( $v['name'] . ' (' . $v['n'] . ')' ) . '</option>';
 	}
-	if ( $views ) {
-		$bar .= '<select class="pick-st" aria-label="State">';
-		foreach ( $views as $st => $v ) {
-			$bar .= '<option value="' . esc_attr( $st ) . '">' . esc_html( $v['name'] ) . '</option>';
-		}
-		$bar .= '</select><select class="pick-cty" aria-label="County or parish"></select>';
-	}
-	$bar .= '</div>';
+	$bar .= '</select></label><label>County / parish <select class="pick-cty" disabled><option value="">All</option></select></label></div>';
 	$data = wp_json_encode( $views );
 	$js   = '<script>(function(){var V=' . $data . ',svg=document.getElementById("' . $id . '"),bar=document.querySelector("[data-map=' . $id . ']");if(!svg||!bar)return;'
-		. 'var lv="nation",sS=bar.querySelector(".pick-st"),sC=bar.querySelector(".pick-cty");'
-		. 'function fillC(){if(!sC)return;sC.innerHTML="";var c=V[sS.value].counties;Object.keys(c).sort().forEach(function(k){var o=document.createElement("option");o.value=k;o.textContent=c[k].name;sC.appendChild(o)})}'
+		. 'var sS=bar.querySelector(".pick-st"),sC=bar.querySelector(".pick-cty"),sN=bar.querySelector(".pick-nat");'
+		. 'function fillC(){sC.innerHTML="<option value=\"\">All</option>";if(!sS.value){sC.disabled=true;return}sC.disabled=false;var c=V[sS.value].counties;Object.keys(c).sort().forEach(function(k){var o=document.createElement("option");o.value=k;o.textContent=c[k].name;sC.appendChild(o)})}'
 		. 'function box(b,pad){var w=b[2]-b[0],h=b[3]-b[1],p=Math.max(w,h)*pad;return [b[0]-p,b[1]-p,w+2*p,h+2*p]}'
 		. 'function show(){var vb=[0,0,975,610];svg.querySelectorAll(".cty").forEach(function(g){g.style.display="none"});'
-		. 'if(lv!=="nation"&&sS){var s=V[sS.value];var g=svg.querySelector(".cty[data-st="+sS.value+"]");if(g)g.style.display="";vb=lv==="state"?box(s.bbox,0.08):box(s.counties[sC.value].bbox,0.6)}'
-		. 'svg.setAttribute("viewBox",vb.join(" "));var k=vb[2]/975;svg.querySelectorAll(".pin").forEach(function(c){c.setAttribute("r",Math.max(c.getAttribute("data-r")*k,0.6))});'
-		. 'if(sS)sS.style.display=lv==="nation"?"none":"";if(sC)sC.style.display=lv==="county"?"":"none";'
-		. 'bar.querySelectorAll("button").forEach(function(b){b.classList.toggle("on",b.getAttribute("data-level")===lv)})}'
-		. 'bar.querySelectorAll("button").forEach(function(b){b.onclick=function(){lv=b.getAttribute("data-level");show()}});'
-		. 'if(sS){sS.onchange=function(){fillC();show()};sC.onchange=show;fillC()}show()})();</script>';
+		. 'if(sS.value){var s=V[sS.value],g=svg.querySelector(".cty[data-st="+sS.value+"]");if(g)g.style.display="";vb=sC.value?box(s.counties[sC.value].bbox,0.6):box(s.bbox,0.08)}'
+		. 'svg.setAttribute("viewBox",vb.join(" "));var k=vb[2]/975;svg.querySelectorAll(".pin").forEach(function(c){c.setAttribute("r",Math.max(c.getAttribute("data-r")*k,0.6))})}'
+		. 'sN.onchange=function(){sS.value="";fillC();show()};sS.onchange=function(){fillC();show()};sC.onchange=show;fillC();show()})();</script>';
 	$note = $r['unplaced'] ? '<p class="muted">' . (int) $r['unplaced'] . ' member(s) not on the map yet' . ( $names ? ' (no "County, State" in My Districts)' : '' ) . '.</p>' : '';
 	if ( ! $names ) {
 		$note .= '<p class="muted">Pins sit at county centers and show counts only. Members sign in to see call signs.</p>';
@@ -753,7 +745,7 @@ function blts_team_page_html( $team, $teams ) {
 }
 
 function blts_page_css() {
-	return '<style>.blts details.story{background:#0f1a30;border:1px solid #33497a;border-radius:10px;padding:8px 12px;margin:8px 0}.blts details.story summary{cursor:pointer;color:#D4A017;font-weight:bold}.blts .iconbar{display:flex;flex-wrap:wrap;gap:6px;background:#0f1a30;border:1px solid #33497a;border-radius:10px;padding:6px;margin-bottom:10px}.blts button.tab{background:transparent!important;color:#fff!important;border:0!important;box-shadow:none!important;border-radius:8px!important;padding:6px 12px!important;cursor:pointer;font-weight:bold!important}.blts button.tab.on{background:#D4A017!important;color:#0f1a30!important}.blts button.copy,.blts form button{background:#D4A017!important;color:#0f1a30!important;border:0!important;border-radius:8px!important;padding:5px 12px!important;font-weight:bold!important}.blts .prompt{background:#0f1a30;border:1px dashed #4a6396;border-radius:10px;padding:8px;margin:10px 0}.blts .prompt textarea{width:100%;background:#1b2a4a;color:#fff;border:1px solid #33497a;border-radius:6px;font-size:12px;padding:6px;margin:4px 0}.blts .copy{background:#D4A017;color:#0f1a30;border:0;border-radius:6px;padding:4px 10px;font-weight:bold;cursor:pointer}.blts .chart .row{margin:8px 0}.blts .chart .lbl{font-weight:bold}.blts .chart .track{background:#D4A017;border-radius:6px;height:16px;overflow:hidden;opacity:.9}.blts .chart .fill{background:#22365e;height:100%;border-right:2px solid #fff}.blts .chart .nums{font-size:12px;color:#cfd8ea}.blts .flow{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:8px 0}.blts .flab{font-weight:bold;color:#D4A017;min-width:110px}.blts .step{border-radius:6px;padding:3px 8px;font-size:12px}.blts .step.current{background:#22365e;border:1px solid #4a6396}.blts .step.future{background:#D4A017;color:#0f1a30}.blts .arr{color:#a9b8d6}.blts .maptools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:#0f1a30;border:1px solid #33497a;border-radius:10px;padding:6px;margin-bottom:8px}.blts .maptools select{background:#1b2a4a;color:#fff;border:1px solid #33497a;border-radius:6px;padding:4px}.blts .maptools button[disabled]{opacity:.4}</style>';
+	return '<style>.blts details.story{background:#0f1a30;border:1px solid #33497a;border-radius:10px;padding:8px 12px;margin:8px 0}.blts details.story summary{cursor:pointer;color:#D4A017;font-weight:bold}.blts .iconbar{display:flex;flex-wrap:wrap;gap:6px;background:#0f1a30;border:1px solid #33497a;border-radius:10px;padding:6px;margin-bottom:10px}.blts button.tab{background:transparent!important;color:#fff!important;border:0!important;box-shadow:none!important;border-radius:8px!important;padding:6px 12px!important;cursor:pointer;font-weight:bold!important}.blts button.tab.on{background:#D4A017!important;color:#0f1a30!important}.blts button.copy,.blts form button{background:#D4A017!important;color:#0f1a30!important;border:0!important;border-radius:8px!important;padding:5px 12px!important;font-weight:bold!important}.blts .prompt{background:#0f1a30;border:1px dashed #4a6396;border-radius:10px;padding:8px;margin:10px 0}.blts .prompt textarea{width:100%;background:#1b2a4a;color:#fff;border:1px solid #33497a;border-radius:6px;font-size:12px;padding:6px;margin:4px 0}.blts .copy{background:#D4A017;color:#0f1a30;border:0;border-radius:6px;padding:4px 10px;font-weight:bold;cursor:pointer}.blts .chart .row{margin:8px 0}.blts .chart .lbl{font-weight:bold}.blts .chart .track{background:#D4A017;border-radius:6px;height:16px;overflow:hidden;opacity:.9}.blts .chart .fill{background:#22365e;height:100%;border-right:2px solid #fff}.blts .chart .nums{font-size:12px;color:#cfd8ea}.blts .flow{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:8px 0}.blts .flab{font-weight:bold;color:#D4A017;min-width:110px}.blts .step{border-radius:6px;padding:3px 8px;font-size:12px}.blts .step.current{background:#22365e;border:1px solid #4a6396}.blts .step.future{background:#D4A017;color:#0f1a30}.blts .arr{color:#a9b8d6}.blts .maptools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:#0f1a30;border:1px solid #33497a;border-radius:10px;padding:6px;margin-bottom:8px}.blts .maptools label{font-size:12px;color:#a9b8d6;display:flex;flex-direction:column;gap:2px}.blts .maptools select{background:#1b2a4a!important;color:#fff!important;border:1px solid #33497a!important;border-radius:6px!important;padding:4px!important;min-width:140px}.blts .maptools select[disabled]{opacity:.5}</style>';
 }
 
 /** [blts_registry]: the national team registry. */
