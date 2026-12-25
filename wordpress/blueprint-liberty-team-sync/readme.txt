@@ -1,5 +1,5 @@
 === Blueprint Liberty Team Sync ===
-Version: 0.16.1
+Version: 0.17.0
 
 Copies the Team-America GitHub roster (members/ folder) into the private BuddyPress "Team America" group each night (3:17 AM site time).
 
@@ -73,3 +73,5 @@ Install: Plugins > Add New > Upload Plugin > choose blueprint-liberty-team-sync.
 0.16.0: Member levels. Call signs come from Team-Registry members/<login>.json (via the registry feed). Each sync copies a member's call sign onto their profile name and locks the Name box; sets BuddyPress member type Team member (call sign + team roster) or Member at large; keeps everyone in the public Members at Large group (new sign-ups join on activation), which shows a Join a team guide. My Map, call signs on maps and address Find are for Team members only. Team groups cannot be joined or requested on the site; the GitHub roster decides.
 
 0.16.1: Help text under profile boxes has no white background (BuddyPress paints .description #fafafa). Keeps the saved call signs if the registry feed has no members list (older or cached feed), so team members are not dropped to Member at large.
+
+0.17.0: Property tax by lot. Lot tiles now carry each parcel's class, appraised value, assessed value, specials and solid waste fee from the County tax roll (no names or addresses). Clicking a lot (Lots on) shows a lot card and adds an Est. tax column to the Who taxes this spot table: assessed value × each government's mills, plus specials and fees, with a total.
