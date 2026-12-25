@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Blueprint Liberty Team Sync
  * Description: National team registry. Reads the Team-Registry feed from GitHub (data/registry.json), creates each team's private BuddyPress group, and copies its members from GitHub. Shows onboarding, a GitHub work log and a county map by call sign to signed-in members; the public sees counts only. The site is read-only: the work happens in GitHub and AI.
- * Version: 0.14.0
+ * Version: 0.14.1
  * Author: Lean Office Pro LLC for Runtime Republic
  * Requires Plugins: buddypress
  * License: GPL-2.0-or-later
@@ -337,6 +337,17 @@ function blts_zip_edit_url( $uid ) {
 	$gid  = function_exists( 'bp_xprofile_base_group_id' ) ? (int) bp_xprofile_base_group_id() : 1;
 	return $base ? trailingslashit( $base ) . 'profile/edit/group/' . ( $gid ? $gid : 1 ) . '/' : admin_url( 'profile.php' );
 }
+
+// 0.14.1: BuddyPress Nouveau paints profile-edit boxes near-white (#fafafa) while the theme's labels are white,
+// so labels and help text vanished. Navy boxes with readable text on the member's own profile edit page.
+add_action( 'wp_head', function () {
+	if ( ! function_exists( 'bp_is_user_profile_edit' ) || ! bp_is_user_profile_edit() ) {
+		return;
+	}
+	echo '<style id="blts-edit-css">body.buddypress #profile-edit-form .editfield{background:#0f1a30!important;border:1px solid #33497a!important;border-radius:10px}'
+		. 'body.buddypress #profile-edit-form .editfield legend,body.buddypress #profile-edit-form .editfield label{color:#D4A017!important;font-weight:600}'
+		. 'body.buddypress #profile-edit-form .editfield .description,body.buddypress #profile-edit-form .editfield .field-visibility-settings-notoggle,body.buddypress #profile-edit-form .editfield .field-visibility-settings-toggle{color:#e8edf7!important}</style>';
+} );
 
 /* ---------- Sync ---------- */
 
