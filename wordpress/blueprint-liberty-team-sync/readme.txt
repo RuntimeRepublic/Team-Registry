@@ -1,5 +1,5 @@
 === Blueprint Liberty Team Sync ===
-Version: 0.12.1
+Version: 0.12.2
 
 Copies the Team-America GitHub roster (members/ folder) into the private BuddyPress "Team America" group each night (3:17 AM site time).
 
@@ -57,3 +57,5 @@ Install: Plugins > Add New > Upload Plugin > choose blueprint-liberty-team-sync.
 0.12.0: My Map address finder. Type a street address and press Find; the site asks the U.S. Census Bureau Geocoder, returns up to 5 matches, and the map moves to the chosen one. Tap to fine-tune, then Save. The address is never stored or logged; only the point is saved in the browser. Up to 20 lookups per member per hour.
 
 0.12.1: Find and My home zoom to the house with about 5 acres in view (a 142 m square, the short side of the map). Zoom-in limit lowered so the + button can get that close too.
+
+0.12.2: Address finder. Uses the Census geographies lookup so each match carries its county. If only a street is typed, it retries with the state from the member's private County, State box and keeps only matches in their county. Matches in the member's county are listed first. A clearer "add your city and state, or ZIP" message.

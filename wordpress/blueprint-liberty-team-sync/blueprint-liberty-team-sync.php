@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Blueprint Liberty Team Sync
  * Description: National team registry. Reads the Team-Registry feed from GitHub (data/registry.json), creates each team's private BuddyPress group, and copies its members from GitHub. Shows onboarding, a GitHub work log and a county map by call sign to signed-in members; the public sees counts only. The site is read-only: the work happens in GitHub and AI.
- * Version: 0.12.1
+ * Version: 0.12.2
  * Author: Lean Office Pro LLC for Runtime Republic
  * Requires Plugins: buddypress
  * License: GPL-2.0-or-later
@@ -715,7 +715,7 @@ function blts_map_html( $logins, $names = true, $opts = array() ) {
 	$bar .= '<label class="chk"><input type="checkbox" class="show-streets" checked> Streets</label>';
 	$bar .= $lots_meta ? '<label class="chk"><input type="checkbox" class="show-lots" checked> Lots</label>' : '';
 	if ( $home_mode ) {
-		$bar .= '<span class="homebar"><input type="text" class="h-addr" placeholder="Street address, city, state" autocomplete="off" aria-label="Street address"><button type="button" class="tab h-find">Find</button><button type="button" class="tab h-save" disabled>Save</button><span class="h-list"></span></span>';
+		$bar .= '<span class="homebar"><input type="text" class="h-addr" placeholder="Street, city, state (or ZIP)" autocomplete="off" aria-label="Street address"><button type="button" class="tab h-find">Find</button><button type="button" class="tab h-save" disabled>Save</button><span class="h-list"></span></span>';
 		$bar .= '<span class="homebar"><button type="button" class="tab h-set">Set my home</button><button type="button" class="tab h-go">My home</button><button type="button" class="tab h-tax">Who taxes my home</button><button type="button" class="tab h-forget">Forget</button>'
 			. '<label class="chk"><input type="checkbox" class="h-cell"' . ( ! empty( $opts['cell'] ) ? ' checked' : '' ) . '> Open on my neighborhood on my other devices</label></span>';
 	}
@@ -1220,15 +1220,42 @@ add_action( 'rest_api_init', function () {
 			if ( strlen( $address ) < 6 ) {
 				return array( 'matches' => array() );
 			}
-			$url = add_query_arg( array( 'address' => $address, 'benchmark' => 'Public_AR_Current', 'format' => 'json' ), 'https://geocoding.geo.census.gov/geocoder/locations/onelineaddress' );
-			$res = wp_remote_get( $url, array( 'timeout' => 15, 'headers' => array( 'User-Agent' => 'BlueprintLiberty-MyMap' ) ) );
-			unset( $address, $url );
-			if ( is_wp_error( $res ) || 200 !== (int) wp_remote_retrieve_response_code( $res ) ) {
+			// The member's own county (private My Districts box) helps when only a street is typed.
+			$ck     = blts_county_key( (string) xprofile_get_field_data( BLTS_COUNTY_FIELD, $uid ) );
+			$my_st  = $ck ? strtok( $ck, '|' ) : '';
+			$my_cty = $ck ? substr( $ck, strpos( $ck, '|' ) + 1 ) : '';
+			$ask    = function ( $q ) {
+				$url = add_query_arg( array( 'address' => $q, 'benchmark' => 'Public_AR_Current', 'vintage' => 'Current_Current', 'layers' => 'Counties', 'format' => 'json' ), 'https://geocoding.geo.census.gov/geocoder/geographies/onelineaddress' );
+				$res = wp_remote_get( $url, array( 'timeout' => 20, 'headers' => array( 'User-Agent' => 'BlueprintLiberty-MyMap' ) ) );
+				if ( is_wp_error( $res ) || 200 !== (int) wp_remote_retrieve_response_code( $res ) ) {
+					return null;
+				}
+				$j = json_decode( wp_remote_retrieve_body( $res ), true );
+				return (array) ( $j['result']['addressMatches'] ?? array() );
+			};
+			$found = $ask( $address );
+			if ( null === $found ) {
 				return array( 'matches' => array(), 'message' => 'The address lookup is not answering. Tap your house on the map instead.' );
 			}
-			$j   = json_decode( wp_remote_retrieve_body( $res ), true );
+			$has_place = (bool) preg_match( '/,|\b\d{5}\b/', $address );
+			$used_st   = false;
+			if ( ! $found && ! $has_place && $my_st ) {
+				$found   = (array) $ask( $address . ', ' . $my_st );
+				$used_st = true;
+			}
+			unset( $address );
+			$in_cty = function ( $m ) use ( $my_cty ) {
+				$b = strtolower( (string) ( $m['geographies']['Counties'][0]['BASENAME'] ?? '' ) );
+				return '' !== $my_cty && $b === $my_cty;
+			};
+			$mine = array_values( array_filter( $found, $in_cty ) );
+			if ( $used_st ) {
+				$found = $mine; // a street name alone matches every town in the state; keep only the member's county
+			} elseif ( $mine ) {
+				$found = array_merge( $mine, array_values( array_filter( $found, function ( $m ) use ( $in_cty ) { return ! $in_cty( $m ); } ) ) );
+			}
 			$out = array();
-			foreach ( array_slice( (array) ( $j['result']['addressMatches'] ?? array() ), 0, 5 ) as $m ) {
+			foreach ( array_slice( $found, 0, 5 ) as $m ) {
 				$lon = $m['coordinates']['x'] ?? null;
 				$lat = $m['coordinates']['y'] ?? null;
 				if ( ! is_numeric( $lon ) || ! is_numeric( $lat ) ) {
@@ -1238,6 +1265,9 @@ add_action( 'rest_api_init', function () {
 				if ( $p ) {
 					$out[] = array( 'label' => (string) ( $m['matchedAddress'] ?? '' ), 'p' => array( round( $p[0], 4 ), round( $p[1], 4 ) ) );
 				}
+			}
+			if ( ! $out ) {
+				return array( 'matches' => array(), 'message' => 'No match. Add your city and state, or your ZIP code, like this: 123 Main St, Wichita, KS. Or press Set my home and tap your house.' );
 			}
 			$r = new WP_REST_Response( array( 'matches' => $out ) );
 			$r->header( 'Cache-Control', 'no-store' );
