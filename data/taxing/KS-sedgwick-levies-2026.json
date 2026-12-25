@@ -235,7 +235,8 @@
    "0803": {
     "mills": 7.404,
     "line": 96,
-    "city_mills": 0
+    "city_mills": 7.404,
+    "note": "Inside Derby the recreation levy is included: the Derby row reads USD #260 & Rec Comm 64.263 (line 31)."
    },
    "0805": {
     "mills": 7.0,
@@ -531,7 +532,7 @@
  },
  "rules": [
   "Inside a city, a township adds only its city share (the township General column, which the city's row shows in its Township column, lines 66-84); outside cities it adds its full total (lines 120-145).",
-  "School districts use the Total w/o Rec column (lines 94-113). Recreation commission levies are added where the County map has a recreation district boundary, but not inside cities: the Clerk's city rows (lines 30-34, 42-45, 66-84) list the school levy without recreation, and their totals leave it out.",
+  "School districts use the Total w/o Rec column (lines 94-113). Recreation commission levies are added where the County map has a recreation district boundary. Inside cities they are added only where the Clerk's city row includes them (Derby, line 31); the second and third class city rows (lines 66-84) list the school levy without recreation.",
   "Residential property: the first $75,000 of appraised value is exempt from the 20-mill school general fund levy (K.S.A. 79-201x), shown as general_20 for each school district.",
   "Districts on the map with no 2026 levy on the sheet (for example Delano Township, Jamesburg Park Cemetery, the industrial districts) add nothing and are marked as no 2026 levy."
  ]
