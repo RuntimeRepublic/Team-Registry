@@ -1,0 +1,15 @@
+{
+  "format": "team-file/2",
+  "slug": "team-sedgwick-county",
+  "name": "Team Sedgwick County",
+  "level": "county",
+  "place": "Sedgwick County, Kansas",
+  "topics": ["property-tax", "kansas", "sedgwick-county"],
+  "goal": "Show every Sedgwick County owner who taxes their lot, and test My Map with 25 county members.",
+  "deadline": "2027-03-31",
+  "repo": "RuntimeRepublic/Team-Sedgwick-County",
+  "members_path": "members",
+  "roster": "callsign",
+  "activity_path": "data/activity.json",
+  "approved": "2026-12-25"
+}
