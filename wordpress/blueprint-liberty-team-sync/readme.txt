@@ -81,3 +81,5 @@ Install: Plugins > Add New > Upload Plugin > choose blueprint-liberty-team-sync.
 0.18.0: Selected lot marker (white dashed outline plus a pin; stays until another lot is clicked; the card says Selected lot or Your lot). Compare lots checkbox: click up to 6 lots (numbered markers; click again to remove) for a side-by-side table with one column per lot: class, acres, appraised, assessed, each government, school exemption, specials, waste fee, total, total mills and tax per $1,000 of value.
 
 0.18.1: Tax tables end with: This data was pulled from the best available online sources and may not match county records.
+
+0.20.0: Call-sign rosters. A team file can say "roster": "callsign": its members/ files are named by call sign (for repos that forbid usernames, like the Kansas-Property-Tax hub) and are matched to site members through Team-Registry/members. New team: Team Kansas (statewide, in the Kansas-Property-Tax hub).

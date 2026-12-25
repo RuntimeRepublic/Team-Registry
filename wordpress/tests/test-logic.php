@@ -86,4 +86,9 @@ check( 'level: call sign + roster = team member', blts_member_level( 'jhodges07'
 check( 'level: call sign only = member at large', blts_member_level( 'jhodges07', $cs, array() ) === 'member-at-large' );
 check( 'level: roster only = member at large', blts_member_level( 'fairtaxfrank', $cs, array( 'fairtaxfrank' ) ) === 'member-at-large' );
 check( 'level: no login = member at large', blts_member_level( '', $cs, array( '' ) ) === 'member-at-large' );
+// 0.20.0: call-sign rosters
+$cs2 = array( 'jhodges07' => 'Longbow', 'fairtaxfrank' => 'Surfrider' );
+check( 'roster: login mode lower-cases', blts_roster_logins( array( 'JHodges07' ), 'login', $cs2 ) === array( 'jhodges07' ) );
+check( 'roster: callsign mode maps to logins', blts_roster_logins( array( 'longbow', 'surfrider', 'unknown' ), 'callsign', $cs2 ) === array( 'jhodges07', 'fairtaxfrank' ) );
+check( 'team: roster field kept', blts_valid_team( array( 'slug' => 'team-kansas', 'name' => 'Team Kansas', 'repo' => 'RuntimeRepublic/Kansas-Property-Tax', 'level' => 'state', 'roster' => 'callsign' ) )['roster'] === 'callsign' );
 exit( $fail ? 1 : 0 );

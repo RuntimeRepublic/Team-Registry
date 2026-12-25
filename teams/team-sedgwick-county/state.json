@@ -1,0 +1,6 @@
+{
+  "measures": [
+    { "name": "Seats filled", "now": 1, "target": 13, "by": "2027-03-31" },
+    { "name": "My Map testers", "now": 1, "target": 25, "by": "2027-03-31" }
+  ]
+}

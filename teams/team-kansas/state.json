@@ -1,0 +1,7 @@
+{
+  "measures": [
+    { "name": "Seats filled", "now": 1, "target": 13, "by": "2027-06-30" },
+    { "name": "County teams linked", "now": 0, "target": 10, "by": "2027-12-31" },
+    { "name": "Sedgwick County map testers", "now": 1, "target": 25, "by": "2027-03-31" }
+  ]
+}

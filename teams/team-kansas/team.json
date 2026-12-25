@@ -1,0 +1,14 @@
+{
+  "format": "team-file/2",
+  "slug": "team-kansas",
+  "name": "Team Kansas",
+  "level": "state",
+  "place": "Kansas",
+  "topics": ["property-tax", "kansas", "property-tax-appeals"],
+  "goal": "Study the complete elimination of all property taxes in Kansas, and help Kansans appeal their property taxes county by county.",
+  "repo": "RuntimeRepublic/Kansas-Property-Tax",
+  "members_path": "members",
+  "roster": "callsign",
+  "activity_path": "data/activity.json",
+  "approved": "2026-12-25"
+}

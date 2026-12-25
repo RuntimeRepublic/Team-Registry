@@ -98,6 +98,7 @@ if ( ! defined( 'BLTS_LOGIC' ) ) {
 			'repo'          => $repo,
 			'members_path'  => trim( $members, '/' ),
 			'activity_path' => $activity,
+			'roster'        => ( 'callsign' === ( $t['roster'] ?? '' ) ) ? 'callsign' : 'login',
 		);
 	}
 
@@ -319,5 +320,28 @@ if ( ! defined( 'BLTS_LOGIC' ) ) {
 	function blts_member_level( $login, $callsigns, $roster ) {
 		$login = strtolower( (string) $login );
 		return ( '' !== $login && isset( $callsigns[ $login ] ) && in_array( $login, array_map( 'strtolower', (array) $roster ), true ) ) ? 'team-member' : 'member-at-large';
+	}
+
+	/**
+	 * Roster file names to GitHub logins. 'login' rosters name files by GitHub username (Team America);
+	 * 'callsign' rosters name them by call sign (repos whose rules forbid usernames, such as the
+	 * Kansas-Property-Tax hub), matched through the approved call signs in Team-Registry/members.
+	 */
+	function blts_roster_logins( $names, $mode, $callsigns ) {
+		$names = array_map( 'strtolower', (array) $names );
+		if ( 'callsign' !== $mode ) {
+			return array_values( array_unique( $names ) );
+		}
+		$by_cs = array();
+		foreach ( (array) $callsigns as $login => $cs ) {
+			$by_cs[ strtolower( (string) $cs ) ] = strtolower( (string) $login );
+		}
+		$out = array();
+		foreach ( $names as $n ) {
+			if ( isset( $by_cs[ $n ] ) ) {
+				$out[] = $by_cs[ $n ];
+			}
+		}
+		return array_values( array_unique( $out ) );
 	}
 }

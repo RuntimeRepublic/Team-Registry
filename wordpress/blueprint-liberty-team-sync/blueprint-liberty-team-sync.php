@@ -391,7 +391,7 @@ function blts_ensure_group( $team ) {
 /** Copy one team's GitHub roster into its group. Returns counts only. */
 function blts_sync_team( $gid, $team, $linked ) {
 	$list = blts_gh_json( 'https://api.github.com/repos/' . $team['repo'] . '/contents/' . $team['members_path'] . '?ref=main' );
-	$roster = blts_logins_from_listing( $list );
+	$roster = blts_roster_logins( blts_logins_from_listing( $list ), $team['roster'] ?? 'login', blts_callsign_map() );
 	$GLOBALS['blts_all_roster'] = array_merge( $GLOBALS['blts_all_roster'] ?? array(), array_map( 'strtolower', (array) $roster ) );
 	if ( empty( $roster ) ) {
 		return array( 'team' => $team['slug'], 'ok' => false, 'note' => 'Roster empty or unreadable; nothing changed.' );
