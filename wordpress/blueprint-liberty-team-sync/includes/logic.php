@@ -249,4 +249,52 @@ if ( ! defined( 'BLTS_LOGIC' ) ) {
 		}
 		return null;
 	}
+
+	/**
+	 * d3.geoAlbersUsa().scale(1300).translate([487.5, 305]): the projection the site's map uses (us-atlas).
+	 * Returns array( x, y ) in map units, or null outside the lower 48, Alaska and Hawaii.
+	 */
+	function blts_albers_usa( $lon, $lat ) {
+		$k  = 1300.0;
+		$tx = 487.5;
+		$ty = 305.0;
+		$cea = function ( $lon, $lat, $rot, $center, $par, $scale, $trx, $try ) {
+			$r  = M_PI / 180;
+			$y0 = $par[0] * $r;
+			$y1 = $par[1] * $r;
+			$sy0 = sin( $y0 );
+			$n   = ( $sy0 + sin( $y1 ) ) / 2;
+			$c   = 1 + $sy0 * ( 2 * $n - $sy0 );
+			$r0  = sqrt( $c ) / $n;
+			$raw = function ( $l, $p ) use ( $n, $c, $r0 ) {
+				$rr = sqrt( max( 0, $c - 2 * $n * sin( $p ) ) ) / $n;
+				return array( $rr * sin( $l * $n ), $r0 - $rr * cos( $l * $n ) );
+			};
+			$norm = function ( $l ) {
+				while ( $l > M_PI ) {
+					$l -= 2 * M_PI;
+				}
+				while ( $l < -M_PI ) {
+					$l += 2 * M_PI;
+				}
+				return $l;
+			};
+			$cc = $raw( $norm( $center[0] * $r ), $center[1] * $r );
+			$pp = $raw( $norm( ( $lon + $rot ) * $r ), $lat * $r );
+			return array( $trx + $scale * ( $pp[0] - $cc[0] ), $try - $scale * ( $pp[1] - $cc[1] ) );
+		};
+		$lower48 = $cea( $lon, $lat, 96, array( -0.6, 38.7 ), array( 29.5, 45.5 ), $k, $tx, $ty );
+		$alaska  = $cea( $lon, $lat, 154, array( -2, 58.5 ), array( 55, 65 ), $k * 0.35, $tx - 0.307 * $k, $ty + 0.201 * $k );
+		$hawaii  = $cea( $lon, $lat, 157, array( -3, 19.9 ), array( 8, 18 ), $k, $tx - 0.205 * $k, $ty + 0.212 * $k );
+		if ( $lat >= 50 && $lon < -129 ) {
+			return $alaska;
+		}
+		if ( $lat < 24 && $lon < -150 ) {
+			return $hawaii;
+		}
+		if ( $lat >= 24 && $lat <= 50 && $lon >= -125 && $lon <= -66 ) {
+			return $lower48;
+		}
+		return null;
+	}
 }

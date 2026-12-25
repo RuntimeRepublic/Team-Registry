@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Blueprint Liberty Team Sync
  * Description: National team registry. Reads the Team-Registry feed from GitHub (data/registry.json), creates each team's private BuddyPress group, and copies its members from GitHub. Shows onboarding, a GitHub work log and a county map by call sign to signed-in members; the public sees counts only. The site is read-only: the work happens in GitHub and AI.
- * Version: 0.11.0
+ * Version: 0.12.0
  * Author: Lean Office Pro LLC for Runtime Republic
  * Requires Plugins: buddypress
  * License: GPL-2.0-or-later
@@ -715,6 +715,7 @@ function blts_map_html( $logins, $names = true, $opts = array() ) {
 	$bar .= '<label class="chk"><input type="checkbox" class="show-streets" checked> Streets</label>';
 	$bar .= $lots_meta ? '<label class="chk"><input type="checkbox" class="show-lots" checked> Lots</label>' : '';
 	if ( $home_mode ) {
+		$bar .= '<span class="homebar"><input type="text" class="h-addr" placeholder="Street address, city, state" autocomplete="off" aria-label="Street address"><button type="button" class="tab h-find">Find</button><button type="button" class="tab h-save" disabled>Save</button><span class="h-list"></span></span>';
 		$bar .= '<span class="homebar"><button type="button" class="tab h-set">Set my home</button><button type="button" class="tab h-go">My home</button><button type="button" class="tab h-tax">Who taxes my home</button><button type="button" class="tab h-forget">Forget</button>'
 			. '<label class="chk"><input type="checkbox" class="h-cell"' . ( ! empty( $opts['cell'] ) ? ' checked' : '' ) . '> Open on my neighborhood on my other devices</label></span>';
 	}
@@ -781,6 +782,13 @@ function blts_map_html( $logins, $names = true, $opts = array() ) {
 			. 'function mark(){if(!home){if(hm){hm.remove();hm=null}return}if(!hm){hm=document.createElementNS("http://www.w3.org/2000/svg","circle");hm.setAttribute("fill","#ffffff");hm.setAttribute("stroke","#D4A017");hm.innerHTML="<title>My home (saved only on this device)</title>";svg.appendChild(hm)}hm.setAttribute("cx",home[0]);hm.setAttribute("cy",home[1]);setVB(cur)}'
 			. 'function goHome(p){var w=0.6,h=w*cur[3]/cur[2];setVB([p[0]-w/2,p[1]-h/2,w,h])}'
 			. 'function saveCell(on){var b={};if(on&&home){b.x=home[0];b.y=home[1]}else{b.clear=1}fetch(HAPI,{method:"POST",headers:{"Content-Type":"application/json","X-WP-Nonce":HN},credentials:"same-origin",body:JSON.stringify(b)}).then(function(r){return r.json()}).then(function(j){CELL=j.cell||null})}'
+			. 'var GAPI=' . wp_json_encode( esc_url_raw( rest_url( 'blts/v1/geocode' ) ) ) . ',pend=null,pm=null,addr=bar.querySelector(".h-addr"),hlist=bar.querySelector(".h-list"),hsave=bar.querySelector(".h-save");'
+			. 'function pmark(){if(!pend){if(pm){pm.remove();pm=null}return}if(!pm){pm=document.createElementNS("http://www.w3.org/2000/svg","circle");pm.setAttribute("fill","none");pm.setAttribute("stroke","#D4A017");pm.setAttribute("vector-effect","non-scaling-stroke");pm.setAttribute("stroke-width","3");svg.appendChild(pm)}pm.setAttribute("cx",pend[0]);pm.setAttribute("cy",pend[1]);pm.setAttribute("r",9*cur[2]/975)}'
+			. 'function choose(p){pend=p;hsave.disabled=false;goHome(p);pmark();say("Is the gold ring on your house? Tap the map to move it, then press Save. The address is not kept anywhere.");onTap=function(cx,cy){pend=pt(cx,cy);pmark();return true}}'
+			. 'bar.querySelector(".h-find").onclick=function(){var a=(addr.value||"").trim();if(a.length<6){say("Type your street address, city and state.");return}say("Looking up…");hlist.innerHTML="";'
+			. 'fetch(GAPI,{method:"POST",headers:{"Content-Type":"application/json","X-WP-Nonce":HN},credentials:"same-origin",body:JSON.stringify({address:a})}).then(function(r){return r.json()}).then(function(j){var m=(j&&j.matches)||[];if(!m.length){say((j&&j.message)||"No match. Check the spelling, or use Set my home and tap your house.");return}'
+			. 'if(m.length===1){choose(m[0].p);return}say("Pick your address:");m.forEach(function(x){var b=document.createElement("button");b.type="button";b.className="tab";b.textContent=x.label;b.onclick=function(){hlist.innerHTML="";choose(x.p)};hlist.appendChild(b)})}).catch(function(){say("The address lookup is not answering. Use Set my home and tap your house.")})};'
+			. 'hsave.onclick=function(){if(!pend)return;home=[Math.round(pend[0]*1e4)/1e4,Math.round(pend[1]*1e4)/1e4];try{localStorage.setItem(HK,JSON.stringify(home))}catch(e){}pend=null;pmark();onTap=null;addr.value="";hlist.innerHTML="";hsave.disabled=true;mark();say("Home saved on this device only. The address was not kept.");if(cellBox&&cellBox.checked)saveCell(true)};'
 			. 'var cellBox=bar.querySelector(".h-cell");if(cellBox)cellBox.onchange=function(){saveCell(cellBox.checked);say(cellBox.checked?"Saved a rough 1 km square on the site for your other devices. Your exact home stays on this device.":"Removed the rough square from the site.")};'
 			. 'bar.querySelector(".h-set").onclick=function(){say("Tap your home on the map. It is saved only on this device.");onTap=function(cx,cy){var p=pt(cx,cy);home=[Math.round(p[0]*1e4)/1e4,Math.round(p[1]*1e4)/1e4];try{localStorage.setItem(HK,JSON.stringify(home))}catch(e){}onTap=null;mark();say("Home saved on this device only. The website does not receive it.");if(cellBox&&cellBox.checked)saveCell(true);return true}};'
 			. 'bar.querySelector(".h-go").onclick=function(){if(home)goHome(home);else if(CELL)goHome(CELL);else say("Set your home first.")};'
@@ -964,7 +972,7 @@ function blts_team_page_html( $team, $teams ) {
 }
 
 function blts_page_css() {
-	return '<style>.blts details.story{background:#0f1a30;border:1px solid #33497a;border-radius:10px;padding:8px 12px;margin:8px 0}.blts details.story summary{cursor:pointer;color:#D4A017;font-weight:bold}.blts .iconbar{display:flex;flex-wrap:wrap;gap:6px;background:#0f1a30;border:1px solid #33497a;border-radius:10px;padding:6px;margin-bottom:10px}.blts button.tab{background:transparent!important;color:#fff!important;border:0!important;box-shadow:none!important;border-radius:8px!important;padding:6px 12px!important;cursor:pointer;font-weight:bold!important}.blts button.tab.on{background:#D4A017!important;color:#0f1a30!important}.blts button.copy,.blts form button{background:#D4A017!important;color:#0f1a30!important;border:0!important;border-radius:8px!important;padding:5px 12px!important;font-weight:bold!important}.blts .prompt{background:#0f1a30;border:1px dashed #4a6396;border-radius:10px;padding:8px;margin:10px 0}.blts .prompt textarea{width:100%;background:#1b2a4a;color:#fff;border:1px solid #33497a;border-radius:6px;font-size:12px;padding:6px;margin:4px 0}.blts .copy{background:#D4A017;color:#0f1a30;border:0;border-radius:6px;padding:4px 10px;font-weight:bold;cursor:pointer}.blts .chart .row{margin:8px 0}.blts .chart .lbl{font-weight:bold}.blts .chart .track{background:#D4A017;border-radius:6px;height:16px;overflow:hidden;opacity:.9}.blts .chart .fill{background:#22365e;height:100%;border-right:2px solid #fff}.blts .chart .nums{font-size:12px;color:#cfd8ea}.blts .flow{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:8px 0}.blts .flab{font-weight:bold;color:#D4A017;min-width:110px}.blts .step{border-radius:6px;padding:3px 8px;font-size:12px}.blts .step.current{background:#22365e;border:1px solid #4a6396}.blts .step.future{background:#D4A017;color:#0f1a30}.blts .arr{color:#a9b8d6}.blts .maptools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:#0f1a30;border:1px solid #33497a;border-radius:10px;padding:6px;margin-bottom:8px}.blts .maptools label{font-size:12px;color:#a9b8d6;display:flex;flex-direction:column;gap:2px}.blts .maptools select{background:#1b2a4a!important;color:#fff!important;border:1px solid #33497a!important;border-radius:6px!important;padding:4px!important;min-width:140px}.blts .maptools select[disabled]{opacity:.5}.blts .maptools .zoom{display:flex;gap:4px;margin-left:auto;align-self:flex-end}.blts .maptools .zoom button{background:#22365e!important;color:#fff!important;border:1px solid #4a6396!important;min-width:34px}.blts svg[id^=bltsmap]{touch-action:pan-y;user-select:none}.blts .maptools .homebar{display:flex;flex-wrap:wrap;gap:4px;align-items:center;width:100%}.blts .maptools .homebar button{background:#22365e!important;color:#fff!important;border:1px solid #4a6396!important}.blts .maptools .chk{flex-direction:row;align-items:center;gap:4px;align-self:flex-end;color:#fff;font-size:13px}</style>';
+	return '<style>.blts details.story{background:#0f1a30;border:1px solid #33497a;border-radius:10px;padding:8px 12px;margin:8px 0}.blts details.story summary{cursor:pointer;color:#D4A017;font-weight:bold}.blts .iconbar{display:flex;flex-wrap:wrap;gap:6px;background:#0f1a30;border:1px solid #33497a;border-radius:10px;padding:6px;margin-bottom:10px}.blts button.tab{background:transparent!important;color:#fff!important;border:0!important;box-shadow:none!important;border-radius:8px!important;padding:6px 12px!important;cursor:pointer;font-weight:bold!important}.blts button.tab.on{background:#D4A017!important;color:#0f1a30!important}.blts button.copy,.blts form button{background:#D4A017!important;color:#0f1a30!important;border:0!important;border-radius:8px!important;padding:5px 12px!important;font-weight:bold!important}.blts .prompt{background:#0f1a30;border:1px dashed #4a6396;border-radius:10px;padding:8px;margin:10px 0}.blts .prompt textarea{width:100%;background:#1b2a4a;color:#fff;border:1px solid #33497a;border-radius:6px;font-size:12px;padding:6px;margin:4px 0}.blts .copy{background:#D4A017;color:#0f1a30;border:0;border-radius:6px;padding:4px 10px;font-weight:bold;cursor:pointer}.blts .chart .row{margin:8px 0}.blts .chart .lbl{font-weight:bold}.blts .chart .track{background:#D4A017;border-radius:6px;height:16px;overflow:hidden;opacity:.9}.blts .chart .fill{background:#22365e;height:100%;border-right:2px solid #fff}.blts .chart .nums{font-size:12px;color:#cfd8ea}.blts .flow{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:8px 0}.blts .flab{font-weight:bold;color:#D4A017;min-width:110px}.blts .step{border-radius:6px;padding:3px 8px;font-size:12px}.blts .step.current{background:#22365e;border:1px solid #4a6396}.blts .step.future{background:#D4A017;color:#0f1a30}.blts .arr{color:#a9b8d6}.blts .maptools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:#0f1a30;border:1px solid #33497a;border-radius:10px;padding:6px;margin-bottom:8px}.blts .maptools label{font-size:12px;color:#a9b8d6;display:flex;flex-direction:column;gap:2px}.blts .maptools select{background:#1b2a4a!important;color:#fff!important;border:1px solid #33497a!important;border-radius:6px!important;padding:4px!important;min-width:140px}.blts .maptools select[disabled]{opacity:.5}.blts .maptools .zoom{display:flex;gap:4px;margin-left:auto;align-self:flex-end}.blts .maptools .zoom button{background:#22365e!important;color:#fff!important;border:1px solid #4a6396!important;min-width:34px}.blts svg[id^=bltsmap]{touch-action:pan-y;user-select:none}.blts .maptools .homebar{display:flex;flex-wrap:wrap;gap:4px;align-items:center;width:100%}.blts .maptools .homebar .h-addr{flex:1;min-width:200px;background:#1b2a4a!important;color:#fff!important;border:1px solid #33497a!important;border-radius:6px!important;padding:6px!important}.blts .maptools .homebar .h-list{display:flex;flex-direction:column;gap:4px;width:100%}.blts .maptools .homebar button[disabled]{opacity:.5}.blts .maptools .homebar button{background:#22365e!important;color:#fff!important;border:1px solid #4a6396!important}.blts .maptools .chk{flex-direction:row;align-items:center;gap:4px;align-self:flex-end;color:#fff;font-size:13px}</style>';
 }
 
 /** [blts_registry]: the national team registry. */
@@ -1192,6 +1200,52 @@ add_action( 'rest_api_init', function () {
 	) );
 } );
 
+add_action( 'rest_api_init', function () {
+	// POST /wp-json/blts/v1/geocode {address}. Signed-in members only. The address is sent to the
+	// U.S. Census Bureau Geocoder and the matches come back to the member's browser. Nothing is stored or logged here.
+	register_rest_route( 'blts/v1', '/geocode', array(
+		'methods'             => 'POST',
+		'permission_callback' => function () {
+			return is_user_logged_in();
+		},
+		'callback'            => function ( $req ) {
+			$uid  = get_current_user_id();
+			$key  = 'blts_geo_n_' . $uid;
+			$used = (int) get_transient( $key );
+			if ( $used >= 20 ) {
+				return array( 'matches' => array(), 'message' => 'Too many lookups this hour. Try again later, or tap your house on the map.' );
+			}
+			set_transient( $key, $used + 1, HOUR_IN_SECONDS );
+			$address = substr( trim( sanitize_text_field( (string) $req['address'] ) ), 0, 200 );
+			if ( strlen( $address ) < 6 ) {
+				return array( 'matches' => array() );
+			}
+			$url = add_query_arg( array( 'address' => $address, 'benchmark' => 'Public_AR_Current', 'format' => 'json' ), 'https://geocoding.geo.census.gov/geocoder/locations/onelineaddress' );
+			$res = wp_remote_get( $url, array( 'timeout' => 15, 'headers' => array( 'User-Agent' => 'BlueprintLiberty-MyMap' ) ) );
+			unset( $address, $url );
+			if ( is_wp_error( $res ) || 200 !== (int) wp_remote_retrieve_response_code( $res ) ) {
+				return array( 'matches' => array(), 'message' => 'The address lookup is not answering. Tap your house on the map instead.' );
+			}
+			$j   = json_decode( wp_remote_retrieve_body( $res ), true );
+			$out = array();
+			foreach ( array_slice( (array) ( $j['result']['addressMatches'] ?? array() ), 0, 5 ) as $m ) {
+				$lon = $m['coordinates']['x'] ?? null;
+				$lat = $m['coordinates']['y'] ?? null;
+				if ( ! is_numeric( $lon ) || ! is_numeric( $lat ) ) {
+					continue;
+				}
+				$p = blts_albers_usa( (float) $lon, (float) $lat );
+				if ( $p ) {
+					$out[] = array( 'label' => (string) ( $m['matchedAddress'] ?? '' ), 'p' => array( round( $p[0], 4 ), round( $p[1], 4 ) ) );
+				}
+			}
+			$r = new WP_REST_Response( array( 'matches' => $out ) );
+			$r->header( 'Cache-Control', 'no-store' );
+			return $r;
+		},
+	) );
+} );
+
 add_action( 'bp_setup_nav', function () {
 	if ( ! function_exists( 'bp_core_new_nav_item' ) || ! is_user_logged_in() ) {
 		return;
@@ -1230,7 +1284,7 @@ function blts_my_map_content() {
 		}
 	}
 	echo blts_css() . blts_page_css() . '<div class="blts"><div class="card"><h3>My Map</h3>' // phpcs:ignore WordPress.Security.EscapeOutput -- built from escaped parts.
-		. '<p class="muted">Only you see this page. Your home point is saved in this browser only; the website never receives it. If you want the map to open on your neighborhood on your other devices, tick the box: the site then keeps only a rough 1 km square, never your house. Teammates show at county level only.</p>'
+		. '<p class="muted">Only you see this page. Type your street address and press Find: it is looked up with the U.S. Census Bureau Geocoder, the map moves there, and you can tap to fine-tune before pressing Save. The address itself is never stored. Your home point is saved in this browser only; the website never receives it. If you want the map to open on your neighborhood on your other devices, tick the box: the site then keeps only a rough 1 km square, never your house. Teammates show at county level only.</p>'
 		. blts_map_html( $logins, true, array( 'home' => true, 'cell' => blts_home_cell( $uid ) ) ) // phpcs:ignore WordPress.Security.EscapeOutput
 		. '</div></div>';
 }

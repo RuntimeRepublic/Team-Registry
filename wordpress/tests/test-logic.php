@@ -66,4 +66,11 @@ check( 'district: "94" is state house 094', blts_district_code( 'sldl', '94' ) =
 check( 'district: "USD 266 Maize" is school district 266', blts_district_code( 'unsd', 'USD 266 Maize' ) === '266' );
 check( 'district: blank gives null', blts_district_code( 'sldl', '' ) === null );
 
+// 0.12: projection matches d3.geoAlbersUsa (checked against d3 for these points).
+$w = blts_albers_usa( -97.33, 37.69 ); $h = blts_albers_usa( -157.86, 21.31 ); $a = blts_albers_usa( -149.9, 61.22 );
+check( 'albers: Wichita 474.375,328.009', abs( $w[0] - 474.375 ) < 0.002 && abs( $w[1] - 328.009 ) < 0.002 );
+check( 'albers: Honolulu 266.924,549.120', abs( $h[0] - 266.924 ) < 0.002 && abs( $h[1] - 549.120 ) < 0.002 );
+check( 'albers: Anchorage 112.278,544.263', abs( $a[0] - 112.278 ) < 0.002 && abs( $a[1] - 544.263 ) < 0.002 );
+check( 'albers: London is off the map', blts_albers_usa( -0.12, 51.5 ) === null );
+
 exit( $fail ? 1 : 0 );
