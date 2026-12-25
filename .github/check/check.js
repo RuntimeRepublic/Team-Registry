@@ -30,6 +30,7 @@ function teamProblems(t, slug) {
   if (!/^[A-Za-z0-9-]+\/[A-Za-z0-9._-]+$/.test(t.repo || '')) out.push('repo must look like Owner/Repo.');
   if (!Array.isArray(t.topics) || !t.topics.length || t.topics.some((x) => !/^[a-z0-9-]{1,40}$/.test(x))) out.push('topics: 1 or more short lower-case tags with dashes.');
   if (t.deadline && !DATE.test(t.deadline)) out.push('deadline must be YYYY-MM-DD.');
+  if (t.roster && !['login', 'callsign'].includes(t.roster)) out.push('roster must be "login" (files named by GitHub username) or "callsign" (files named by call sign).');
   return out;
 }
 
