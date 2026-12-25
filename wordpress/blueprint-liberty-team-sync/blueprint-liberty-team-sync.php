@@ -183,7 +183,9 @@ function blts_load_registry( $fresh = false ) {
 	if ( ! is_array( $data ) || 'registry/1' !== ( $data['format'] ?? '' ) || ! is_array( $data['teams'] ?? null ) ) {
 		return null;
 	}
-	$GLOBALS['blts_reg_members'] = blts_clean_callsigns( (array) ( $data['members'] ?? array() ) );
+	if ( isset( $data['members'] ) && is_array( $data['members'] ) ) { // older feeds have no members list: keep the saved call signs
+		$GLOBALS['blts_reg_members'] = blts_clean_callsigns( $data['members'] );
+	}
 	$out = array();
 	foreach ( $data['teams'] as $entry ) {
 		$team = blts_valid_team( $entry );
