@@ -1,5 +1,5 @@
 === Blueprint Liberty Team Sync ===
-Version: 0.4.2
+Version: 0.5.0
 
 Copies the Team-America GitHub roster (members/ folder) into the private BuddyPress "Team America" group each night (3:17 AM site time).
 
@@ -39,3 +39,5 @@ Install: Plugins > Add New > Upload Plugin > choose blueprint-liberty-team-sync.
 0.4.1: Works with the renamed My Districts boxes ("State Senate district", "State House / Assembly district", "School district") and the old Kansas names.
 
 0.4.2: A missing district map is checked again after 10 minutes (not 12 hours), and Tools > Team Sync > Run now clears cached district maps.
+
+0.5.0: Map zoom and pan: + / - / Reset buttons, mouse-wheel zoom at the pointer, drag to pan, and two-finger pinch on phones (one finger still scrolls the page). Pins shrink and fade while a district layer is on, so district labels stay readable.
