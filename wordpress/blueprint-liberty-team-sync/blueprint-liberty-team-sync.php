@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Blueprint Liberty Team Sync
  * Description: National team registry. Reads the Team-Registry feed from GitHub (data/registry.json), creates each team's private BuddyPress group, and copies its members from GitHub. Shows onboarding, a GitHub work log and a county map by call sign to signed-in members; the public sees counts only. The site is read-only: the work happens in GitHub and AI.
- * Version: 0.20.0
+ * Version: 0.21.0
  * Author: Lean Office Pro LLC for Runtime Republic
  * Requires Plugins: buddypress
  * License: GPL-2.0-or-later
@@ -147,6 +147,95 @@ register_deactivation_hook( __FILE__, function () {
 
 add_action( BLTS_CRON_HOOK, 'blts_run_sync' );
 add_action( BLTS_HOURLY_HOOK, 'blts_refresh_activity' );
+
+/** Drops cached maps, tax and lot data so fresh copies load (Run now, and after an update). */
+function blts_clear_caches() {
+	foreach ( explode( ' ', 'AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA PR RI SC SD TN TX UT VT VA WA WV WI WY' ) as $st ) {
+		delete_transient( 'blts_dist_' . $st );
+	}
+	global $wpdb;
+	$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE '\\_transient\\_blts\\_tax\\_%' OR option_name LIKE '\\_transient\\_timeout\\_blts\\_tax\\_%' OR option_name LIKE '\\_transient\\_blts\\_str\\_%index%' OR option_name LIKE '\\_transient\\_blts\\_lot\\_%'  OR option_name LIKE '\\_transient\\_timeout\\_blts\\_lot\\_%'" );
+	if ( function_exists( 'wp_cache_flush_group' ) ) {
+		wp_cache_flush_group( 'transient' );
+	}
+}
+
+/* ---------- One-click updates from GitHub Releases ----------
+ * GitHub Actions builds the zip and attaches it to a release whenever the plugin's
+ * version changes on main. WordPress then shows "Update available" on the Plugins page.
+ * Public release data only; no key stored. */
+const BLTS_RELEASE_REPO  = 'RuntimeRepublic/Team-Registry';
+const BLTS_RELEASE_ASSET = 'blueprint-liberty-team-sync.zip';
+
+function blts_plugin_version() {
+	$d = get_file_data( __FILE__, array( 'v' => 'Version' ) );
+	return (string) $d['v'];
+}
+
+function blts_latest_release( $fresh = false ) {
+	$rel = $fresh ? false : get_transient( 'blts_release' );
+	if ( false !== $rel ) {
+		return $rel ?: null;
+	}
+	$j   = blts_gh_json( 'https://api.github.com/repos/' . BLTS_RELEASE_REPO . '/releases/latest' );
+	$rel = array();
+	if ( is_array( $j ) && ! empty( $j['tag_name'] ) && preg_match( '/^team-sync-v(\d+\.\d+\.\d+)$/', $j['tag_name'], $m ) ) {
+		foreach ( (array) ( $j['assets'] ?? array() ) as $a ) {
+			if ( BLTS_RELEASE_ASSET === ( $a['name'] ?? '' ) && ! empty( $a['browser_download_url'] ) ) {
+				$rel = array( 'version' => $m[1], 'package' => $a['browser_download_url'], 'url' => (string) ( $j['html_url'] ?? '' ), 'notes' => (string) ( $j['body'] ?? '' ) );
+			}
+		}
+	}
+	set_transient( 'blts_release', $rel, 6 * HOUR_IN_SECONDS );
+	return $rel ?: null;
+}
+
+add_filter( 'pre_set_site_transient_update_plugins', function ( $t ) {
+	if ( ! is_object( $t ) ) {
+		return $t;
+	}
+	$fresh = is_admin() && isset( $_GET['force-check'] );
+	$rel   = blts_latest_release( $fresh );
+	$base  = plugin_basename( __FILE__ );
+	if ( $rel && version_compare( $rel['version'], blts_plugin_version(), '>' ) ) {
+		$t->response[ $base ] = (object) array(
+			'slug' => 'blueprint-liberty-team-sync', 'plugin' => $base, 'new_version' => $rel['version'],
+			'package' => $rel['package'], 'url' => $rel['url'],
+		);
+	} elseif ( isset( $t->response[ $base ] ) ) {
+		unset( $t->response[ $base ] );
+	}
+	return $t;
+} );
+
+add_filter( 'plugins_api', function ( $res, $action, $args ) {
+	if ( 'plugin_information' !== $action || 'blueprint-liberty-team-sync' !== ( $args->slug ?? '' ) ) {
+		return $res;
+	}
+	$rel = blts_latest_release();
+	return (object) array(
+		'name' => 'Blueprint Liberty Team Sync', 'slug' => 'blueprint-liberty-team-sync',
+		'version' => $rel ? $rel['version'] : blts_plugin_version(), 'download_link' => $rel ? $rel['package'] : '',
+		'sections' => array( 'changelog' => $rel ? nl2br( esc_html( $rel['notes'] ) ) : 'No release found.' ),
+	);
+}, 10, 3 );
+
+// After this plugin updates, clear caches and sync once the new code is loaded.
+add_action( 'upgrader_process_complete', function ( $up, $opts ) {
+	if ( 'update' === ( $opts['action'] ?? '' ) && 'plugin' === ( $opts['type'] ?? '' )
+		&& in_array( plugin_basename( __FILE__ ), (array) ( $opts['plugins'] ?? array() ), true ) ) {
+		delete_transient( 'blts_release' );
+		wp_schedule_single_event( time() + 30, 'blts_after_update' );
+	}
+}, 10, 2 );
+add_action( 'blts_after_update', function () {
+	blts_clear_caches();
+	blts_ensure_zip_field();
+	blts_run_sync();
+	if ( function_exists( 'sg_cachepress_purge_cache' ) ) {
+		sg_cachepress_purge_cache();
+	}
+} );
 
 /* ---------- GitHub reads (public data only; no key stored) ---------- */
 
@@ -729,15 +818,7 @@ function blts_admin_page() {
 		echo '<div class="notice notice-success"><p>Header setting saved.</p></div>';
 	}
 	if ( isset( $_POST['blts_run'] ) && check_admin_referer( 'blts_run' ) ) {
-		// Run now also drops the cached district maps, so new ones load right away.
-		foreach ( explode( ' ', 'AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA PR RI SC SD TN TX UT VT VA WA WV WI WY' ) as $st ) {
-			delete_transient( 'blts_dist_' . $st );
-		}
-		global $wpdb;
-		$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE '\\_transient\\_blts\\_tax\\_%' OR option_name LIKE '\\_transient\\_timeout\\_blts\\_tax\\_%' OR option_name LIKE '\\_transient\\_blts\\_str\\_%index%' OR option_name LIKE '\\_transient\\_blts\\_lot\\_%'  OR option_name LIKE '\\_transient\\_timeout\\_blts\\_lot\\_%'" );
-		if ( function_exists( 'wp_cache_flush_group' ) ) {
-			wp_cache_flush_group( 'transient' );
-		}
+		blts_clear_caches();
 		blts_run_sync();
 		echo '<div class="notice notice-success"><p>Sync ran.</p></div>';
 	}
@@ -750,6 +831,8 @@ function blts_admin_page() {
 		echo '<div class="notice notice-warning inline"><p>Activity Streams or Private Messaging is turned on, so members could post. Turn them off in Settings &gt; BuddyPress &gt; Components to keep the site read-only.</p></div>';
 	}
 	echo '<p>Next run: ' . ( $next ? esc_html( wp_date( 'Y-m-d H:i', $next ) ) : 'not scheduled (deactivate and reactivate the plugin)' ) . '</p>';
+	$rel = blts_latest_release();
+	echo '<p>Plugin version: ' . esc_html( blts_plugin_version() ) . ( $rel ? ' &middot; Latest on GitHub: ' . esc_html( $rel['version'] ) : '' ) . '. Updates show on the Plugins page; after one installs, the sync runs by itself.</p>';
 	echo '<h2>Last run</h2><table class="widefat" style="max-width:720px"><tbody>';
 	foreach ( (array) $log as $k => $v ) {
 		if ( 'detail' === $k ) {
