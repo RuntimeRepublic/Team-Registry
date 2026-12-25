@@ -1,0 +1,14 @@
+{
+  "format": "state/1",
+  "as_of": "2026-12-25",
+  "measures": [
+    { "name": "Seats filled", "now": 2, "target": 13, "by": "2027-06-30", "unit": "members" },
+    { "name": "Action cards verified per week", "now": 0, "target": 5, "by": "2027-03-31", "unit": "cards" },
+    { "name": "Letters mailed to Congress", "now": 0, "target": 50, "by": "2027-12-31", "unit": "letters" },
+    { "name": "House cosponsors of the FairTax", "now": null, "target": 218, "by": "2028-04-15", "unit": "cosponsors" }
+  ],
+  "flow": {
+    "current": ["Member finds an action", "Opens a card", "Waits for a second check", "Card verified"],
+    "future": ["Member finds an action", "Opens a card", "Second check within 48 hours", "Card verified and on the website the same day"]
+  }
+}

@@ -1,3 +1,45 @@
 # Team-Registry
 
-The national registry of Runtime Republic teams. Setup is coming in the first pull request.
+The national registry of Runtime Republic teams. The website (BlueprintLiberty.com, Join the Movement > Teams) reads this repo and shows each team's status. The website is a read-only display; the work happens here on GitHub and in each member's own AI.
+
+## Rule: use what already exists
+
+We don't build what WordPress, BuddyPress or GitHub already do.
+
+| A team needs | Existing tool we use |
+|---|---|
+| Membership and seats | The team repo's `members/` folder (GitHub), mirrored into a private BuddyPress group |
+| Approval of a new team | A pull request here; merging it is the approval |
+| Our Story | `teams/<slug>/story.md` (a Markdown file) |
+| Calendar | `teams/<slug>/calendar.json`, edited by pull request |
+| Brainstorming | GitHub Discussions in this repo ("Ideas" category, with the team's label) |
+| Newspaper items | Issues with the `news` label in the team's own repo |
+| Current and future state | `teams/<slug>/state.json` (3 to 6 measures: now, target, date) |
+| Work log | The team repo's issues, built into `data/activity.json` by its team-card bot |
+| Logins, profiles, the website | WordPress and BuddyPress |
+
+## Do the work in your AI (breadcrumb prompts)
+
+Every job has a one-line prompt. Paste it into your AI (Claude, ChatGPT or Grok; free is fine). The AI leads you one step at a time and helps you open the pull request or post on GitHub. When you're done, go back to your team's page on BlueprintLiberty.com and click **Refresh from GitHub** to see your work.
+
+| Job | Prompt |
+|---|---|
+| Write or update Our Story | [prompts/our-story.md](prompts/our-story.md) |
+| Add a calendar date | [prompts/calendar-date.md](prompts/calendar-date.md) |
+| Start a brainstorm | [prompts/brainstorm.md](prompts/brainstorm.md) |
+| Post a newspaper item | [prompts/news-item.md](prompts/news-item.md) |
+| Update current and future state | [prompts/state.md](prompts/state.md) |
+| Propose a new team | [prompts/new-team.md](prompts/new-team.md) |
+
+## What's in this repo
+
+| Path | Holds |
+|---|---|
+| `teams/<slug>/team.json` | Name, level, place, topic tags, goal, repo and folders |
+| `teams/<slug>/story.md` | Our Story: why the team formed, 3 paragraphs at most (about 250 words) |
+| `teams/<slug>/calendar.json` | Team dates |
+| `teams/<slug>/state.json` | Current and future state measures |
+| `prompts/` | Breadcrumb prompts for members' AIs |
+| `.github/check/` | The checker that runs on every pull request |
+
+No names, addresses or personal data in this repo. Call signs never go here either; the website shows them to signed-in members only.
