@@ -1,6 +1,13 @@
 {
   "vintage": "2024",
   "states": [
-    { "abbr": "KS", "fips": "20" }
+    {
+      "abbr": "KS",
+      "fips": "20"
+    },
+    {
+      "abbr": "CA",
+      "fips": "06"
+    }
   ]
 }
