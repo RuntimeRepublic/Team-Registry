@@ -1,0 +1,84 @@
+// Downloads a county's public parcel (lot) lines and writes tiles for the website map.
+// Only the parcel number (PIN) and acres are kept: no owner names, no addresses.
+//   data/lots/<id>/index.json      tile grid and source
+//   data/lots/<id>/t/<i>_<j>.json  parcels whose center falls in that tile
+// Runs in GitHub Actions. Usage: node build.mjs [--check]
+import fs from 'fs';
+import { projection, rewind } from '../districts/encode.mjs';
+
+const cfg = JSON.parse(fs.readFileSync(new URL('./counties.json', import.meta.url)));
+const check = process.argv.includes('--check');
+const G = cfg.grid;
+const r4 = (v) => Math.round(v * 10000) / 10000;
+
+async function getJson(url) {
+  for (let i = 0; i < 4; i++) {
+    try {
+      const r = await fetch(url, { headers: { 'User-Agent': 'RuntimeRepublic-Team-Registry' } });
+      if (r.ok) return await r.json();
+    } catch (e) { /* retry */ }
+    await new Promise((res) => setTimeout(res, 2000 * (i + 1)));
+  }
+  throw new Error('Failed: ' + url);
+}
+
+// Relative SVG path with 4-decimal map units (about 1.5 feet at county scale).
+function pathOf(geom) {
+  const polys = geom.type === 'Polygon' ? [geom.coordinates] : geom.type === 'MultiPolygon' ? geom.coordinates : [];
+  let d = '', minx = Infinity, miny = Infinity, maxx = -Infinity, maxy = -Infinity;
+  for (const poly of polys) for (const ring of poly) {
+    const pts = ring.map((c) => projection(c)).filter(Boolean).map(([x, y]) => [r4(x), r4(y)]);
+    if (pts.length < 3) continue;
+    let [px, py] = pts[0];
+    d += 'M' + px + ',' + py;
+    for (const [x, y] of pts.slice(1, -1)) {
+      const dx = r4(x - px), dy = r4(y - py);
+      if (dx || dy) d += 'l' + dx + ',' + dy;
+      px = x; py = y;
+      minx = Math.min(minx, x); miny = Math.min(miny, y); maxx = Math.max(maxx, x); maxy = Math.max(maxy, y);
+    }
+    d += 'z';
+  }
+  return { d, box: [minx, miny, maxx, maxy] };
+}
+
+for (const c of cfg.counties) {
+  const tiles = new Map();
+  let n = 0, off = 0, minx = Infinity, miny = Infinity, maxx = -Infinity, maxy = -Infinity;
+  for (;;) {
+    const q = `${c.service}/query?where=1%3D1&outFields=${c.fields.pin},${c.fields.acres}&outSR=4326&f=geojson&orderByFields=OBJECTID&resultRecordCount=1000&resultOffset=${off}&geometryPrecision=6`;
+    const g = await getJson(q);
+    const feats = g.features || [];
+    for (const f of feats) {
+      if (!f.geometry) continue;
+      const { d, box } = pathOf(rewind(f.geometry));
+      if (!d || !isFinite(box[0])) continue;
+      const cx = (box[0] + box[2]) / 2, cy = (box[1] + box[3]) / 2;
+      const k = Math.floor(cx / G) + '_' + Math.floor(cy / G);
+      if (!tiles.has(k)) tiles.set(k, []);
+      const pin = String(f.properties[c.fields.pin] ?? '').trim();
+      const ac = Number(f.properties[c.fields.acres]);
+      tiles.get(k).push({ p: pin, a: isFinite(ac) ? Math.round(ac * 100) / 100 : null, d });
+      minx = Math.min(minx, box[0]); miny = Math.min(miny, box[1]); maxx = Math.max(maxx, box[2]); maxy = Math.max(maxy, box[3]);
+      n++;
+    }
+    off += feats.length;
+    if (feats.length < 1000) break;
+    if (check && off >= 20000) break; // pull requests check a sample
+  }
+  const sizes = [...tiles.values()].map((t) => JSON.stringify(t).length);
+  console.log(`${c.id}: ${n} parcels${check ? ' (sample)' : ''}, ${tiles.size} tiles, largest ${Math.round(Math.max(...sizes) / 1024)} KB, total ${Math.round(sizes.reduce((a, b) => a + b, 0) / 1024)} KB`);
+  if (!n) throw new Error(`${c.id}: no parcels`);
+  if (!check) {
+    const dir = `data/lots/${c.id}`;
+    fs.rmSync(dir, { recursive: true, force: true });
+    fs.mkdirSync(`${dir}/t`, { recursive: true });
+    fs.writeFileSync(`${dir}/index.json`, JSON.stringify({
+      format: 'lots-index/1', id: c.id, state: c.state, county: c.county, grid: G,
+      bbox: [minx, miny, maxx, maxy].map(r4), tiles: [...tiles.keys()].sort(), count: n,
+      lookup: c.lookup, source: { name: `${c.id} county GIS parcels (PIN and acres only)`, url: c.service },
+      built: new Date().toISOString().slice(0, 10)
+    }));
+    for (const [k, t] of tiles) fs.writeFileSync(`${dir}/t/${k}.json`, JSON.stringify({ format: 'lots/1', lots: t }));
+  }
+}
