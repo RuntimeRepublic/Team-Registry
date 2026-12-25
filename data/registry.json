@@ -16,6 +16,7 @@
       "days_left": 477,
       "repo": "RuntimeRepublic/Team-America",
       "members_path": "members",
+      "roster": "login",
       "activity_path": "data/activity.json",
       "story": [
         "Team America formed in November 2026 around one goal: pass the FairTax by April 15, 2028. The FairTax (H.R. 25 in the 119th Congress) would replace the federal income tax, payroll taxes and the IRS with one national sales tax and a monthly prebate. It has been introduced in Congress for more than twenty years and has never come to a vote.",
@@ -209,6 +210,95 @@
         ],
         "updated": "2026-12-25"
       },
+      "ideas": []
+    },
+    {
+      "slug": "team-kansas",
+      "name": "Team Kansas",
+      "level": "state",
+      "place": "Kansas",
+      "topics": [
+        "property-tax",
+        "kansas",
+        "property-tax-appeals"
+      ],
+      "goal": "Study the complete elimination of all property taxes in Kansas, and help Kansans appeal their property taxes county by county.",
+      "deadline": null,
+      "days_left": null,
+      "repo": "RuntimeRepublic/Kansas-Property-Tax",
+      "members_path": "members",
+      "roster": "callsign",
+      "activity_path": "data/activity.json",
+      "story": [
+        "One Kansas lot can be taxed by several governments at once: the county, a city, a school district, a township and special districts such as fire, library and cemetery districts. Most owners never see who takes what. Team Kansas formed to make that plain, using the County Clerk's own levy sheets and the County's public tax roll.",
+        "The team studies one question in the open: what would it take to end property taxes in Kansas completely? Along the way it helps owners read their statements and file appeals, county by county, and shares what each county learns.",
+        "This is an online team. The work happens on GitHub, in the Kansas-Property-Tax hub, and every finding links to its official source. (Draft by Claude for Longbow to rewrite.)"
+      ],
+      "calendar": [],
+      "state": {
+        "measures": [
+          {
+            "name": "Seats filled",
+            "now": 1,
+            "target": 13,
+            "by": "2027-06-30"
+          },
+          {
+            "name": "County teams linked",
+            "now": 0,
+            "target": 10,
+            "by": "2027-12-31"
+          },
+          {
+            "name": "Sedgwick County map testers",
+            "now": 1,
+            "target": 25,
+            "by": "2027-03-31"
+          }
+        ]
+      },
+      "activity": null,
+      "ideas": []
+    },
+    {
+      "slug": "team-sedgwick-county",
+      "name": "Team Sedgwick County",
+      "level": "county",
+      "place": "Sedgwick County, Kansas",
+      "topics": [
+        "property-tax",
+        "kansas",
+        "sedgwick-county"
+      ],
+      "goal": "Show every Sedgwick County owner who taxes their lot, and test My Map with 25 county members.",
+      "deadline": "2027-03-31",
+      "days_left": 96,
+      "repo": "RuntimeRepublic/Team-Sedgwick-County",
+      "members_path": "members",
+      "roster": "callsign",
+      "activity_path": "data/activity.json",
+      "story": [
+        "Sedgwick County owners get one tax statement but pay many governments: the county, a city, a school district, a township and special districts. The statement shows totals; it rarely shows why. Team Sedgwick County formed to make every line plain, using the County Clerk's levy sheet and the County's public tax roll.",
+        "The team tests My Map on BlueprintLiberty.com with real neighbors: find your home, see who taxes your lot, and compare lots on your street. What we learn goes to Team Kansas, the statewide team. (Draft by Claude for Longbow to rewrite.)"
+      ],
+      "calendar": [],
+      "state": {
+        "measures": [
+          {
+            "name": "Seats filled",
+            "now": 1,
+            "target": 13,
+            "by": "2027-03-31"
+          },
+          {
+            "name": "My Map testers",
+            "now": 1,
+            "target": 25,
+            "by": "2027-03-31"
+          }
+        ]
+      },
+      "activity": null,
       "ideas": []
     }
   ],
