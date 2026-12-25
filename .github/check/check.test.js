@@ -44,3 +44,14 @@ test('member files: duplicate call signs flagged, capitals ignored', () => {
 test('the real repo files pass', () => {
   assert.deepEqual(C.checkAll(require('path').join(__dirname, '..', '..')), []);
 });
+
+test('posts: a good post passes; no rating, no post', () => {
+  const good = '---\ntitle: Committee moves a bill\ntype: finding\nrating: toward\ncontrol: AGCL Point 07\nsources:\n  - https://www.kslegislature.gov/\nauthor: Longbow\n---\nThe committee passed it.\n';
+  assert.deepEqual(C.postProblems(good, '2027-01-15-committee-moves-bill.md'), []);
+  assert.ok(C.postProblems(good.replace('rating: toward\n', ''), '2027-01-15-x-y-z.md').some((m) => /No rating, no post/.test(m)));
+  assert.ok(C.postProblems(good.replace('  - https://www.kslegislature.gov/\n', ''), '2027-01-15-x-y-z.md').some((m) => /sources/.test(m)));
+  assert.ok(C.postProblems(good.replace('AGCL Point 07', 'my opinion'), '2027-01-15-x-y-z.md').some((m) => /control/.test(m)));
+  assert.ok(C.postProblems(good, 'bad name.md').length);
+  assert.ok(C.postProblems(good.replace('The committee', 'Mail a@b.com. The committee'), '2027-01-15-x-y-z.md').some((m) => /email/.test(m)));
+  assert.ok(C.postProblems(good.replace('type: finding', 'type: correction'), '2027-01-15-x-y-z.md').some((m) => /corrects/.test(m)));
+});
