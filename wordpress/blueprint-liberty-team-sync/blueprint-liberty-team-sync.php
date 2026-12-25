@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Blueprint Liberty Team Sync
  * Description: National team registry. Reads the Team-Registry feed from GitHub (data/registry.json), creates each team's private BuddyPress group, and copies its members from GitHub. Shows onboarding, a GitHub work log and a county map by call sign to signed-in members; the public sees counts only. The site is read-only: the work happens in GitHub and AI.
- * Version: 0.16.0
+ * Version: 0.16.1
  * Author: Lean Office Pro LLC for Runtime Republic
  * Requires Plugins: buddypress
  * License: GPL-2.0-or-later
@@ -183,7 +183,9 @@ function blts_load_registry( $fresh = false ) {
 	if ( ! is_array( $data ) || 'registry/1' !== ( $data['format'] ?? '' ) || ! is_array( $data['teams'] ?? null ) ) {
 		return null;
 	}
-	$GLOBALS['blts_reg_members'] = blts_clean_callsigns( (array) ( $data['members'] ?? array() ) );
+	if ( isset( $data['members'] ) && is_array( $data['members'] ) ) { // older feeds have no members list: keep the saved call signs
+		$GLOBALS['blts_reg_members'] = blts_clean_callsigns( $data['members'] );
+	}
 	$out = array();
 	foreach ( $data['teams'] as $entry ) {
 		$team = blts_valid_team( $entry );
@@ -351,7 +353,7 @@ add_action( 'wp_head', function () {
 	}
 	echo '<style id="blts-edit-css">body.buddypress #profile-edit-form .editfield{background:#0f1a30!important;border:1px solid #33497a!important;border-radius:10px}'
 		. 'body.buddypress #profile-edit-form .editfield legend,body.buddypress #profile-edit-form .editfield label{color:#D4A017!important;font-weight:600}'
-		. 'body.buddypress #profile-edit-form .editfield .description,body.buddypress #profile-edit-form .editfield .field-visibility-settings-notoggle,body.buddypress #profile-edit-form .editfield .field-visibility-settings-toggle{color:#e8edf7!important}</style>';
+		. 'body.buddypress #profile-edit-form .editfield .description,body.buddypress #profile-edit-form .editfield .field-visibility-settings-notoggle,body.buddypress #profile-edit-form .editfield .field-visibility-settings-toggle{color:#e8edf7!important;background:transparent!important}</style>';
 } );
 
 /* ---------- Sync ---------- */
