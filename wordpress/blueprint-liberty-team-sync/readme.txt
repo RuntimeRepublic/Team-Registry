@@ -1,5 +1,5 @@
 === Blueprint Liberty Team Sync ===
-Version: 0.3.0
+Version: 0.3.1
 
 Copies the Team-America GitHub roster (members/ folder) into the private BuddyPress "Team America" group each night (3:17 AM site time).
 
@@ -30,3 +30,6 @@ Install: Plugins > Add New > Upload Plugin > choose blueprint-liberty-team-sync.
 * Each panel has a copy box with a one-line AI prompt (breadcrumb): paste it into your AI, do the work on GitHub, come back and click Refresh from GitHub.
 * Registry page: each team's Our Story and current/future state for everyone; call signs and activity for signed-in members.
 * Refresh from GitHub re-reads both the registry and the team's own activity file.
+
+0.3.1: The Members by county map on the registry page shows to everyone. Visitors see counts per county; signed-in members also see call signs. Team page buttons keep their navy and gold over the theme style.
+0.3.1 (also): Map pickers: Country > State / province > County / parish (only places with members are listed; Country starts with United States). State and County views zoom to places that have members and draw county (parish) lines; pins scale with the zoom. Map shapes now include states and counties (us-atlas, Census), simplified.
