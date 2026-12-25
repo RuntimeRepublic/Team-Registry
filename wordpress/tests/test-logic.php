@@ -73,4 +73,10 @@ check( 'albers: Honolulu 266.924,549.120', abs( $h[0] - 266.924 ) < 0.002 && abs
 check( 'albers: Anchorage 112.278,544.263', abs( $a[0] - 112.278 ) < 0.002 && abs( $a[1] - 544.263 ) < 0.002 );
 check( 'albers: London is off the map', blts_albers_usa( -0.12, 51.5 ) === null );
 
+// 0.14.0: ZIP
+check( 'zip5: 67205', blts_zip5( '67205' ) === '67205' );
+check( 'zip5: ZIP+4 cut to 5', blts_zip5( '67205-1234' ) === '67205' );
+check( 'zip5: spaces ok', blts_zip5( ' 67205 ' ) === '67205' );
+check( 'zip5: 4 digits rejected', blts_zip5( '6720' ) === '' );
+check( 'zip5: letters rejected', blts_zip5( 'KS 67205' ) === '' );
 exit( $fail ? 1 : 0 );

@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Blueprint Liberty Team Sync
  * Description: National team registry. Reads the Team-Registry feed from GitHub (data/registry.json), creates each team's private BuddyPress group, and copies its members from GitHub. Shows onboarding, a GitHub work log and a county map by call sign to signed-in members; the public sees counts only. The site is read-only: the work happens in GitHub and AI.
- * Version: 0.13.0
+ * Version: 0.14.0
  * Author: Lean Office Pro LLC for Runtime Republic
  * Requires Plugins: buddypress
  * License: GPL-2.0-or-later
@@ -17,9 +17,10 @@ require_once __DIR__ . '/includes/header.php';
 
 const BLTS_FIELD_NAME    = 'GitHub username';
 const BLTS_COUNTY_FIELD  = 'County, State';
+const BLTS_ZIP_FIELD     = 'ZIP code'; // 0.14.0: required 5-digit ZIP in the sign-up (Base) group, Only Me
 // 0.13.0 (James, 2026-12-25): lots (parcel lines) and the street-address Find box are turned off. Set true to bring one back.
 const BLTS_SHOW_LOTS     = false;
-const BLTS_ADDRESS_FIND  = false;
+const BLTS_ADDRESS_FIND  = true; // back on in 0.14.0 (James, 2026-12-25): Find uses the ZIP code from the profile
 const BLTS_DISTRICTS     = 'My Districts';
 const BLTS_SEAT_CAP      = 13;
 const BLTS_CRON_HOOK     = 'blts_nightly_sync';
@@ -132,6 +133,7 @@ register_activation_hook( __FILE__, function () {
 		wp_schedule_event( time() + 600, 'hourly', BLTS_HOURLY_HOOK );
 	}
 	blts_ensure_county_field();
+	blts_ensure_zip_field();
 } );
 
 register_deactivation_hook( __FILE__, function () {
@@ -274,6 +276,66 @@ function blts_ensure_county_field() {
 		bp_xprofile_update_field_meta( $fid, 'default_visibility', 'adminsonly' );
 		bp_xprofile_update_field_meta( $fid, 'allow_custom_visibility', 'disabled' );
 	}
+}
+
+/** Required 5-digit "ZIP code" box in the Base profile group, so it is on the sign-up form. Only Me. Created once. */
+function blts_ensure_zip_field() {
+	if ( ! function_exists( 'xprofile_insert_field' ) || blts_field_id( BLTS_ZIP_FIELD ) ) {
+		return;
+	}
+	$gid = function_exists( 'bp_xprofile_base_group_id' ) ? (int) bp_xprofile_base_group_id() : 1;
+	$fid = xprofile_insert_field( array(
+		'field_group_id' => $gid ? $gid : 1,
+		'name'           => BLTS_ZIP_FIELD,
+		'description'    => 'Your 5-digit ZIP code. Required for members. Only you (and site admins) can see it. My Map uses it with your street to find your home; your street is never saved.',
+		'type'           => 'textbox',
+		'can_delete'     => true,
+		'is_required'    => true,
+	) );
+	if ( $fid ) {
+		bp_xprofile_update_field_meta( $fid, 'default_visibility', 'adminsonly' );
+		bp_xprofile_update_field_meta( $fid, 'allow_custom_visibility', 'disabled' );
+	}
+}
+
+/** The member's saved ZIP (5 digits) or ''. */
+function blts_member_zip( $uid ) {
+	return blts_field_id( BLTS_ZIP_FIELD ) ? blts_zip5( (string) xprofile_get_field_data( BLTS_ZIP_FIELD, $uid ) ) : '';
+}
+
+// Sign-up form: the ZIP must be exactly 5 digits.
+add_action( 'bp_signup_validate', function () {
+	$fid = blts_field_id( BLTS_ZIP_FIELD );
+	if ( ! $fid ) {
+		return;
+	}
+	$v = isset( $_POST[ 'field_' . $fid ] ) ? sanitize_text_field( wp_unslash( $_POST[ 'field_' . $fid ] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification -- BuddyPress checks the sign-up nonce
+	if ( '' === blts_zip5( $v ) ) {
+		buddypress()->signup->errors[ 'field_' . $fid ] = 'Enter your 5-digit ZIP code.';
+	}
+} );
+
+// Profile edit: keep only a valid 5-digit ZIP; anything else keeps the old value and shows a note.
+add_filter( 'xprofile_data_value_before_save', function ( $value, $data_id = 0, $reserialize = true, $obj = null ) {
+	$fid = blts_field_id( BLTS_ZIP_FIELD );
+	if ( ! $fid || ! $obj || (int) $obj->field_id !== (int) $fid ) {
+		return $value;
+	}
+	$z = blts_zip5( (string) $value );
+	if ( '' !== $z ) {
+		return $z;
+	}
+	if ( function_exists( 'bp_core_add_message' ) ) {
+		bp_core_add_message( 'ZIP code must be 5 digits, for example 67205.', 'error' );
+	}
+	return (string) xprofile_get_field_data( $fid, (int) $obj->user_id );
+}, 10, 4 );
+
+/** Link to the member's own Base profile edit page, where the ZIP box is. */
+function blts_zip_edit_url( $uid ) {
+	$base = function_exists( 'bp_members_get_user_url' ) ? bp_members_get_user_url( $uid ) : ( function_exists( 'bp_core_get_user_domain' ) ? bp_core_get_user_domain( $uid ) : '' );
+	$gid  = function_exists( 'bp_xprofile_base_group_id' ) ? (int) bp_xprofile_base_group_id() : 1;
+	return $base ? trailingslashit( $base ) . 'profile/edit/group/' . ( $gid ? $gid : 1 ) . '/' : admin_url( 'profile.php' );
 }
 
 /* ---------- Sync ---------- */
@@ -427,6 +489,7 @@ function blts_run_sync() {
 		return $log;
 	}
 	blts_ensure_county_field();
+	blts_ensure_zip_field();
 	$reg   = blts_load_registry( false );
 	$teams = $reg ? array_map( function ( $r ) { return $r['team']; }, $reg ) : null;
 	if ( empty( $teams ) ) {
@@ -718,7 +781,7 @@ function blts_map_html( $logins, $names = true, $opts = array() ) {
 	$bar .= '<label class="chk"><input type="checkbox" class="show-streets" checked> Streets</label>';
 	$bar .= $lots_meta ? '<label class="chk"><input type="checkbox" class="show-lots" checked> Lots</label>' : '';
 	if ( $home_mode ) {
-		$bar .= BLTS_ADDRESS_FIND ? '<span class="homebar"><input type="text" class="h-addr" placeholder="Street, city, state (or ZIP)" autocomplete="off" aria-label="Street address"><button type="button" class="tab h-find">Find</button><button type="button" class="tab h-save" disabled>Save</button><span class="h-list"></span></span>' : '';
+		$bar .= BLTS_ADDRESS_FIND ? '<span class="homebar"><input type="text" class="h-addr" placeholder="Street address, like 123 Main St" autocomplete="off" aria-label="Street address"><button type="button" class="tab h-find">Find</button><button type="button" class="tab h-save" disabled>Save</button><span class="h-list"></span></span>' : '';
 		$bar .= '<span class="homebar"><button type="button" class="tab h-set">Set my home</button><button type="button" class="tab h-go">My home</button><button type="button" class="tab h-tax">Who taxes my home</button><button type="button" class="tab h-forget">Forget</button>'
 			. '<label class="chk"><input type="checkbox" class="h-cell"' . ( ! empty( $opts['cell'] ) ? ' checked' : '' ) . '> Open on my neighborhood on my other devices</label></span>';
 	}
@@ -789,7 +852,7 @@ function blts_map_html( $logins, $names = true, $opts = array() ) {
 			. 'function pmark(){if(!pend){if(pm){pm.remove();pm=null}return}if(!pm){pm=document.createElementNS("http://www.w3.org/2000/svg","circle");pm.setAttribute("fill","none");pm.setAttribute("stroke","#D4A017");pm.setAttribute("vector-effect","non-scaling-stroke");pm.setAttribute("stroke-width","3");svg.appendChild(pm)}pm.setAttribute("cx",pend[0]);pm.setAttribute("cy",pend[1]);pm.setAttribute("r",9*cur[2]/975)}'
 			. 'function choose(p){pend=p;hsave.disabled=false;goHome(p);pmark();say("Is the gold ring on your house? Tap the map to move it, then press Save. The address is not kept anywhere.");onTap=function(cx,cy){pend=pt(cx,cy);pmark();return true}}'
 			. 'if(addr)bar.querySelector(".h-find").onclick=function(){var a=(addr.value||"").trim();if(a.length<6){say("Type your street address, city and state.");return}say("Looking up…");hlist.innerHTML="";'
-			. 'fetch(GAPI,{method:"POST",headers:{"Content-Type":"application/json","X-WP-Nonce":HN},credentials:"same-origin",body:JSON.stringify({address:a})}).then(function(r){return r.json()}).then(function(j){var m=(j&&j.matches)||[];if(!m.length){say((j&&j.message)||"No match. Check the spelling, or use Set my home and tap your house.");return}'
+			. 'fetch(GAPI,{method:"POST",headers:{"Content-Type":"application/json","X-WP-Nonce":HN},credentials:"same-origin",body:JSON.stringify({address:a})}).then(function(r){return r.json()}).then(function(j){var m=(j&&j.matches)||[];if(!m.length){say((j&&j.message)||"No match. Check the spelling, or use Set my home and tap your house.");if(j&&j.needzip&&hmsg){var a=document.createElement("a");a.href=j.needzip;a.textContent=" Add my ZIP code";hmsg.appendChild(a)}return}'
 			. 'if(m.length===1){choose(m[0].p);return}say("Pick your address:");m.forEach(function(x){var b=document.createElement("button");b.type="button";b.className="tab";b.textContent=x.label;b.onclick=function(){hlist.innerHTML="";choose(x.p)};hlist.appendChild(b)})}).catch(function(){say("The address lookup is not answering. Use Set my home and tap your house.")})};'
 			. 'if(hsave)hsave.onclick=function(){if(!pend)return;home=[Math.round(pend[0]*1e4)/1e4,Math.round(pend[1]*1e4)/1e4];try{localStorage.setItem(HK,JSON.stringify(home))}catch(e){}pend=null;pmark();onTap=null;addr.value="";hlist.innerHTML="";hsave.disabled=true;mark();say("Home saved on this device only. The address was not kept.");if(cellBox&&cellBox.checked)saveCell(true)};'
 			. 'var cellBox=bar.querySelector(".h-cell");if(cellBox)cellBox.onchange=function(){saveCell(cellBox.checked);say(cellBox.checked?"Saved a rough 1 km square on the site for your other devices. Your exact home stays on this device.":"Removed the rough square from the site.")};'
@@ -1241,11 +1304,18 @@ add_action( 'rest_api_init', function () {
 				$j = json_decode( wp_remote_retrieve_body( $res ), true );
 				return (array) ( $j['result']['addressMatches'] ?? array() );
 			};
+			$zip = blts_member_zip( $uid );
+			if ( ! preg_match( '/,|\s\d{5}(-\d{4})?\s*$/', $address ) ) {
+				if ( '' === $zip ) {
+					return array( 'matches' => array(), 'needzip' => esc_url_raw( blts_zip_edit_url( $uid ) ), 'message' => 'Add your 5-digit ZIP code to your profile first (it stays private), or type your street, city and state.' );
+				}
+				$address .= ' ' . $zip; // street + the member's own ZIP from their profile
+			}
 			$found = $ask( $address );
 			if ( null === $found ) {
 				return array( 'matches' => array(), 'message' => 'The address lookup is not answering. Tap your house on the map instead.' );
 			}
-			$has_place = (bool) preg_match( '/,|\b\d{5}\b/', $address );
+			$has_place = (bool) preg_match( '/,|\s\d{5}(-\d{4})?\s*$/', $address );
 			$used_st   = false;
 			if ( ! $found && ! $has_place && $my_st ) {
 				$found   = (array) $ask( $address . ', ' . $my_st );
@@ -1322,7 +1392,7 @@ function blts_my_map_content() {
 		}
 	}
 	echo blts_css() . blts_page_css() . '<div class="blts"><div class="card"><h3>My Map</h3>' // phpcs:ignore WordPress.Security.EscapeOutput -- built from escaped parts.
-		. '<p class="muted">Only you see this page.' . ( BLTS_ADDRESS_FIND ? ' Type your street address and press Find: it is looked up with the U.S. Census Bureau Geocoder, the map moves there, and you can tap to fine-tune before pressing Save. The address itself is never stored.' : ' Press Set my home, zoom in, and tap your house.' ) . ' Your home point is saved in this browser only; the website never receives it. If you want the map to open on your neighborhood on your other devices, tick the box: the site then keeps only a rough 1 km square, never your house. Teammates show at county level only.</p>'
+		. '<p class="muted">Only you see this page.' . ( BLTS_ADDRESS_FIND ? ' Type your street address and press Find: with the ZIP code from your profile it is looked up with the U.S. Census Bureau Geocoder, the map moves there, and you can tap to fine-tune before pressing Save. The address itself is never stored.' : ' Press Set my home, zoom in, and tap your house.' ) . ' Your home point is saved in this browser only; the website never receives it. If you want the map to open on your neighborhood on your other devices, tick the box: the site then keeps only a rough 1 km square, never your house. Teammates show at county level only.</p>'
 		. blts_map_html( $logins, true, array( 'home' => true, 'cell' => blts_home_cell( $uid ) ) ) // phpcs:ignore WordPress.Security.EscapeOutput
 		. '</div></div>';
 }

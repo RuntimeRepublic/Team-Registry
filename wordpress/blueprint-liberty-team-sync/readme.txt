@@ -1,5 +1,5 @@
 === Blueprint Liberty Team Sync ===
-Version: 0.13.0
+Version: 0.14.0
 
 Copies the Team-America GitHub roster (members/ folder) into the private BuddyPress "Team America" group each night (3:17 AM site time).
 
@@ -63,3 +63,5 @@ Install: Plugins > Add New > Upload Plugin > choose blueprint-liberty-team-sync.
 0.12.3: Lookup limit raised from 20 to 60 per member per hour, and the counter renamed so everyone starts fresh on install.
 
 0.13.0: Lots (parcel lines) and the street-address Find box are turned off (James, 2026-12-25). Two switches at the top of the plugin, BLTS_SHOW_LOTS and BLTS_ADDRESS_FIND, bring them back. The geocode route is not registered while Find is off. Set my home (tap), My home (5-acre zoom), Who taxes my home, streets, districts and taxing layers stay.
+
+0.14.0: Required 5-digit ZIP code (Only Me) on the sign-up form (Base profile group). Members without one see "Add your ZIP code (required)" under Me. My Map Find is back on: type only the street; the site adds the ZIP from the profile. Fixed: a 5-digit house number (like 11825) was mistaken for a ZIP. Lots stay off until the layer toggles.
