@@ -1,0 +1,216 @@
+{
+  "format": "registry/1",
+  "updated": "2026-12-25",
+  "teams": [
+    {
+      "slug": "team-america",
+      "name": "Team America",
+      "level": "federal",
+      "place": "United States",
+      "topics": [
+        "fairtax",
+        "federal-taxes"
+      ],
+      "goal": "Pass the FairTax (H.R. 25, and its new number in the 120th Congress) by April 15, 2028.",
+      "deadline": "2028-04-15",
+      "days_left": 477,
+      "repo": "RuntimeRepublic/Team-America",
+      "members_path": "members",
+      "activity_path": "data/activity.json",
+      "story": [
+        "Team America formed in November 2026 around one goal: pass the FairTax by April 15, 2028. The FairTax (H.R. 25 in the 119th Congress) would replace the federal income tax, payroll taxes and the IRS with one national sales tax and a monthly prebate. It has been introduced in Congress for more than twenty years and has never come to a vote.",
+        "We are ordinary citizens, not lobbyists. Each of us has a free GitHub account and an AI. We read the official record, check each other's work, write our own letters to our members of Congress, and vote each week on the next three moves. Everything we do is public on GitHub, so anyone can check it."
+      ],
+      "calendar": [
+        {
+          "date": "2027-01-03",
+          "time": "",
+          "title": "120th Congress begins; the FairTax gets its new bill number",
+          "link": "https://www.congress.gov/"
+        },
+        {
+          "date": "2028-04-15",
+          "time": "",
+          "title": "Team goal deadline: the FairTax passed",
+          "link": ""
+        }
+      ],
+      "state": {
+        "format": "state/1",
+        "as_of": "2026-12-25",
+        "measures": [
+          {
+            "name": "Seats filled",
+            "now": 2,
+            "target": 13,
+            "by": "2027-06-30",
+            "unit": "members"
+          },
+          {
+            "name": "Action cards verified per week",
+            "now": 0,
+            "target": 5,
+            "by": "2027-03-31",
+            "unit": "cards"
+          },
+          {
+            "name": "Letters mailed to Congress",
+            "now": 0,
+            "target": 50,
+            "by": "2027-12-31",
+            "unit": "letters"
+          },
+          {
+            "name": "House cosponsors of the FairTax",
+            "now": null,
+            "target": 218,
+            "by": "2028-04-15",
+            "unit": "cosponsors"
+          }
+        ],
+        "flow": {
+          "current": [
+            "Member finds an action",
+            "Opens a card",
+            "Waits for a second check",
+            "Card verified"
+          ],
+          "future": [
+            "Member finds an action",
+            "Opens a card",
+            "Second check within 48 hours",
+            "Card verified and on the website the same day"
+          ]
+        }
+      },
+      "activity": {
+        "onboarding": [
+          {
+            "login": "FAIRTaxFrank",
+            "role": "member",
+            "joined": "2026-11-20",
+            "done": 7,
+            "total": 8,
+            "next": "Master plan started"
+          },
+          {
+            "login": "jhodges07",
+            "role": "admin",
+            "joined": "2026-11-15",
+            "done": 0,
+            "total": 0,
+            "next": null
+          }
+        ],
+        "counts": {
+          "action-vote": 1,
+          "other": 5,
+          "action-card": 2,
+          "news": 2,
+          "joined": 2
+        },
+        "events": [
+          {
+            "date": "2026-12-25",
+            "login": "github-actions[bot]",
+            "type": "action-vote",
+            "text": "Weekly vote opened",
+            "title": "VOTE: This week's actions (closes Fri 2026-12-25, 6 PM Central)",
+            "url": "https://github.com/RuntimeRepublic/Team-America/issues/42"
+          },
+          {
+            "date": "2026-12-25",
+            "login": null,
+            "type": "other",
+            "text": "Team issue closed",
+            "title": "AMD-001 review: Jubilee (senior) rebate for people 65 and older",
+            "url": "https://github.com/RuntimeRepublic/Team-America/issues/17"
+          },
+          {
+            "date": "2026-12-24",
+            "login": "jhodges07",
+            "type": "action-card",
+            "text": "Action card opened",
+            "title": "ACTION: SAMPLE Rep. F claims a floor-vote motion (practice lead)",
+            "url": "https://github.com/RuntimeRepublic/Team-America/issues/40"
+          },
+          {
+            "date": "2026-12-24",
+            "login": "jhodges07",
+            "type": "action-card",
+            "text": "Action card opened",
+            "title": "ACTION: SAMPLE Rep. A signed a discharge petition (practice card)",
+            "url": "https://github.com/RuntimeRepublic/Team-America/issues/39"
+          },
+          {
+            "date": "2026-12-08",
+            "login": "jhodges07",
+            "type": "other",
+            "text": "Team issue opened",
+            "title": "AMD-001 review: Jubilee (senior) rebate for people 65 and older",
+            "url": "https://github.com/RuntimeRepublic/Team-America/issues/17"
+          },
+          {
+            "date": "2026-11-28",
+            "login": "jhodges07",
+            "type": "other",
+            "text": "Team issue opened",
+            "title": "LTR: LTR-START Write your members of Congress",
+            "url": "https://github.com/RuntimeRepublic/Team-America/issues/8"
+          },
+          {
+            "date": "2026-11-25",
+            "login": "jhodges07",
+            "type": "news",
+            "text": "Team news opened",
+            "title": "NEWS: I recived a response from the state about taxes.",
+            "url": "https://github.com/RuntimeRepublic/Team-America/issues/6"
+          },
+          {
+            "date": "2026-11-25",
+            "login": null,
+            "type": "news",
+            "text": "Team news closed",
+            "title": "NEWS: I recived a response from the state about taxes.",
+            "url": "https://github.com/RuntimeRepublic/Team-America/issues/6"
+          },
+          {
+            "date": "2026-11-21",
+            "login": "jhodges07",
+            "type": "other",
+            "text": "Team issue opened",
+            "title": "ONBOARD: FAIRTaxFrank",
+            "url": "https://github.com/RuntimeRepublic/Team-America/issues/2"
+          },
+          {
+            "date": "2026-11-21",
+            "login": null,
+            "type": "other",
+            "text": "Team issue closed",
+            "title": "ONBOARD: FAIRTaxFrank",
+            "url": "https://github.com/RuntimeRepublic/Team-America/issues/2"
+          },
+          {
+            "date": "2026-11-20",
+            "login": "FAIRTaxFrank",
+            "type": "joined",
+            "text": "Joined the team",
+            "title": "",
+            "url": null
+          },
+          {
+            "date": "2026-11-15",
+            "login": "jhodges07",
+            "type": "joined",
+            "text": "Joined the team",
+            "title": "",
+            "url": null
+          }
+        ],
+        "updated": "2026-12-25"
+      },
+      "ideas": []
+    }
+  ],
+  "rule": "GitHub usernames and public links only; no call signs or personal data. Built automatically; do not edit by hand."
+}
