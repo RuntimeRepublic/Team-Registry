@@ -1,5 +1,5 @@
 === Blueprint Liberty Team Sync ===
-Version: 0.17.0
+Version: 0.17.1
 
 Copies the Team-America GitHub roster (members/ folder) into the private BuddyPress "Team America" group each night (3:17 AM site time).
 
@@ -75,3 +75,5 @@ Install: Plugins > Add New > Upload Plugin > choose blueprint-liberty-team-sync.
 0.16.1: Help text under profile boxes has no white background (BuddyPress paints .description #fafafa). Keeps the saved call signs if the registry feed has no members list (older or cached feed), so team members are not dropped to Member at large.
 
 0.17.0: Property tax by lot. Lot tiles now carry each parcel's class, appraised value, assessed value, specials and solid waste fee from the County tax roll (no names or addresses). Clicking a lot (Lots on) shows a lot card and adds an Est. tax column to the Who taxes this spot table: assessed value × each government's mills, plus specials and fees, with a total.
+
+0.17.1: 2026 County Clerk levies (State 0.000, County 26.755 and every city, school, township and district). School districts use the levy without the recreation commission, which is added where the County map has a recreation district. Residential lots subtract the $75,000 exemption from the 20-mill school general levy (K.S.A. 79-201x). Lot note reworded.
