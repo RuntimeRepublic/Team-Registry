@@ -5,9 +5,19 @@
       "id": "KS-sedgwick",
       "state": "KS",
       "county": "sedgwick",
-      "service": "https://gismaps.sedgwickcounty.org/arcgis/rest/services/Map/Op_Parcel_Dynamic_SP/MapServer/0",
-      "fields": { "pin": "PIN", "acres": "ParcAcresC" },
-      "lookup": "https://ssc.sedgwickcounty.org/propertytax/"
+      "service": "https://gismaps.sedgwickcounty.org/arcgis/rest/services/Map/Op_MyLocalTaxes_Cached_SP/MapServer/0",
+      "fields": {
+        "pin": "PIN",
+        "acres": "ParcAcresC",
+        "value": "TotVal",
+        "assessed": "TotAsmtAM",
+        "specials": "SpecialsAmount",
+        "waste": "SolidWasteFee",
+        "class": "Class",
+        "year": "AssessmentYear"
+      },
+      "lookup": "https://ssc.sedgwickcounty.org/propertytax/",
+      "source_name": "Sedgwick County My Local Taxes parcel layer"
     }
   ]
 }

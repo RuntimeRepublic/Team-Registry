@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Blueprint Liberty Team Sync
  * Description: National team registry. Reads the Team-Registry feed from GitHub (data/registry.json), creates each team's private BuddyPress group, and copies its members from GitHub. Shows onboarding, a GitHub work log and a county map by call sign to signed-in members; the public sees counts only. The site is read-only: the work happens in GitHub and AI.
- * Version: 0.16.1
+ * Version: 0.17.0
  * Author: Lean Office Pro LLC for Runtime Republic
  * Requires Plugins: buddypress
  * License: GPL-2.0-or-later
@@ -922,7 +922,7 @@ function blts_map_html( $logins, $names = true, $opts = array() ) {
 			}
 			$li = BLTS_SHOW_LOTS ? blts_lots( $cid, 'index' ) : null;
 			if ( $li && 'lots-index/1' === ( $li['format'] ?? '' ) ) {
-				$lots_meta[ $st . '|' . $cname ] = array( 'g' => (float) $li['grid'], 'bbox' => array_map( 'floatval', (array) $li['bbox'] ), 'tiles' => array_values( (array) $li['tiles'] ), 'lookup' => esc_url_raw( (string) ( $li['lookup'] ?? '' ) ) );
+				$lots_meta[ $st . '|' . $cname ] = array( 'g' => (float) $li['grid'], 'bbox' => array_map( 'floatval', (array) $li['bbox'] ), 'tiles' => array_values( (array) $li['tiles'] ), 'lookup' => esc_url_raw( (string) ( $li['lookup'] ?? '' ) ), 'year' => (int) ( $li['year'] ?? 0 ) );
 			}
 			$si = blts_streets( $cid, 'index' );
 			if ( $si && 'streets-index/1' === ( $si['format'] ?? '' ) ) {
@@ -986,11 +986,15 @@ function blts_map_html( $logins, $names = true, $opts = array() ) {
 		. 'function spotAt(p0){if(!out||!Object.keys(TX).length)return;var pend=[];Object.keys(TX).forEach(function(st){Object.keys(TX[st]).forEach(function(c){var q="kind=tax&st="+st+"&county="+encodeURIComponent(c);if(LOADED[q]!==true)pend.push(q)})});if(pend.length){out.innerHTML="<p class=\\"muted\\">Loading taxing districts…</p>";var left=pend.length;pend.forEach(function(q){load(q,function(){if(--left===0)spotAt(p0)})});return}var p=p0,P=new DOMPoint(p[0],p[1]),hit=null;'
 		. 'svg.querySelectorAll(".tx").forEach(function(g){var rows=[],inCity=false;g.querySelectorAll("path[data-layer]").forEach(function(el){if(el.isPointInFill(P)){rows.push(el);if(el.getAttribute("data-layer")==="city")inCity=true}});if(rows.length)hit={g:g,rows:rows,inCity:inCity}});'
 		. 'if(!hit){out.innerHTML="<p class=\\"muted\\">Click inside a county with taxing district data (Sedgwick County, KS) to see every government taxing that spot.</p>";return}'
-		. 'var k=hit.g.getAttribute("data-key").split("|"),M=TX[k[0]][k[1]],tot=0,h="<h4>Who taxes this spot ("+esc(M.year)+" levies, in mills)</h4><table><tr><th>Government</th><th>Mills</th></tr>";'
-		. 'M.countywide.forEach(function(c){tot+=c.mills;h+="<tr><td>"+esc(c.name)+"</td><td>"+c.mills.toFixed(3)+"</td></tr>"});'
+		. 'var k=hit.g.getAttribute("data-key").split("|"),M=TX[k[0]][k[1]],tot=0,lot=lotAt(P),AS=lot?parseFloat(lot.getAttribute("data-s")||"0"):0,usd=function(n){return "$"+Math.round(n).toLocaleString("en-US")},dol=function(m){return AS>0?"<td>"+usd(m*AS/1000)+"</td>":""},h="";'
+		. 'if(lot){var CL={R:"Residential",C:"Commercial",V:"Vacant",E:"Exempt",A:"Agricultural",I:"Industrial"},cl=lot.getAttribute("data-c")||"",ap=parseFloat(lot.getAttribute("data-v")||"0");h+="<div class=\\"lotcard\\"><b>Lot (parcel) "+esc(lot.getAttribute("data-pin")||"")+"</b><div>"+(lot.getAttribute("data-a")?esc(lot.getAttribute("data-a"))+" acres · ":"")+esc(CL[cl]||cl)+(ap?" · Appraised "+usd(ap):"")+(AS?" · Assessed "+usd(AS):"")+"</div>"+(ap&&!AS?"<div class=\\"muted\\">No assessed value: exempt or not taxed.</div>":"")+"</div>"}'
+		. 'h+="<h4>Who taxes this spot ("+esc(M.year)+" levies"+(AS>0?", estimated tax for this lot":", in mills")+")</h4><table><tr><th>Government</th><th>Mills</th>"+(AS>0?"<th>Est. tax</th>":"")+"</tr>";'
+		. 'M.countywide.forEach(function(c){tot+=c.mills;h+="<tr><td>"+esc(c.name)+"</td><td>"+c.mills.toFixed(3)+"</td>"+dol(c.mills)+"</tr>"});'
 		. 'hit.rows.forEach(function(el){var L=el.getAttribute("data-layer"),m=el.getAttribute("data-mills"),cm=el.getAttribute("data-cm"),lab=M.layers[L]||L,txt;if(L==="township"&&hit.inCity&&cm!==""){m=cm;lab+=" (city share)"}'
-		. 'if(m===""){txt=L==="recreation"?"in school total":"no levy"}else{m=parseFloat(m);tot+=m;txt=m.toFixed(3)}h+="<tr><td>"+esc(el.getAttribute("data-name"))+" <span class=\\"muted\\">"+esc(lab)+"</span></td><td>"+txt+"</td></tr>"});'
-		. 'h+="<tr><th>Total</th><th>"+tot.toFixed(3)+"</th></tr></table><p class=\\"muted\\">One mill is $1 of tax per $1,000 of assessed value. Before exemptions; your tax statement is the final word. Source: <a href=\\""+esc(M.source)+"\\" target=\\"_blank\\" rel=\\"noopener\\">County Clerk levy sheet</a>.</p>";out.innerHTML=h}'
+		. 'if(m===""){txt=L==="recreation"?"in school total":"no levy";h+="<tr><td>"+esc(el.getAttribute("data-name"))+" <span class=\\"muted\\">"+esc(lab)+"</span></td><td>"+txt+"</td>"+(AS>0?"<td></td>":"")+"</tr>"}else{m=parseFloat(m);tot+=m;h+="<tr><td>"+esc(el.getAttribute("data-name"))+" <span class=\\"muted\\">"+esc(lab)+"</span></td><td>"+m.toFixed(3)+"</td>"+dol(m)+"</tr>"}});'
+		. 'var sp=lot?parseFloat(lot.getAttribute("data-sp")||"0"):0,sw=lot?parseFloat(lot.getAttribute("data-sw")||"0"):0,extra=0;if(AS>0){if(sp){extra+=sp;h+="<tr><td>Special assessments</td><td></td><td>"+usd(sp)+"</td></tr>"}if(sw){extra+=sw;h+="<tr><td>Solid waste fee</td><td></td><td>"+usd(sw)+"</td></tr>"}}'
+		. 'h+="<tr><th>Total</th><th>"+tot.toFixed(3)+"</th>"+(AS>0?"<th>"+usd(tot*AS/1000+extra)+"</th>":"")+"</tr></table><p class=\\"muted\\">One mill is $1 of tax per $1,000 of assessed value."+(AS>0?" Estimate: the County assessed value × "+esc(M.year)+" mills, plus specials and fees. Exemptions and credits (such as the residential exemption from the statewide school levy) are not applied, so the real bill is usually lower.":" Tick Lots and click a lot to see its estimated tax.")+" Your tax statement is the final word. Sources: <a href=\\""+esc(M.source)+"\\" target=\\"_blank\\" rel=\\"noopener\\">County Clerk levy sheet</a>"+(lot?"; County appraisal values (My Local Taxes)":"")+".</p>";out.innerHTML=h}'
+		. 'function lotAt(P){if(!ltRoot||ltRoot.style.display==="none")return null;var f=null;ltRoot.querySelectorAll(".ltt path").forEach(function(el){if(!f&&el.isPointInFill(P))f=el});return f}'
 		. 'var pinch=null;function mid(t){return [(t[0].clientX+t[1].clientX)/2,(t[0].clientY+t[1].clientY)/2]}function dist(t){return Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY)}'
 		. 'svg.addEventListener("touchstart",function(e){if(e.touches.length===2){e.preventDefault();pinch={d:dist(e.touches),m:mid(e.touches)}}},{passive:false});'
 		. 'svg.addEventListener("touchmove",function(e){if(pinch&&e.touches.length===2){e.preventDefault();var d=dist(e.touches),m=mid(e.touches),r=svg.getBoundingClientRect();setVB([cur[0]-(m[0]-pinch.m[0])/r.width*cur[2],cur[1]-(m[1]-pinch.m[1])/r.height*cur[3],cur[2],cur[3]]);zoomAt(pinch.d/d,pt(m[0],m[1]));pinch={d:d,m:m}}},{passive:false});'
@@ -1392,8 +1396,19 @@ function blts_lots_svg( $id, $part ) {
 		if ( ! preg_match( '/^[MLlz0-9.,\-]+$/', $dd ) ) {
 			continue;
 		}
-		$tip  = 'Parcel PIN ' . preg_replace( '/[^A-Za-z0-9-]/', '', (string) ( $l['p'] ?? '' ) ) . ( isset( $l['a'] ) && is_numeric( $l['a'] ) ? ' · ' . number_format( (float) $l['a'], 2 ) . ' acres' : '' );
-		$svg .= '<path d="' . esc_attr( $dd ) . '" vector-effect="non-scaling-stroke"><title>' . esc_html( $tip ) . '</title></path>';
+		$pin  = preg_replace( '/[^A-Za-z0-9-]/', '', (string) ( $l['p'] ?? '' ) );
+		$v    = isset( $l['v'] ) && is_numeric( $l['v'] ) ? (int) $l['v'] : null;
+		$tip  = 'Parcel PIN ' . $pin . ( isset( $l['a'] ) && is_numeric( $l['a'] ) ? ' · ' . number_format( (float) $l['a'], 2 ) . ' acres' : '' ) . ( $v ? ' · appraised $' . number_format( $v ) : '' );
+		$att  = ' data-pin="' . esc_attr( $pin ) . '"';
+		foreach ( array( 'a', 'v', 's', 'sp', 'sw' ) as $k ) {
+			if ( isset( $l[ $k ] ) && is_numeric( $l[ $k ] ) ) {
+				$att .= ' data-' . $k . '="' . esc_attr( (string) ( 0 + $l[ $k ] ) ) . '"';
+			}
+		}
+		if ( isset( $l['c'] ) && preg_match( '/^[A-Z]{1,3}$/', (string) $l['c'] ) ) {
+			$att .= ' data-c="' . esc_attr( $l['c'] ) . '"';
+		}
+		$svg .= '<path d="' . esc_attr( $dd ) . '"' . $att . ' vector-effect="non-scaling-stroke"><title>' . esc_html( $tip ) . '</title></path>';
 	}
 	return $svg . '</g>';
 }

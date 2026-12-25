@@ -1,5 +1,6 @@
 // Downloads a county's public parcel (lot) lines and writes tiles for the website map.
-// Only the parcel number (PIN) and acres are kept: no owner names, no addresses.
+// Kept per lot: parcel number (PIN), acres, class, appraised and assessed value, specials and
+// solid waste fee (public tax roll). Never owner names, mailing or property addresses, or legal text.
 //   data/lots/<id>/index.json      tile grid and source
 //   data/lots/<id>/t/<i>_<j>.json  parcels whose center falls in that tile
 // Runs in GitHub Actions. Usage: node build.mjs [--check]
@@ -7,6 +8,9 @@ import fs from 'fs';
 import { projection, rewind } from '../districts/encode.mjs';
 
 const cfg = JSON.parse(fs.readFileSync(new URL('./counties.json', import.meta.url)));
+const BANNED = /owner|addr|_city|_zip|_stat|legal|prop_|madd|name/i;
+for (const c of cfg.counties) for (const f of Object.values(c.fields)) if (BANNED.test(f)) throw new Error(`${c.id}: field "${f}" looks personal; not allowed`);
+const num = (v, d = 0) => { const n = Number(v); return isFinite(n) ? Math.round(n * 10 ** d) / 10 ** d : null; };
 const check = process.argv.includes('--check');
 const G = cfg.grid;
 const r4 = (v) => Math.round(v * 10000) / 10000;
@@ -44,9 +48,10 @@ function pathOf(geom) {
 
 for (const c of cfg.counties) {
   const tiles = new Map();
+  const years = {};
   let n = 0, off = 0, minx = Infinity, miny = Infinity, maxx = -Infinity, maxy = -Infinity;
   for (;;) {
-    const q = `${c.service}/query?where=1%3D1&outFields=${c.fields.pin},${c.fields.acres}&outSR=4326&f=geojson&orderByFields=OBJECTID&resultRecordCount=1000&resultOffset=${off}&geometryPrecision=6`;
+    const q = `${c.service}/query?where=1%3D1&outFields=${Object.values(c.fields).join(',')}&outSR=4326&f=geojson&orderByFields=OBJECTID&resultRecordCount=1000&resultOffset=${off}&geometryPrecision=6`;
     const g = await getJson(q);
     const feats = g.features || [];
     for (const f of feats) {
@@ -56,9 +61,12 @@ for (const c of cfg.counties) {
       const cx = (box[0] + box[2]) / 2, cy = (box[1] + box[3]) / 2;
       const k = Math.floor(cx / G) + '_' + Math.floor(cy / G);
       if (!tiles.has(k)) tiles.set(k, []);
-      const pin = String(f.properties[c.fields.pin] ?? '').trim();
-      const ac = Number(f.properties[c.fields.acres]);
-      tiles.get(k).push({ p: pin, a: isFinite(ac) ? Math.round(ac * 100) / 100 : null, d });
+      const P = f.properties, F = c.fields;
+      const lot = { p: String(P[F.pin] ?? '').trim(), a: num(P[F.acres], 2), d };
+      if (F.value) { lot.v = num(P[F.value]); lot.s = num(P[F.assessed]); const sp = num(P[F.specials], 2), sw = num(P[F.waste], 2); if (sp) lot.sp = sp; if (sw) lot.sw = sw; }
+      if (F.class && /^[A-Z]{1,3}$/.test(String(P[F.class] ?? ''))) lot.c = String(P[F.class]);
+      if (F.year && P[F.year]) years[P[F.year]] = (years[P[F.year]] || 0) + 1;
+      tiles.get(k).push(lot);
       minx = Math.min(minx, box[0]); miny = Math.min(miny, box[1]); maxx = Math.max(maxx, box[2]); maxy = Math.max(maxy, box[3]);
       n++;
     }
@@ -76,7 +84,8 @@ for (const c of cfg.counties) {
     fs.writeFileSync(`${dir}/index.json`, JSON.stringify({
       format: 'lots-index/1', id: c.id, state: c.state, county: c.county, grid: G,
       bbox: [minx, miny, maxx, maxy].map(r4), tiles: [...tiles.keys()].sort(), count: n,
-      lookup: c.lookup, source: { name: `${c.id} county GIS parcels (PIN and acres only)`, url: c.service },
+      lookup: c.lookup, year: Number(Object.keys(years).sort((x, y) => years[y] - years[x])[0]) || null,
+      source: { name: c.source_name || `${c.id} county GIS parcels`, url: c.service, kept: 'PIN, acres, class, appraised and assessed value, specials, solid waste fee; no names or addresses' },
       built: new Date().toISOString().slice(0, 10)
     }));
     for (const [k, t] of tiles) fs.writeFileSync(`${dir}/t/${k}.json`, JSON.stringify({ format: 'lots/1', lots: t }));
