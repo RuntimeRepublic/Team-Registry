@@ -35,9 +35,20 @@ export function encodeLayer(key, geojson, keep = 0.5) {
   return { label: L.label, features: out };
 }
 
+// d3 draws on a sphere and reads rings by direction: outer rings must run clockwise, holes counterclockwise.
+// ArcGIS GeoJSON uses the opposite (RFC 7946), which d3 would draw as "the whole world except this place".
+function ringArea(r) { let a = 0; for (let i = 0; i < r.length - 1; i++) a += (r[i + 1][0] - r[i][0]) * (r[i + 1][1] + r[i][1]); return a; } // > 0 means clockwise
+function fixRings(poly) { return poly.map((ring, i) => { const cw = ringArea(ring) > 0; return (i === 0) === cw ? ring : ring.slice().reverse(); }); }
+export function rewind(geometry) {
+  if (!geometry) return geometry;
+  if (geometry.type === 'Polygon') return { ...geometry, coordinates: fixRings(geometry.coordinates) };
+  if (geometry.type === 'MultiPolygon') return { ...geometry, coordinates: geometry.coordinates.map(fixRings) };
+  return geometry;
+}
+
 // Any boundary layer with an id field and a name field (used for county taxing districts).
 export function encodeGeneric(label, geojson, idField, nameField, keep = 0.6) {
-  const feats = geojson.features.filter((f) => f.geometry && f.properties[idField]);
+  const feats = geojson.features.filter((f) => f.geometry && f.properties[idField]).map((f) => ({ ...f, geometry: rewind(f.geometry) }));
   if (!feats.length) return { label, features: [] };
   let topo = topology({ layer: { type: 'FeatureCollection', features: feats } }, 1e5);
   topo = presimplify(topo);

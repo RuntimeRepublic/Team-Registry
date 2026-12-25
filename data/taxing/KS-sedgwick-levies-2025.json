@@ -1,0 +1,125 @@
+{
+  "format": "levies/1",
+  "id": "KS-sedgwick",
+  "year": "2025",
+  "note": "Official 2025 ad valorem tax levies set by the Sedgwick County Clerk, in mills (dollars per $1,000 of assessed value). Taxes due November 1, 2025. Every number is copied from data/taxing/sources/KS-sedgwick-levy-2025.txt (the Clerk's levy sheet as text); the line number is given for each.",
+  "source": "https://www.sedgwickcounty.org/media/70466/mill-levy-sheet_25_sedgwick.pdf",
+  "countywide": [
+    { "name": "State of Kansas", "mills": 1.5, "line": 6 },
+    { "name": "Sedgwick County", "mills": 27.567, "line": 14 }
+  ],
+  "layers": {
+    "fire": { "1108": { "mills": 16.754, "line": 17 } },
+    "city": {
+      "0506": { "mills": 44.996, "line": 31, "check_total": 140.604, "check_line": 35 },
+      "0518": { "mills": 32.34, "line": 43, "check_total": 112.809, "check_line": 46 },
+      "0520": { "mills": 41.003, "line": 67, "check_total": 139.386 },
+      "0509": { "mills": 39.299, "line": 68, "check_total": 140.04 },
+      "0510": { "mills": 40.341, "line": 69, "check_total": 142.838 },
+      "0512": { "mills": 42.89, "line": 70, "check_total": 151.095 },
+      "0521": { "mills": 42.892, "line": 71, "check_total": 140.115 },
+      "0516": { "mills": 53.652, "line": 72, "check_total": 147.973 },
+      "0514": { "mills": 57.266, "line": 73, "check_total": 150.151 },
+      "0501": { "mills": 44.119, "line": 75, "check_total": 145.907 },
+      "0502": { "mills": 60.01, "line": 76, "check_total": 173.349 },
+      "0503": { "mills": 56.651, "line": 77, "check_total": 143.827 },
+      "0504": { "mills": 52.695, "line": 78, "check_total": 146.52 },
+      "0505": { "mills": 45.499, "line": 79, "check_total": 129.25 },
+      "0507": { "mills": 53.655, "line": 80, "check_total": 136.856 },
+      "0508": { "mills": 64.005, "line": 81, "check_total": 164.967 },
+      "0511": { "mills": 36.791, "line": 82, "check_total": 136.01 },
+      "0513": { "mills": 72.025, "line": 83, "check_total": 154.711 },
+      "0515": { "mills": 74.463, "line": 84, "check_total": 172.469 },
+      "0517": { "mills": 21.918, "line": 85, "check_total": 126.797 }
+    },
+    "unsd": {
+      "0601": { "mills": 57.902, "line": 95 },
+      "0602": { "mills": 51.402, "line": 96 },
+      "0603": { "mills": 65.019, "line": 97 },
+      "0604": { "mills": 56.676, "line": 98 },
+      "0605": { "mills": 65.254, "line": 99 },
+      "0606": { "mills": 61.728, "line": 100 },
+      "0607": { "mills": 61.44, "line": 101 },
+      "0608": { "mills": 54.92, "line": 102 },
+      "0609": { "mills": 60.681, "line": 103 },
+      "0610": { "mills": 54.437, "line": 104 },
+      "0611": { "mills": 57.442, "line": 105 },
+      "0612": { "mills": 52.157, "line": 106 },
+      "0613": { "mills": 51.362, "line": 107 },
+      "0614": { "mills": 55.539, "line": 108 },
+      "0615": { "mills": 61.045, "line": 109 },
+      "0616": { "mills": 58.651, "line": 110 },
+      "0617": { "mills": 65.341, "line": 111 },
+      "0618": { "mills": 61.606, "line": 112 },
+      "0619": { "mills": 66.911, "line": 113 },
+      "0620": { "mills": 64.115, "line": 114 }
+    },
+    "township": {
+      "0401": { "mills": 7.447, "city_mills": 0, "line": 121 },
+      "0403": { "mills": 6.51, "city_mills": 0, "line": 122 },
+      "0408": { "mills": 11.648, "city_mills": 2.243, "line": 123 },
+      "0411": { "mills": 15.979, "city_mills": 0, "line": 124 },
+      "0413": { "mills": 8.281, "city_mills": 0.54, "line": 125 },
+      "0417": { "mills": 15.554, "city_mills": 0.658, "line": 126 },
+      "0419": { "mills": 12.339, "city_mills": 0.855, "line": 127 },
+      "0421": { "mills": 12.605, "city_mills": 1.462, "line": 128 },
+      "0424": { "mills": 5.667, "city_mills": 0, "line": 129 },
+      "0426": { "mills": 7.895, "city_mills": 0, "line": 130 },
+      "0427": { "mills": 7.03, "city_mills": 0.836, "line": 131 },
+      "0431": { "mills": 8.502, "city_mills": 0, "line": 132 },
+      "0433": { "mills": 16.627, "city_mills": 0.707, "line": 133 },
+      "0436": { "mills": 15.754, "city_mills": 0.667, "line": 134 },
+      "0439": { "mills": 13.649, "city_mills": 0.839, "line": 135 },
+      "0442": { "mills": 9.404, "city_mills": 0, "line": 136 },
+      "0444": { "mills": 8.904, "city_mills": 0, "line": 137 },
+      "0447": { "mills": 12.134, "city_mills": 1.715, "line": 138 },
+      "0449": { "mills": 6.318, "city_mills": 0, "line": 139 },
+      "0451": { "mills": 9.093, "city_mills": 0, "line": 140 },
+      "0454": { "mills": 10.531, "city_mills": 0, "line": 141 },
+      "0456": { "mills": 4.685, "city_mills": 0.218, "line": 142 },
+      "0459": { "mills": 5.067, "city_mills": 0.247, "line": 143 },
+      "0462": { "mills": 13.255, "city_mills": 0.817, "line": 144 },
+      "0465": { "mills": 12.048, "city_mills": 2.359, "line": 145 },
+      "0468": { "mills": 3.872, "city_mills": 0, "line": 146 }
+    },
+    "library": {
+      "1401": { "mills": 1.16, "line": 54 },
+      "1402": { "mills": 1.312, "line": 53 }
+    },
+    "cemetery": {
+      "0901": { "mills": 2.479, "line": 30 },
+      "0902": { "mills": 1.522, "line": 31 },
+      "0903": { "mills": 0.316, "line": 32 },
+      "0904": { "mills": 1.211, "line": 33 },
+      "0906": { "mills": 2.09, "line": 34 },
+      "0907": { "mills": 0.543, "line": 35 },
+      "0908": { "mills": 0.205, "line": 36 }
+    },
+    "drainage": {
+      "1004": { "mills": 0.813, "line": 38 },
+      "1006": { "mills": 1.32, "line": 39 }
+    },
+    "hospital": { "1201": { "mills": 0, "line": 41 } },
+    "improvement": {
+      "1302": { "mills": 1.128, "line": 43 },
+      "1306": { "mills": 20.233, "line": 44 },
+      "1311": { "mills": 1.363, "line": 45 },
+      "1310": { "mills": 5.484, "line": 46 },
+      "1312": { "mills": 3.969, "line": 47 },
+      "1305": { "mills": 8.078, "line": 48 },
+      "1322": { "mills": 10, "line": 49 },
+      "1324": { "mills": 37.962, "line": 50 }
+    },
+    "watershed": {
+      "1702": { "mills": 1.879, "line": 56 },
+      "1703": { "mills": 0.708, "line": 57 },
+      "1706": { "mills": 0, "line": 58 },
+      "1704": { "mills": 0.164, "line": 59 }
+    },
+    "recreation": { "_all": { "mills": null, "note": "Recreation commission levies are included in each school district's total on the Clerk's sheet (lines 95-114), so they are not added again." } }
+  },
+  "rules": [
+    "Inside a city, a township adds only its city share (the Township column on lines 67-85); outside cities it adds its full total (lines 121-146).",
+    "Districts on the map with no 2025 levy on the sheet (for example Delano Township, Jamesburg Park Cemetery, the industrial districts) add nothing and are marked as no 2025 levy."
+  ]
+}

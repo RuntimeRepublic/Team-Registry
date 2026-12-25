@@ -39,6 +39,7 @@ for (const c of cfg.counties) {
   }
   if (!layers.city.features.length || !layers.unsd.features.length) throw new Error(`${c.id}: city or school layer empty`);
   const out = { format: 'taxing/1', id: c.id, state: c.state, county: c.county, name: c.name, built: today, source: { name: `${c.name} GIS, taxing authority boundaries`, url: c.service }, levy: { year: c.levy_year, pdf: c.levy_pdf, page: c.levy_page }, layers };
+  if (check) { fs.mkdirSync('/tmp/taxing-check', { recursive: true }); fs.writeFileSync(`/tmp/taxing-check/${c.id}.json`, JSON.stringify(out)); }
   if (!check) {
     fs.writeFileSync(`data/taxing/${c.id}.json`, JSON.stringify(out));
     // Keep the official levy sheet as text, so levies can be checked line by line.

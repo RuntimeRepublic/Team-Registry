@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Blueprint Liberty Team Sync
  * Description: National team registry. Reads the Team-Registry feed from GitHub (data/registry.json), creates each team's private BuddyPress group, and copies its members from GitHub. Shows onboarding, a GitHub work log and a county map by call sign to signed-in members; the public sees counts only. The site is read-only: the work happens in GitHub and AI.
- * Version: 0.5.0
+ * Version: 0.6.0
  * Author: Lean Office Pro LLC for Runtime Republic
  * Requires Plugins: buddypress
  * License: GPL-2.0-or-later
@@ -42,6 +42,25 @@ function blts_field_value( $names, $uid ) {
 		}
 	}
 	return '';
+}
+
+/** A county's taxing district shapes and levy table ("KS-sedgwick"). Cached 12 hours; a missing file is checked again in 10 minutes. */
+function blts_taxing( $id ) {
+	if ( ! preg_match( '/^[A-Z]{2}-[a-z0-9-]+$/', $id ) ) {
+		return null;
+	}
+	$key = 'blts_tax_' . md5( $id );
+	$t   = get_transient( $key );
+	if ( false === $t ) {
+		$shapes = blts_gh_json( blts_raw_url( BLTS_REGISTRY_REPO, 'data/taxing/' . $id . '.json' ) );
+		$levies = null;
+		if ( is_array( $shapes ) && 'taxing/1' === ( $shapes['format'] ?? '' ) ) {
+			$levies = blts_gh_json( blts_raw_url( BLTS_REGISTRY_REPO, 'data/taxing/' . $id . '-levies-' . ( $shapes['levy']['year'] ?? '' ) . '.json' ) );
+		}
+		$t = ( is_array( $shapes ) && is_array( $levies ) && 'levies/1' === ( $levies['format'] ?? '' ) ) ? array( 'shapes' => $shapes, 'levies' => $levies ) : array();
+		set_transient( $key, $t, $t ? 12 * HOUR_IN_SECONDS : 10 * MINUTE_IN_SECONDS );
+	}
+	return $t ? $t : null;
 }
 
 /** Official district shapes for one state (built monthly from Census files by Team-Registry). Cached 12 hours. */
@@ -422,6 +441,11 @@ function blts_admin_page() {
 		foreach ( explode( ' ', 'AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA PR RI SC SD TN TX UT VT VA WA WV WI WY' ) as $st ) {
 			delete_transient( 'blts_dist_' . $st );
 		}
+		global $wpdb;
+		$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE '\\_transient\\_blts\\_tax\\_%' OR option_name LIKE '\\_transient\\_timeout\\_blts\\_tax\\_%'" );
+		if ( function_exists( 'wp_cache_flush_group' ) ) {
+			wp_cache_flush_group( 'transient' );
+		}
 		blts_run_sync();
 		echo '<div class="notice notice-success"><p>Sync ran.</p></div>';
 	}
@@ -626,6 +650,42 @@ function blts_map_html( $logins, $names = true ) {
 			$svg .= '</g>';
 		}
 	}
+	// Taxing districts (county level): every layer drawn but hidden; the dropdown shows one, and a click sums them all.
+	$tax_meta = array();
+	foreach ( $views as $st => $v ) {
+		foreach ( array_keys( $v['counties'] ) as $cname ) {
+			$tid = $st . '-' . preg_replace( '/[^a-z0-9]+/', '-', $cname );
+			$tx  = blts_taxing( $tid );
+			if ( ! $tx ) {
+				continue;
+			}
+			$lv  = (array) ( $tx['levies']['layers'] ?? array() );
+			$tax_meta[ $st ][ $cname ] = array( 'year' => (string) ( $tx['levies']['year'] ?? '' ), 'source' => (string) ( $tx['levies']['source'] ?? '' ), 'countywide' => array(), 'layers' => array() );
+			foreach ( (array) ( $tx['levies']['countywide'] ?? array() ) as $cw ) {
+				$tax_meta[ $st ][ $cname ]['countywide'][] = array( 'name' => (string) $cw['name'], 'mills' => (float) $cw['mills'] );
+			}
+			$svg .= '<g class="tx" data-key="' . esc_attr( $st . '|' . $cname ) . '">';
+			foreach ( (array) ( $tx['shapes']['layers'] ?? array() ) as $lk => $layer ) {
+				if ( empty( $layer['features'] ) ) {
+					continue;
+				}
+				$tax_meta[ $st ][ $cname ]['layers'][ $lk ] = (string) $layer['label'];
+				$svg .= '<g class="txl" data-layer="' . esc_attr( $lk ) . '" style="visibility:hidden">';
+				foreach ( $layer['features'] as $f ) {
+					$row   = $lv[ $lk ][ $f['id'] ] ?? null;
+					$mills = ( is_array( $row ) && isset( $row['mills'] ) && is_numeric( $row['mills'] ) ) ? (float) $row['mills'] : null;
+					$cm    = ( is_array( $row ) && isset( $row['city_mills'] ) ) ? (float) $row['city_mills'] : '';
+					$tip   = $f['name'] . ' (' . $layer['label'] . '): ' . ( null === $mills ? ( 'recreation' === $lk ? 'levy included in the school district total' : 'no ' . $tax_meta[ $st ][ $cname ]['year'] . ' levy on the County Clerk sheet' ) : number_format( $mills, 3 ) . ' mills' );
+					$svg  .= '<path d="' . esc_attr( $f['d'] ) . '" data-layer="' . esc_attr( $lk ) . '" data-name="' . esc_attr( $f['name'] ) . '" data-mills="' . esc_attr( null === $mills ? '' : (string) $mills ) . '" data-cm="' . esc_attr( (string) $cm ) . '" fill="rgba(212,160,23,0.18)" stroke="#D4A017" stroke-width="1" vector-effect="non-scaling-stroke"><title>' . esc_html( $tip ) . '</title></path>';
+					if ( null !== $mills ) {
+						$svg .= '<text class="dlab" x="' . esc_attr( $f['c'][0] ) . '" y="' . esc_attr( $f['c'][1] ) . '" text-anchor="middle" fill="#ffffff" font-size="1" font-weight="bold" pointer-events="none">' . esc_html( number_format( $mills, 3 ) ) . '</text>';
+					}
+				}
+				$svg .= '</g>';
+			}
+			$svg .= '</g>';
+		}
+	}
 	$list = '';
 	foreach ( $r['pins'] as $pin ) {
 		list( $st, $county ) = explode( '|', $pin['key'] );
@@ -650,8 +710,10 @@ function blts_map_html( $logins, $names = true ) {
 	$data = wp_json_encode( $views );
 	$dl   = wp_json_encode( (object) $has_layers );
 	$js   = '<script>(function(){var V=' . $data . ',svg=document.getElementById("' . $id . '"),bar=document.querySelector("[data-map=' . $id . ']");if(!svg||!bar)return;'
-		. 'var D=' . $dl . ',sS=bar.querySelector(".pick-st"),sC=bar.querySelector(".pick-cty"),sN=bar.querySelector(".pick-nat"),sD=bar.querySelector(".pick-dl");'
-		. 'function fillD(){var keep=sD.value;sD.innerHTML="<option value=\\"\\">None</option>";var L=sS.value?D[sS.value]:null;if(!L){sD.disabled=true;return}sD.disabled=false;Object.keys(L).forEach(function(k){var o=document.createElement("option");o.value=k;o.textContent=L[k];sD.appendChild(o)});if(L[keep])sD.value=keep}'
+		. 'var TX=' . wp_json_encode( (object) $tax_meta ) . ',D=' . $dl . ',sS=bar.querySelector(".pick-st"),sC=bar.querySelector(".pick-cty"),sN=bar.querySelector(".pick-nat"),sD=bar.querySelector(".pick-dl");'
+		. 'function fillD(){var keep=sD.value;sD.innerHTML="<option value=\\"\\">None</option>";var L=sS.value?(D[sS.value]||{}):null,T=sS.value?(TX[sS.value]||{}):{};if(!L||(!Object.keys(L).length&&!Object.keys(T).length)){sD.disabled=true;return}sD.disabled=false;Object.keys(L).forEach(function(k){var o=document.createElement("option");o.value=k;o.textContent=L[k];sD.appendChild(o)});'
+		. 'Object.keys(T).forEach(function(c){if(sC.value&&sC.value!==c)return;Object.keys(T[c].layers).forEach(function(k){var o=document.createElement("option");o.value="tx|"+c+"|"+k;o.textContent="Taxing: "+T[c].layers[k]+" ("+c.replace(/\\b\\w/g,function(m){return m.toUpperCase()})+")";sD.appendChild(o)})});'
+		. 'if([].some.call(sD.options,function(o){return o.value===keep}))sD.value=keep}'
 		. 'function fillC(){sC.innerHTML="<option value=\"\">All</option>";if(!sS.value){sC.disabled=true;return}sC.disabled=false;var c=V[sS.value].counties;Object.keys(c).sort().forEach(function(k){var o=document.createElement("option");o.value=k;o.textContent=c[k].name;sC.appendChild(o)})}'
 		. 'function box(b,pad){var w=b[2]-b[0],h=b[3]-b[1],p=Math.max(w,h)*pad;return [b[0]-p,b[1]-p,w+2*p,h+2*p]}'
 		. 'var cur=[0,0,975,610],base=cur;'
@@ -662,21 +724,33 @@ function blts_map_html( $logins, $names = true ) {
 		. 'svg.addEventListener("wheel",function(e){e.preventDefault();zoomAt(e.deltaY<0?0.8:1.25,pt(e.clientX,e.clientY))},{passive:false});'
 		. 'var drag=null;svg.addEventListener("pointerdown",function(e){if(e.pointerType==="touch")return;drag={x:e.clientX,y:e.clientY,v:cur.slice()};svg.setPointerCapture(e.pointerId);svg.style.cursor="grabbing"});'
 		. 'svg.addEventListener("pointermove",function(e){if(!drag)return;var r=svg.getBoundingClientRect();setVB([drag.v[0]-(e.clientX-drag.x)/r.width*drag.v[2],drag.v[1]-(e.clientY-drag.y)/r.height*drag.v[3],drag.v[2],drag.v[3]])});'
-		. 'svg.addEventListener("pointerup",function(){drag=null;svg.style.cursor="grab"});'
+		. 'svg.addEventListener("pointerup",function(e){var moved=drag&&Math.abs(e.clientX-drag.x)+Math.abs(e.clientY-drag.y)>4;drag=null;svg.style.cursor="grab";if(!moved)spot(e.clientX,e.clientY)});'
+		. 'var out=document.getElementById("' . $id . '-spot");'
+		. 'function esc(t){return String(t).replace(/[<>"]/g,function(c){return {"<":"&lt;",">":"&gt;","\\"":"&quot;"}[c]})}'
+		. 'function spot(cx,cy){if(!out||!Object.keys(TX).length)return;var p=pt(cx,cy),P=new DOMPoint(p[0],p[1]),hit=null;'
+		. 'svg.querySelectorAll(".tx").forEach(function(g){var rows=[],inCity=false;g.querySelectorAll("path[data-layer]").forEach(function(el){if(el.isPointInFill(P)){rows.push(el);if(el.getAttribute("data-layer")==="city")inCity=true}});if(rows.length)hit={g:g,rows:rows,inCity:inCity}});'
+		. 'if(!hit){out.innerHTML="<p class=\\"muted\\">Click inside a county with taxing district data (Sedgwick County, KS) to see every government taxing that spot.</p>";return}'
+		. 'var k=hit.g.getAttribute("data-key").split("|"),M=TX[k[0]][k[1]],tot=0,h="<h4>Who taxes this spot ("+esc(M.year)+" levies, in mills)</h4><table><tr><th>Government</th><th>Mills</th></tr>";'
+		. 'M.countywide.forEach(function(c){tot+=c.mills;h+="<tr><td>"+esc(c.name)+"</td><td>"+c.mills.toFixed(3)+"</td></tr>"});'
+		. 'hit.rows.forEach(function(el){var L=el.getAttribute("data-layer"),m=el.getAttribute("data-mills"),cm=el.getAttribute("data-cm"),lab=M.layers[L]||L,txt;if(L==="township"&&hit.inCity&&cm!==""){m=cm;lab+=" (city share)"}'
+		. 'if(m===""){txt=L==="recreation"?"in school total":"no levy"}else{m=parseFloat(m);tot+=m;txt=m.toFixed(3)}h+="<tr><td>"+esc(el.getAttribute("data-name"))+" <span class=\\"muted\\">"+esc(lab)+"</span></td><td>"+txt+"</td></tr>"});'
+		. 'h+="<tr><th>Total</th><th>"+tot.toFixed(3)+"</th></tr></table><p class=\\"muted\\">One mill is $1 of tax per $1,000 of assessed value. Before exemptions; your tax statement is the final word. Source: <a href=\\""+esc(M.source)+"\\" target=\\"_blank\\" rel=\\"noopener\\">County Clerk levy sheet</a>.</p>";out.innerHTML=h}'
 		. 'var pinch=null;function mid(t){return [(t[0].clientX+t[1].clientX)/2,(t[0].clientY+t[1].clientY)/2]}function dist(t){return Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY)}'
 		. 'svg.addEventListener("touchstart",function(e){if(e.touches.length===2){e.preventDefault();pinch={d:dist(e.touches),m:mid(e.touches)}}},{passive:false});'
 		. 'svg.addEventListener("touchmove",function(e){if(pinch&&e.touches.length===2){e.preventDefault();var d=dist(e.touches),m=mid(e.touches),r=svg.getBoundingClientRect();setVB([cur[0]-(m[0]-pinch.m[0])/r.width*cur[2],cur[1]-(m[1]-pinch.m[1])/r.height*cur[3],cur[2],cur[3]]);zoomAt(pinch.d/d,pt(m[0],m[1]));pinch={d:d,m:m}}},{passive:false});'
 		. 'svg.addEventListener("touchend",function(e){if(e.touches.length<2)pinch=null});svg.style.cursor="grab";'
 		. 'function show(){var vb=[0,0,975,610];svg.querySelectorAll(".cty,.dl").forEach(function(g){g.style.display="none"});'
 		. 'if(sS.value){var s=V[sS.value],g=svg.querySelector(".cty[data-st="+sS.value+"]");if(g)g.style.display="";vb=sC.value?box(s.counties[sC.value].bbox,0.6):box(s.bbox,0.08)}'
-		. 'if(sS.value&&sD.value){var gd=svg.querySelector(".dl[data-st="+sS.value+"][data-layer="+sD.value+"]");if(gd)gd.style.display=""}'
+		. 'svg.querySelectorAll(".txl").forEach(function(g){g.style.visibility="hidden"});'
+		. 'if(sS.value&&sD.value){if(sD.value.indexOf("tx|")===0){var q=sD.value.split("|"),gt=svg.querySelector(".tx[data-key=\\""+sS.value+"|"+q[1]+"\\"] .txl[data-layer="+q[2]+"]");if(gt)gt.style.visibility="visible";if(!sC.value&&V[sS.value].counties[q[1]]){vb=box(V[sS.value].counties[q[1]].bbox,0.15)}}else{var gd=svg.querySelector(".dl[data-st="+sS.value+"][data-layer="+sD.value+"]");if(gd)gd.style.display=""}}'
 		. 'base=vb;setVB(vb)}'
-		. 'sN.onchange=function(){sS.value="";fillC();fillD();show()};sS.onchange=function(){fillC();fillD();show()};sC.onchange=show;sD.onchange=show;fillC();fillD();show()})();</script>';
+		. 'sN.onchange=function(){sS.value="";fillC();fillD();show()};sS.onchange=function(){fillC();fillD();show()};sC.onchange=function(){fillD();show()};sD.onchange=show;fillC();fillD();show()})();</script>';
 	$note = $r['unplaced'] ? '<p class="muted">' . (int) $r['unplaced'] . ' member(s) not on the map yet' . ( $names ? ' (no "County, State" in My Districts)' : '' ) . '.</p>' : '';
 	if ( ! $names ) {
 		$note .= '<p class="muted">Pins sit at county centers and show counts only. Members sign in to see call signs.</p>';
 	}
-	return $bar . $svg . $js . ( $list ? '<ul>' . $list . '</ul>' : '' ) . $note;
+	$spot = $tax_meta ? '<div class="spot" id="' . esc_attr( $id ) . '-spot"><p class="muted">Tip: click any spot in a county with taxing data (Sedgwick County, KS) to see every government taxing it and the total mills.</p></div>' : '';
+	return $bar . $svg . $spot . $js . ( $list ? '<ul>' . $list . '</ul>' : '' ) . $note;
 }
 
 /** One team block. $full: signed-in view. */
