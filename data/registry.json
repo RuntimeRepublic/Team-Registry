@@ -104,13 +104,21 @@
           }
         ],
         "counts": {
+          "other": 6,
           "action-vote": 1,
-          "other": 5,
           "action-card": 2,
           "news": 2,
           "joined": 2
         },
         "events": [
+          {
+            "date": "2026-12-25",
+            "login": "FAIRTaxFrank",
+            "type": "other",
+            "text": "Team issue opened",
+            "title": "Revisiting Old Resources for Usable FAIRTax Value; 5.5 FAIRTax Candidates (Current and Former)",
+            "url": "https://github.com/RuntimeRepublic/Team-America/issues/49"
+          },
           {
             "date": "2026-12-25",
             "login": "github-actions[bot]",
