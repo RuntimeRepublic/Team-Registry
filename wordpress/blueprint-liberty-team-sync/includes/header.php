@@ -70,13 +70,15 @@ function blts_me_item() {
 	$u    = wp_get_current_user();
 	$base = function_exists( 'bp_members_get_user_url' ) ? bp_members_get_user_url( $u->ID ) : ( function_exists( 'bp_core_get_user_domain' ) ? bp_core_get_user_domain( $u->ID ) : admin_url( 'profile.php' ) );
 	$base = trailingslashit( $base );
-	return array( 'title' => 'Me', 'url' => $base, 'icon' => 'me', 'kids' => array(
+	$zip_kid = ( function_exists( 'blts_member_zip' ) && blts_field_id( BLTS_ZIP_FIELD ) && '' === blts_member_zip( $u->ID ) )
+		? array( array( 'title' => 'Add your ZIP code (required)', 'url' => blts_zip_edit_url( $u->ID ) ) ) : array();
+	return array( 'title' => 'Me', 'url' => $base, 'icon' => 'me', 'kids' => array_merge( $zip_kid, array(
 		array( 'title' => 'My profile (' . $u->display_name . ')', 'url' => $base ),
 		array( 'title' => 'My Map', 'url' => $base . 'my-map/' ),
 		array( 'title' => 'My Districts', 'url' => $base . 'profile/edit/group/2/' ),
 		array( 'title' => 'Invite someone', 'url' => $base . 'invitations/send-invites/' ),
 		array( 'title' => 'Log out', 'url' => wp_logout_url( home_url( '/' ) ) ),
-	) );
+	) ) );
 }
 
 add_action( 'wp_body_open', function () {

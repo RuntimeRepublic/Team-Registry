@@ -297,4 +297,9 @@ if ( ! defined( 'BLTS_LOGIC' ) ) {
 		}
 		return null;
 	}
+
+	/** A 5-digit US ZIP from text ("67205", "67205-1234", " 67205 "), else ''. ZIP+4 is cut to 5 digits on purpose. */
+	function blts_zip5( $s ) {
+		return preg_match( '/^\s*(\d{5})(?:-\d{4})?\s*$/', (string) $s, $m ) ? $m[1] : '';
+	}
 }
