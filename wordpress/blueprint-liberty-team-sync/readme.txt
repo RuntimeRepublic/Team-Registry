@@ -1,5 +1,5 @@
 === Blueprint Liberty Team Sync ===
-Version: 0.12.3
+Version: 0.13.0
 
 Copies the Team-America GitHub roster (members/ folder) into the private BuddyPress "Team America" group each night (3:17 AM site time).
 
@@ -61,3 +61,5 @@ Install: Plugins > Add New > Upload Plugin > choose blueprint-liberty-team-sync.
 0.12.2: Address finder. Uses the Census geographies lookup so each match carries its county. If only a street is typed, it retries with the state from the member's private County, State box and keeps only matches in their county. Matches in the member's county are listed first. A clearer "add your city and state, or ZIP" message.
 
 0.12.3: Lookup limit raised from 20 to 60 per member per hour, and the counter renamed so everyone starts fresh on install.
+
+0.13.0: Lots (parcel lines) and the street-address Find box are turned off (James, 2026-12-25). Two switches at the top of the plugin, BLTS_SHOW_LOTS and BLTS_ADDRESS_FIND, bring them back. The geocode route is not registered while Find is off. Set my home (tap), My home (5-acre zoom), Who taxes my home, streets, districts and taxing layers stay.

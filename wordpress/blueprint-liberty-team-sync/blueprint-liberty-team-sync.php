@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Blueprint Liberty Team Sync
  * Description: National team registry. Reads the Team-Registry feed from GitHub (data/registry.json), creates each team's private BuddyPress group, and copies its members from GitHub. Shows onboarding, a GitHub work log and a county map by call sign to signed-in members; the public sees counts only. The site is read-only: the work happens in GitHub and AI.
- * Version: 0.12.3
+ * Version: 0.13.0
  * Author: Lean Office Pro LLC for Runtime Republic
  * Requires Plugins: buddypress
  * License: GPL-2.0-or-later
@@ -17,6 +17,9 @@ require_once __DIR__ . '/includes/header.php';
 
 const BLTS_FIELD_NAME    = 'GitHub username';
 const BLTS_COUNTY_FIELD  = 'County, State';
+// 0.13.0 (James, 2026-12-25): lots (parcel lines) and the street-address Find box are turned off. Set true to bring one back.
+const BLTS_SHOW_LOTS     = false;
+const BLTS_ADDRESS_FIND  = false;
 const BLTS_DISTRICTS     = 'My Districts';
 const BLTS_SEAT_CAP      = 13;
 const BLTS_CRON_HOOK     = 'blts_nightly_sync';
@@ -681,7 +684,7 @@ function blts_map_html( $logins, $names = true, $opts = array() ) {
 			if ( $tx ) {
 				$tax_meta[ $st ][ $cname ] = blts_tax_meta( $tx );
 			}
-			$li = blts_lots( $cid, 'index' );
+			$li = BLTS_SHOW_LOTS ? blts_lots( $cid, 'index' ) : null;
 			if ( $li && 'lots-index/1' === ( $li['format'] ?? '' ) ) {
 				$lots_meta[ $st . '|' . $cname ] = array( 'g' => (float) $li['grid'], 'bbox' => array_map( 'floatval', (array) $li['bbox'] ), 'tiles' => array_values( (array) $li['tiles'] ), 'lookup' => esc_url_raw( (string) ( $li['lookup'] ?? '' ) ) );
 			}
@@ -715,7 +718,7 @@ function blts_map_html( $logins, $names = true, $opts = array() ) {
 	$bar .= '<label class="chk"><input type="checkbox" class="show-streets" checked> Streets</label>';
 	$bar .= $lots_meta ? '<label class="chk"><input type="checkbox" class="show-lots" checked> Lots</label>' : '';
 	if ( $home_mode ) {
-		$bar .= '<span class="homebar"><input type="text" class="h-addr" placeholder="Street, city, state (or ZIP)" autocomplete="off" aria-label="Street address"><button type="button" class="tab h-find">Find</button><button type="button" class="tab h-save" disabled>Save</button><span class="h-list"></span></span>';
+		$bar .= BLTS_ADDRESS_FIND ? '<span class="homebar"><input type="text" class="h-addr" placeholder="Street, city, state (or ZIP)" autocomplete="off" aria-label="Street address"><button type="button" class="tab h-find">Find</button><button type="button" class="tab h-save" disabled>Save</button><span class="h-list"></span></span>' : '';
 		$bar .= '<span class="homebar"><button type="button" class="tab h-set">Set my home</button><button type="button" class="tab h-go">My home</button><button type="button" class="tab h-tax">Who taxes my home</button><button type="button" class="tab h-forget">Forget</button>'
 			. '<label class="chk"><input type="checkbox" class="h-cell"' . ( ! empty( $opts['cell'] ) ? ' checked' : '' ) . '> Open on my neighborhood on my other devices</label></span>';
 	}
@@ -785,10 +788,10 @@ function blts_map_html( $logins, $names = true, $opts = array() ) {
 			. 'var GAPI=' . wp_json_encode( esc_url_raw( rest_url( 'blts/v1/geocode' ) ) ) . ',pend=null,pm=null,addr=bar.querySelector(".h-addr"),hlist=bar.querySelector(".h-list"),hsave=bar.querySelector(".h-save");'
 			. 'function pmark(){if(!pend){if(pm){pm.remove();pm=null}return}if(!pm){pm=document.createElementNS("http://www.w3.org/2000/svg","circle");pm.setAttribute("fill","none");pm.setAttribute("stroke","#D4A017");pm.setAttribute("vector-effect","non-scaling-stroke");pm.setAttribute("stroke-width","3");svg.appendChild(pm)}pm.setAttribute("cx",pend[0]);pm.setAttribute("cy",pend[1]);pm.setAttribute("r",9*cur[2]/975)}'
 			. 'function choose(p){pend=p;hsave.disabled=false;goHome(p);pmark();say("Is the gold ring on your house? Tap the map to move it, then press Save. The address is not kept anywhere.");onTap=function(cx,cy){pend=pt(cx,cy);pmark();return true}}'
-			. 'bar.querySelector(".h-find").onclick=function(){var a=(addr.value||"").trim();if(a.length<6){say("Type your street address, city and state.");return}say("Looking up…");hlist.innerHTML="";'
+			. 'if(addr)bar.querySelector(".h-find").onclick=function(){var a=(addr.value||"").trim();if(a.length<6){say("Type your street address, city and state.");return}say("Looking up…");hlist.innerHTML="";'
 			. 'fetch(GAPI,{method:"POST",headers:{"Content-Type":"application/json","X-WP-Nonce":HN},credentials:"same-origin",body:JSON.stringify({address:a})}).then(function(r){return r.json()}).then(function(j){var m=(j&&j.matches)||[];if(!m.length){say((j&&j.message)||"No match. Check the spelling, or use Set my home and tap your house.");return}'
 			. 'if(m.length===1){choose(m[0].p);return}say("Pick your address:");m.forEach(function(x){var b=document.createElement("button");b.type="button";b.className="tab";b.textContent=x.label;b.onclick=function(){hlist.innerHTML="";choose(x.p)};hlist.appendChild(b)})}).catch(function(){say("The address lookup is not answering. Use Set my home and tap your house.")})};'
-			. 'hsave.onclick=function(){if(!pend)return;home=[Math.round(pend[0]*1e4)/1e4,Math.round(pend[1]*1e4)/1e4];try{localStorage.setItem(HK,JSON.stringify(home))}catch(e){}pend=null;pmark();onTap=null;addr.value="";hlist.innerHTML="";hsave.disabled=true;mark();say("Home saved on this device only. The address was not kept.");if(cellBox&&cellBox.checked)saveCell(true)};'
+			. 'if(hsave)hsave.onclick=function(){if(!pend)return;home=[Math.round(pend[0]*1e4)/1e4,Math.round(pend[1]*1e4)/1e4];try{localStorage.setItem(HK,JSON.stringify(home))}catch(e){}pend=null;pmark();onTap=null;addr.value="";hlist.innerHTML="";hsave.disabled=true;mark();say("Home saved on this device only. The address was not kept.");if(cellBox&&cellBox.checked)saveCell(true)};'
 			. 'var cellBox=bar.querySelector(".h-cell");if(cellBox)cellBox.onchange=function(){saveCell(cellBox.checked);say(cellBox.checked?"Saved a rough 1 km square on the site for your other devices. Your exact home stays on this device.":"Removed the rough square from the site.")};'
 			. 'bar.querySelector(".h-set").onclick=function(){say("Tap your home on the map. It is saved only on this device.");onTap=function(cx,cy){var p=pt(cx,cy);home=[Math.round(p[0]*1e4)/1e4,Math.round(p[1]*1e4)/1e4];try{localStorage.setItem(HK,JSON.stringify(home))}catch(e){}onTap=null;mark();say("Home saved on this device only. The website does not receive it.");if(cellBox&&cellBox.checked)saveCell(true);return true}};'
 			. 'bar.querySelector(".h-go").onclick=function(){if(home)goHome(home);else if(CELL)goHome(CELL);else say("Set your home first.")};'
@@ -1153,7 +1156,9 @@ add_action( 'rest_api_init', function () {
 		),
 		'callback'            => function ( $req ) {
 			$st  = (string) $req['st'];
-			if ( 'lots' === $req['kind'] ) {
+			if ( 'lots' === $req['kind'] && ! BLTS_SHOW_LOTS ) {
+				$svg = '';
+			} elseif ( 'lots' === $req['kind'] ) {
 				$svg = blts_lots_svg( $st . '-' . preg_replace( '/[^a-z0-9]+/', '-', (string) $req['county'] ), (string) $req['part'] );
 			} elseif ( 'streets' === $req['kind'] ) {
 				$svg = blts_streets_svg( $st . '-' . preg_replace( '/[^a-z0-9]+/', '-', (string) $req['county'] ), (string) $req['part'] );
@@ -1203,6 +1208,9 @@ add_action( 'rest_api_init', function () {
 add_action( 'rest_api_init', function () {
 	// POST /wp-json/blts/v1/geocode {address}. Signed-in members only. The address is sent to the
 	// U.S. Census Bureau Geocoder and the matches come back to the member's browser. Nothing is stored or logged here.
+	if ( ! BLTS_ADDRESS_FIND ) {
+		return;
+	}
 	register_rest_route( 'blts/v1', '/geocode', array(
 		'methods'             => 'POST',
 		'permission_callback' => function () {
@@ -1314,7 +1322,7 @@ function blts_my_map_content() {
 		}
 	}
 	echo blts_css() . blts_page_css() . '<div class="blts"><div class="card"><h3>My Map</h3>' // phpcs:ignore WordPress.Security.EscapeOutput -- built from escaped parts.
-		. '<p class="muted">Only you see this page. Type your street address and press Find: it is looked up with the U.S. Census Bureau Geocoder, the map moves there, and you can tap to fine-tune before pressing Save. The address itself is never stored. Your home point is saved in this browser only; the website never receives it. If you want the map to open on your neighborhood on your other devices, tick the box: the site then keeps only a rough 1 km square, never your house. Teammates show at county level only.</p>'
+		. '<p class="muted">Only you see this page.' . ( BLTS_ADDRESS_FIND ? ' Type your street address and press Find: it is looked up with the U.S. Census Bureau Geocoder, the map moves there, and you can tap to fine-tune before pressing Save. The address itself is never stored.' : ' Press Set my home, zoom in, and tap your house.' ) . ' Your home point is saved in this browser only; the website never receives it. If you want the map to open on your neighborhood on your other devices, tick the box: the site then keeps only a rough 1 km square, never your house. Teammates show at county level only.</p>'
 		. blts_map_html( $logins, true, array( 'home' => true, 'cell' => blts_home_cell( $uid ) ) ) // phpcs:ignore WordPress.Security.EscapeOutput
 		. '</div></div>';
 }
