@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Blueprint Liberty Team Sync
  * Description: National team registry. Reads the Team-Registry feed from GitHub (data/registry.json), creates each team's private BuddyPress group, and copies its members from GitHub. Shows onboarding, a GitHub work log and a county map by call sign to signed-in members; the public sees counts only. The site is read-only: the work happens in GitHub and AI.
- * Version: 0.10.0
+ * Version: 0.11.0
  * Author: Lean Office Pro LLC for Runtime Republic
  * Requires Plugins: buddypress
  * License: GPL-2.0-or-later
@@ -13,6 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 require_once __DIR__ . '/includes/logic.php';
+require_once __DIR__ . '/includes/header.php';
 
 const BLTS_FIELD_NAME    = 'GitHub username';
 const BLTS_COUNTY_FIELD  = 'County, State';
@@ -466,6 +467,14 @@ function blts_admin_page() {
 	if ( ! current_user_can( 'manage_options' ) ) {
 		return;
 	}
+	if ( isset( $_POST['blts_header'] ) && check_admin_referer( 'blts_header' ) ) {
+		$m = sanitize_key( wp_unslash( $_POST['blts_header'] ) );
+		update_option( BLTS_HEADER_OPTION, in_array( $m, array( 'off', 'preview', 'on' ), true ) ? $m : 'off' );
+		if ( function_exists( 'sg_cachepress_purge_cache' ) ) {
+			sg_cachepress_purge_cache();
+		}
+		echo '<div class="notice notice-success"><p>Header setting saved.</p></div>';
+	}
 	if ( isset( $_POST['blts_run'] ) && check_admin_referer( 'blts_run' ) ) {
 		// Run now also drops the cached district maps, so new ones load right away.
 		foreach ( explode( ' ', 'AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA PR RI SC SD TN TX UT VT VA WA WV WI WY' ) as $st ) {
@@ -507,7 +516,14 @@ function blts_admin_page() {
 	}
 	echo '</tbody></table><form method="post" style="margin-top:12px">';
 	wp_nonce_field( 'blts_run' );
-	echo '<button class="button button-primary" name="blts_run" value="1">Run now</button></form></div>';
+	echo '<button class="button button-primary" name="blts_run" value="1">Run now</button></form>';
+	$mode = get_option( BLTS_HEADER_OPTION, 'off' );
+	echo '<h2>Icon header (Plan · Learn · Map · Teams · Act · Me)</h2><p>Items come from the menu named <b>Icon Menu</b> (Appearance &gt; Menus); Me is added automatically. When shown, it replaces the Elementor header. Preview shows it to site admins only.</p><form method="post">';
+	wp_nonce_field( 'blts_header' );
+	foreach ( array( 'off' => 'Off (old header)', 'preview' => 'Preview: admins only', 'on' => 'On for everyone' ) as $k => $label ) {
+		echo '<label style="margin-right:16px"><input type="radio" name="blts_header" value="' . esc_attr( $k ) . '"' . checked( $mode, $k, false ) . '> ' . esc_html( $label ) . '</label>';
+	}
+	echo ' <button class="button">Save</button></form></div>';
 }
 
 /* ---------- Read-only lock: membership comes from GitHub, not from buttons ---------- */
