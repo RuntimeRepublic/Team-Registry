@@ -1,5 +1,5 @@
 === Blueprint Liberty Team Sync ===
-Version: 0.18.1
+Version: 0.19.0
 
 Copies the Team-America GitHub roster (members/ folder) into the private BuddyPress "Team America" group each night (3:17 AM site time).
 
@@ -83,3 +83,4 @@ Install: Plugins > Add New > Upload Plugin > choose blueprint-liberty-team-sync.
 0.18.1: Tax tables end with: This data was pulled from the best available online sources and may not match county records.
 
 0.20.0: Call-sign rosters. A team file can say "roster": "callsign": its members/ files are named by call sign (for repos that forbid usernames, like the Kansas-Property-Tax hub) and are matched to site members through Team-Registry/members. New team: Team Kansas (statewide, in the Kansas-Property-Tax hub).
+0.19.0: My Map opens to members at large whose County, State box says Sedgwick County, KS (free test, no payments). Team members keep My Map anywhere. Address Find follows the same rule. The Members at Large page tells Sedgwick County owners how to open it.
