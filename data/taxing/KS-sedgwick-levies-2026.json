@@ -1,0 +1,539 @@
+{
+ "format": "levies/1",
+ "id": "KS-sedgwick",
+ "year": "2026",
+ "note": "Official 2026 ad valorem tax levies set by the Sedgwick County Clerk, in mills (dollars per $1,000 of assessed value). Taxes due November 1, 2026. Every number is copied from data/taxing/sources/KS-sedgwick-levy-2026.txt (the Clerk's levy sheet as text); the line number is given for each.",
+ "source": "https://www.sedgwickcounty.org/media/74788/mill-levy-sheet_26_aod.pdf",
+ "countywide": [
+  {
+   "name": "State of Kansas",
+   "mills": 0.0,
+   "line": 5,
+   "note": "The state's 1.5-mill levy is 0.000 for 2026 (it was 1.500 in 2025)."
+  },
+  {
+   "name": "Sedgwick County",
+   "mills": 26.755,
+   "line": 14
+  }
+ ],
+ "layers": {
+  "fire": {
+   "1108": {
+    "mills": 16.717,
+    "line": 16
+   }
+  },
+  "city": {
+   "0506": {
+    "mills": 44.28,
+    "line": 30,
+    "check_total": 136.726,
+    "check_line": 34
+   },
+   "0518": {
+    "mills": 32.208,
+    "line": 42,
+    "check_total": 110.209,
+    "check_line": 45
+   },
+   "0520": {
+    "mills": 41.009,
+    "line": 66,
+    "check_total": 136.88
+   },
+   "0509": {
+    "mills": 39.285,
+    "line": 67,
+    "check_total": 136.193
+   },
+   "0510": {
+    "mills": 39.691,
+    "line": 68,
+    "check_total": 139.815
+   },
+   "0512": {
+    "mills": 42.957,
+    "line": 69,
+    "check_total": 148.157
+   },
+   "0521": {
+    "mills": 42.546,
+    "line": 70,
+    "check_total": 137.264
+   },
+   "0516": {
+    "mills": 49.468,
+    "line": 71,
+    "check_total": 134.477
+   },
+   "0514": {
+    "mills": 57.307,
+    "line": 72,
+    "check_total": 150.833
+   },
+   "0501": {
+    "mills": 41.117,
+    "line": 74,
+    "check_total": 139.238
+   },
+   "0502": {
+    "mills": 61.787,
+    "line": 75,
+    "check_total": 173.085
+   },
+   "0503": {
+    "mills": 55.354,
+    "line": 76,
+    "check_total": 138.467
+   },
+   "0504": {
+    "mills": 52.688,
+    "line": 77,
+    "check_total": 140.729
+   },
+   "0505": {
+    "mills": 42.346,
+    "line": 78,
+    "check_total": 122.49
+   },
+   "0507": {
+    "mills": 50.833,
+    "line": 79,
+    "check_total": 130.645
+   },
+   "0508": {
+    "mills": 63.927,
+    "line": 80,
+    "check_total": 161.322
+   },
+   "0511": {
+    "mills": 35.268,
+    "line": 81,
+    "check_total": 131.931
+   },
+   "0513": {
+    "mills": 70.652,
+    "line": 82,
+    "check_total": 156.988
+   },
+   "0515": {
+    "mills": 75.062,
+    "line": 83,
+    "check_total": 169.885
+   },
+   "0517": {
+    "mills": 21.933,
+    "line": 84,
+    "check_total": 112.852
+   }
+  },
+  "unsd": {
+   "0601": {
+    "mills": 57.491,
+    "line": 94,
+    "general_20": 20.0
+   },
+   "0602": {
+    "mills": 51.246,
+    "line": 95,
+    "general_20": 20.0
+   },
+   "0603": {
+    "mills": 56.859,
+    "line": 96,
+    "general_20": 20.0
+   },
+   "0604": {
+    "mills": 56.652,
+    "line": 97,
+    "general_20": 20.0
+   },
+   "0605": {
+    "mills": 58.254,
+    "line": 98,
+    "general_20": 20.0
+   },
+   "0606": {
+    "mills": 64.802,
+    "line": 99,
+    "general_20": 20.0
+   },
+   "0607": {
+    "mills": 57.324,
+    "line": 100,
+    "general_20": 20.0
+   },
+   "0608": {
+    "mills": 53.436,
+    "line": 101,
+    "general_20": 20.0
+   },
+   "0609": {
+    "mills": 60.014,
+    "line": 102,
+    "general_20": 20.0
+   },
+   "0610": {
+    "mills": 53.164,
+    "line": 103,
+    "general_20": 20.0
+   },
+   "0611": {
+    "mills": 55.783,
+    "line": 104,
+    "general_20": 20.0
+   },
+   "0612": {
+    "mills": 57.901,
+    "line": 105,
+    "general_20": 20.0
+   },
+   "0613": {
+    "mills": 47.178,
+    "line": 106,
+    "general_20": 20.0
+   },
+   "0614": {
+    "mills": 44.004,
+    "line": 107,
+    "general_20": 20.0
+   },
+   "0615": {
+    "mills": 60.049,
+    "line": 108,
+    "general_20": 20.0
+   },
+   "0616": {
+    "mills": 57.406,
+    "line": 109,
+    "general_20": 20.0,
+    "note": "Recreation commission levy of 1.000 mills (line 109) has no boundary on the County map, so it is not added."
+   },
+   "0617": {
+    "mills": 64.765,
+    "line": 110,
+    "general_20": 20.0
+   },
+   "0618": {
+    "mills": 58.093,
+    "line": 111,
+    "general_20": 20.0
+   },
+   "0619": {
+    "mills": 65.687,
+    "line": 112,
+    "general_20": 20.0
+   },
+   "0620": {
+    "mills": 64.466,
+    "line": 113,
+    "general_20": 20.0
+   }
+  },
+  "recreation": {
+   "0803": {
+    "mills": 7.404,
+    "line": 96,
+    "city_mills": 7.404,
+    "note": "Inside Derby the recreation levy is included: the Derby row reads USD #260 & Rec Comm 64.263 (line 31)."
+   },
+   "0805": {
+    "mills": 7.0,
+    "line": 98,
+    "city_mills": 0
+   },
+   "0806": {
+    "mills": 5.901,
+    "line": 99,
+    "city_mills": 0
+   },
+   "0807": {
+    "mills": 2.999,
+    "line": 100,
+    "city_mills": 0
+   },
+   "0809": {
+    "mills": 1.0,
+    "line": 102,
+    "city_mills": 0
+   },
+   "0811": {
+    "mills": 3.607,
+    "line": 104,
+    "city_mills": 0
+   },
+   "0813": {
+    "mills": 5.588,
+    "line": 106,
+    "city_mills": 0
+   },
+   "0814": {
+    "mills": 2.22,
+    "line": 107,
+    "city_mills": 0
+   },
+   "0815": {
+    "mills": 1.0,
+    "line": 108,
+    "city_mills": 0
+   },
+   "0818": {
+    "mills": 3.294,
+    "line": 111,
+    "city_mills": 0
+   },
+   "0819": {
+    "mills": 2.0,
+    "line": 112,
+    "city_mills": 0
+   }
+  },
+  "township": {
+   "0401": {
+    "mills": 7.443,
+    "city_mills": 0,
+    "line": 120
+   },
+   "0403": {
+    "mills": 6.086,
+    "city_mills": 0,
+    "line": 121
+   },
+   "0408": {
+    "mills": 11.652,
+    "city_mills": 2.207,
+    "line": 122
+   },
+   "0411": {
+    "mills": 18.262,
+    "city_mills": 0,
+    "line": 123
+   },
+   "0413": {
+    "mills": 8.271,
+    "city_mills": 0.539,
+    "line": 124
+   },
+   "0417": {
+    "mills": 16.59,
+    "city_mills": 0.651,
+    "line": 125
+   },
+   "0419": {
+    "mills": 11.854,
+    "city_mills": 0.826,
+    "line": 126
+   },
+   "0421": {
+    "mills": 14.782,
+    "city_mills": 1.68,
+    "line": 127
+   },
+   "0424": {
+    "mills": 7.785,
+    "city_mills": 0,
+    "line": 128
+   },
+   "0426": {
+    "mills": 8.093,
+    "city_mills": 0,
+    "line": 129
+   },
+   "0427": {
+    "mills": 6.61,
+    "city_mills": 0.792,
+    "line": 130
+   },
+   "0431": {
+    "mills": 8.298,
+    "city_mills": 0,
+    "line": 131
+   },
+   "0433": {
+    "mills": 14.914,
+    "city_mills": 0.658,
+    "line": 132
+   },
+   "0436": {
+    "mills": 16.834,
+    "city_mills": 0.575,
+    "line": 133
+   },
+   "0439": {
+    "mills": 19.52,
+    "city_mills": 0.84,
+    "line": 134
+   },
+   "0442": {
+    "mills": 10.132,
+    "city_mills": 0,
+    "line": 135
+   },
+   "0444": {
+    "mills": 9.103,
+    "city_mills": 0,
+    "line": 136
+   },
+   "0447": {
+    "mills": 10.912,
+    "city_mills": 1.343,
+    "line": 137
+   },
+   "0449": {
+    "mills": 5.904,
+    "city_mills": 0,
+    "line": 138
+   },
+   "0451": {
+    "mills": 9.09,
+    "city_mills": 0,
+    "line": 139
+   },
+   "0454": {
+    "mills": 10.085,
+    "city_mills": 0,
+    "line": 140
+   },
+   "0456": {
+    "mills": 4.393,
+    "city_mills": 0.204,
+    "line": 141
+   },
+   "0459": {
+    "mills": 5.091,
+    "city_mills": 0.225,
+    "line": 142
+   },
+   "0462": {
+    "mills": 17.303,
+    "city_mills": 1.228,
+    "line": 143
+   },
+   "0465": {
+    "mills": 11.838,
+    "city_mills": 2.29,
+    "line": 144
+   },
+   "0468": {
+    "mills": 3.829,
+    "city_mills": 0,
+    "line": 145
+   }
+  },
+  "library": {
+   "1401": {
+    "mills": 1.153,
+    "line": 53
+   },
+   "1402": {
+    "mills": 1.281,
+    "line": 52
+   }
+  },
+  "cemetery": {
+   "0901": {
+    "mills": 3.122,
+    "line": 29
+   },
+   "0902": {
+    "mills": 1.428,
+    "line": 30
+   },
+   "0903": {
+    "mills": 0.316,
+    "line": 31
+   },
+   "0904": {
+    "mills": 1.153,
+    "line": 32
+   },
+   "0906": {
+    "mills": 1.969,
+    "line": 33
+   },
+   "0907": {
+    "mills": 0.561,
+    "line": 34
+   },
+   "0908": {
+    "mills": 0.195,
+    "line": 35
+   }
+  },
+  "drainage": {
+   "1004": {
+    "mills": 0.813,
+    "line": 37
+   },
+   "1006": {
+    "mills": 1.247,
+    "line": 38
+   }
+  },
+  "hospital": {
+   "1201": {
+    "mills": 0.0,
+    "line": 40
+   }
+  },
+  "improvement": {
+   "1302": {
+    "mills": 1.009,
+    "line": 42
+   },
+   "1306": {
+    "mills": 18.277,
+    "line": 43
+   },
+   "1311": {
+    "mills": 1.807,
+    "line": 44
+   },
+   "1310": {
+    "mills": 5.484,
+    "line": 45
+   },
+   "1312": {
+    "mills": 3.573,
+    "line": 46
+   },
+   "1305": {
+    "mills": 8.093,
+    "line": 47
+   },
+   "1322": {
+    "mills": 9.985,
+    "line": 48
+   },
+   "1324": {
+    "mills": 36.074,
+    "line": 49
+   }
+  },
+  "watershed": {
+   "1702": {
+    "mills": 1.844,
+    "line": 55
+   },
+   "1703": {
+    "mills": 0.66,
+    "line": 56
+   },
+   "1706": {
+    "mills": 0.0,
+    "line": 57
+   },
+   "1704": {
+    "mills": 0.22,
+    "line": 58
+   }
+  }
+ },
+ "rules": [
+  "Inside a city, a township adds only its city share (the township General column, which the city's row shows in its Township column, lines 66-84); outside cities it adds its full total (lines 120-145).",
+  "School districts use the Total w/o Rec column (lines 94-113). Recreation commission levies are added where the County map has a recreation district boundary. Inside cities they are added only where the Clerk's city row includes them (Derby, line 31); the second and third class city rows (lines 66-84) list the school levy without recreation.",
+  "Residential property: the first $75,000 of appraised value is exempt from the 20-mill school general fund levy (K.S.A. 79-201x), shown as general_20 for each school district.",
+  "Districts on the map with no 2026 levy on the sheet (for example Delano Township, Jamesburg Park Cemetery, the industrial districts) add nothing and are marked as no 2026 levy."
+ ]
+}

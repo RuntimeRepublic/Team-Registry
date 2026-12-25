@@ -7,21 +7,57 @@
       "name": "Sedgwick County, Kansas",
       "service": "https://gismaps.sedgwickcounty.org/arcgis/rest/services/Map/Op_Tax_Dynamic_SP/MapServer",
       "layers": {
-        "city": { "id": 2, "label": "City" },
-        "unsd": { "id": 24, "label": "School district" },
-        "fire": { "id": 4, "label": "Fire district" },
-        "library": { "id": 8, "label": "Library district" },
-        "township": { "id": 23, "label": "Township" },
-        "recreation": { "id": 9, "label": "Recreation commission" },
-        "cemetery": { "id": 1, "label": "Cemetery district" },
-        "drainage": { "id": 3, "label": "Drainage district" },
-        "watershed": { "id": 26, "label": "Watershed district" },
-        "hospital": { "id": 5, "label": "Hospital district" },
-        "improvement": { "id": 6, "label": "Improvement district" },
-        "industrial": { "id": 7, "label": "Industrial district" }
+        "city": {
+          "id": 2,
+          "label": "City"
+        },
+        "unsd": {
+          "id": 24,
+          "label": "School district"
+        },
+        "fire": {
+          "id": 4,
+          "label": "Fire district"
+        },
+        "library": {
+          "id": 8,
+          "label": "Library district"
+        },
+        "township": {
+          "id": 23,
+          "label": "Township"
+        },
+        "recreation": {
+          "id": 9,
+          "label": "Recreation commission"
+        },
+        "cemetery": {
+          "id": 1,
+          "label": "Cemetery district"
+        },
+        "drainage": {
+          "id": 3,
+          "label": "Drainage district"
+        },
+        "watershed": {
+          "id": 26,
+          "label": "Watershed district"
+        },
+        "hospital": {
+          "id": 5,
+          "label": "Hospital district"
+        },
+        "improvement": {
+          "id": 6,
+          "label": "Improvement district"
+        },
+        "industrial": {
+          "id": 7,
+          "label": "Industrial district"
+        }
       },
-      "levy_year": "2025",
-      "levy_pdf": "https://www.sedgwickcounty.org/media/70466/mill-levy-sheet_25_sedgwick.pdf",
+      "levy_year": "2026",
+      "levy_pdf": "https://www.sedgwickcounty.org/media/74788/mill-levy-sheet_26_aod.pdf",
       "levy_page": "https://www.sedgwick.gov/clerk/ad-valorem-tax-levies/"
     }
   ]
