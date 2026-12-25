@@ -58,6 +58,48 @@ function stateProblems(s) {
   return out;
 }
 
+const POST_FILE = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]{3,60}\.md$/;
+const POST_TYPES = ['finding', 'weekly-report', 'action', 'win', 'correction'];
+const RATINGS = ['toward', 'no-change', 'away'];
+const MAX_POST_WORDS = 400;
+
+// Reads the simple header between --- lines: "key: value" and "- item" lists.
+function parsePost(text) {
+  const m = text.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
+  if (!m) return null;
+  const head = {};
+  let list = null;
+  for (const line of m[1].split(/\r?\n/)) {
+    const kv = line.match(/^([a-z]+):\s*(.*)$/);
+    const li = line.match(/^\s*-\s+(.+)$/);
+    if (kv) { list = null; head[kv[1]] = kv[2].trim(); if (!kv[2].trim()) { head[kv[1]] = []; list = kv[1]; } }
+    else if (li && list) head[list].push(li[1].trim());
+  }
+  return { head, body: m[2] };
+}
+
+function postProblems(text, file) {
+  const out = [];
+  if (!POST_FILE.test(file)) out.push('file name must be YYYY-MM-DD-short-title.md (lower case, dashes).');
+  const p = parsePost(text);
+  if (!p) return out.concat('needs a header between --- lines (copy POST-TEMPLATE.md).');
+  const h = p.head;
+  if (!h.title || typeof h.title !== 'string' || h.title.length > 100) out.push('title: required, 100 characters at most.');
+  if (!POST_TYPES.includes(h.type)) out.push(`type must be one of: ${POST_TYPES.join(', ')}.`);
+  if (!RATINGS.includes(h.rating)) out.push('rating is required: toward, no-change or away. No rating, no post.');
+  if (!h.control || typeof h.control !== 'string' || !/AGCL|NBBF|NBEF|rule/i.test(h.control)) out.push('control: name the control the rating is measured against (for example "AGCL Point 07" or "NBBF CONTROL 11").');
+  const src = Array.isArray(h.sources) ? h.sources : [];
+  if (!src.length) out.push('sources: at least one official source link.');
+  src.forEach((u, i) => { if (!/^https:\/\/\S+$/.test(u)) out.push(`source ${i + 1} must be a full https:// link.`); });
+  if (!CALLSIGN.test(h.author || '')) out.push('author: your call sign (3 to 20 letters or numbers).');
+  if (h.type === 'correction' && !POST_FILE.test(h.corrects || '')) out.push('a correction needs "corrects:" with the file name of the post it fixes.');
+  const words = p.body.trim().split(/\s+/).filter(Boolean).length;
+  if (!words) out.push('the post has no text under the header.');
+  if (words > MAX_POST_WORDS) out.push(`the post has ${words} words; keep it to ${MAX_POST_WORDS} (one issue per post).`);
+  if (/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/.test(text)) out.push('remove email addresses (call signs only).');
+  return out;
+}
+
 function memberProblems(m, file) {
   const out = [];
   const login = file.replace(/\.json$/, '');
@@ -86,6 +128,12 @@ function checkAll(root) {
     if (fs.existsSync(path.join(p, 'story.md'))) storyProblems(fs.readFileSync(path.join(p, 'story.md'), 'utf8')).forEach(tag);
     if (fs.existsSync(path.join(p, 'calendar.json'))) { const c = readJson(path.join(p, 'calendar.json'), problems, `teams/${slug}/calendar.json`); if (c) calendarProblems(c).forEach(tag); }
     if (fs.existsSync(path.join(p, 'state.json'))) { const s = readJson(path.join(p, 'state.json'), problems, `teams/${slug}/state.json`); if (s) stateProblems(s).forEach(tag); }
+    const pdir = path.join(p, 'posts');
+    if (fs.existsSync(pdir)) {
+      for (const f of fs.readdirSync(pdir).filter((x) => x.endsWith('.md') && x !== 'README.md').sort()) {
+        postProblems(fs.readFileSync(path.join(pdir, f), 'utf8'), f).forEach((x) => problems.push(`teams/${slug}/posts/${f}: ${x}`));
+      }
+    }
   }
   const mdir = path.join(root, 'members');
   if (fs.existsSync(mdir)) {
@@ -101,7 +149,7 @@ function checkAll(root) {
   return problems;
 }
 
-module.exports = { memberProblems, storyProblems, teamProblems, calendarProblems, stateProblems, checkAll };
+module.exports = { parsePost, postProblems, memberProblems, storyProblems, teamProblems, calendarProblems, stateProblems, checkAll };
 
 if (require.main === module) {
   const problems = checkAll(process.argv[2] || '.');
