@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Blueprint Liberty Team Sync
  * Description: National team registry. Reads the Team-Registry feed from GitHub (data/registry.json), creates each team's private BuddyPress group, and copies its members from GitHub. Shows onboarding, a GitHub work log and a county map by call sign to signed-in members; the public sees counts only. The site is read-only: the work happens in GitHub and AI.
- * Version: 0.8.0
+ * Version: 0.9.0
  * Author: Lean Office Pro LLC for Runtime Republic
  * Requires Plugins: buddypress
  * License: GPL-2.0-or-later
@@ -72,6 +72,21 @@ function blts_streets( $id, $part ) {
 	$d   = get_transient( $key );
 	if ( false === $d ) {
 		$d = blts_gh_json( blts_raw_url( BLTS_REGISTRY_REPO, 'data/streets/' . $id . '/' . $part . '.json' ) );
+		$d = is_array( $d ) ? $d : array();
+		set_transient( $key, $d, $d ? 12 * HOUR_IN_SECONDS : 10 * MINUTE_IN_SECONDS );
+	}
+	return $d ? $d : null;
+}
+
+/** One lot (parcel) file for a county ("index" or a tile "t/3_4"). Cached 12 hours. PIN and acres only. */
+function blts_lots( $id, $part ) {
+	if ( ! preg_match( '/^[A-Z]{2}-[a-z0-9-]+$/', $id ) || ! preg_match( '~^(index|t/-?\d+_-?\d+)$~', $part ) ) {
+		return null;
+	}
+	$key = 'blts_lot_' . md5( $id . '|' . $part );
+	$d   = get_transient( $key );
+	if ( false === $d ) {
+		$d = blts_gh_json( blts_raw_url( BLTS_REGISTRY_REPO, 'data/lots/' . $id . '/' . $part . '.json' ) );
 		$d = is_array( $d ) ? $d : array();
 		set_transient( $key, $d, $d ? 12 * HOUR_IN_SECONDS : 10 * MINUTE_IN_SECONDS );
 	}
@@ -457,7 +472,7 @@ function blts_admin_page() {
 			delete_transient( 'blts_dist_' . $st );
 		}
 		global $wpdb;
-		$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE '\\_transient\\_blts\\_tax\\_%' OR option_name LIKE '\\_transient\\_timeout\\_blts\\_tax\\_%'" );
+		$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE '\\_transient\\_blts\\_tax\\_%' OR option_name LIKE '\\_transient\\_timeout\\_blts\\_tax\\_%' OR option_name LIKE '\\_transient\\_blts\\_str\\_%index%' OR option_name LIKE '\\_transient\\_blts\\_lot\\_%'  OR option_name LIKE '\\_transient\\_timeout\\_blts\\_lot\\_%'" );
 		if ( function_exists( 'wp_cache_flush_group' ) ) {
 			wp_cache_flush_group( 'transient' );
 		}
@@ -633,6 +648,7 @@ function blts_map_html( $logins, $names = true ) {
 	$has_layers   = array();
 	$tax_meta     = array();
 	$streets_meta = array();
+	$lots_meta    = array();
 	foreach ( $views as $st => $v ) {
 		$dist = blts_districts( $st );
 		if ( $dist ) {
@@ -648,13 +664,17 @@ function blts_map_html( $logins, $names = true ) {
 			if ( $tx ) {
 				$tax_meta[ $st ][ $cname ] = blts_tax_meta( $tx );
 			}
+			$li = blts_lots( $cid, 'index' );
+			if ( $li && 'lots-index/1' === ( $li['format'] ?? '' ) ) {
+				$lots_meta[ $st . '|' . $cname ] = array( 'g' => (float) $li['grid'], 'bbox' => array_map( 'floatval', (array) $li['bbox'] ), 'tiles' => array_values( (array) $li['tiles'] ), 'lookup' => esc_url_raw( (string) ( $li['lookup'] ?? '' ) ) );
+			}
 			$si = blts_streets( $cid, 'index' );
 			if ( $si && 'streets-index/1' === ( $si['format'] ?? '' ) ) {
 				$streets_meta[ $st . '|' . $cname ] = array( 'g' => (float) $si['grid'], 'bbox' => array_map( 'floatval', (array) $si['bbox'] ), 'tiles' => array_values( (array) $si['tiles'] ) );
 			}
 		}
 	}
-	$svg .= '<g class="layers"></g><g class="streets"></g>';
+	$svg .= '<g class="layers"></g><g class="lots"></g><g class="streets"></g>';
 	$list = '';
 	foreach ( $r['pins'] as $pin ) {
 		list( $st, $county ) = explode( '|', $pin['key'] );
@@ -676,20 +696,21 @@ function blts_map_html( $logins, $names = true ) {
 	$bar .= '</select></label><label>County / parish <select class="pick-cty" disabled><option value="">All</option></select></label>';
 	$bar .= '<label>Districts <select class="pick-dl" disabled><option value="">None</option></select></label>';
 	$bar .= '<label class="chk"><input type="checkbox" class="show-streets" checked> Streets</label>';
+	$bar .= $lots_meta ? '<label class="chk"><input type="checkbox" class="show-lots" checked> Lots</label>' : '';
 	$bar .= '<span class="zoom"><button type="button" class="tab z-in" aria-label="Zoom in">+</button><button type="button" class="tab z-out" aria-label="Zoom out">−</button><button type="button" class="tab z-reset">Reset</button></span></div>';
 	$data = wp_json_encode( $views );
 	$dl   = wp_json_encode( (object) $has_layers );
 	$js   = '<script>(function(){var V=' . $data . ',svg=document.getElementById("' . $id . '"),bar=document.querySelector("[data-map=' . $id . ']");if(!svg||!bar)return;'
-		. 'var STR=' . wp_json_encode( (object) $streets_meta ) . ',API=' . wp_json_encode( esc_url_raw( rest_url( 'blts/v1/layer' ) ) ) . ',NONCE=' . wp_json_encode( is_user_logged_in() ? wp_create_nonce( 'wp_rest' ) : '' ) . ',TX=' . wp_json_encode( (object) $tax_meta ) . ',D=' . $dl . ',sS=bar.querySelector(".pick-st"),sC=bar.querySelector(".pick-cty"),sN=bar.querySelector(".pick-nat"),sD=bar.querySelector(".pick-dl");'
+		. 'var LOTS=' . wp_json_encode( (object) $lots_meta ) . ',STR=' . wp_json_encode( (object) $streets_meta ) . ',API=' . wp_json_encode( esc_url_raw( rest_url( 'blts/v1/layer' ) ) ) . ',NONCE=' . wp_json_encode( is_user_logged_in() ? wp_create_nonce( 'wp_rest' ) : '' ) . ',TX=' . wp_json_encode( (object) $tax_meta ) . ',D=' . $dl . ',sS=bar.querySelector(".pick-st"),sC=bar.querySelector(".pick-cty"),sN=bar.querySelector(".pick-nat"),sD=bar.querySelector(".pick-dl");'
 		. 'function fillD(){var keep=sD.value;sD.innerHTML="<option value=\\"\\">None</option>";var L=sS.value?(D[sS.value]||{}):null,T=sS.value?(TX[sS.value]||{}):{};if(!L||(!Object.keys(L).length&&!Object.keys(T).length)){sD.disabled=true;return}sD.disabled=false;Object.keys(L).forEach(function(k){var o=document.createElement("option");o.value=k;o.textContent=L[k];sD.appendChild(o)});'
 		. 'Object.keys(T).forEach(function(c){if(sC.value&&sC.value!==c)return;Object.keys(T[c].layers).forEach(function(k){var o=document.createElement("option");o.value="tx|"+c+"|"+k;o.textContent="Taxing: "+T[c].layers[k]+" ("+c.replace(/\\b\\w/g,function(m){return m.toUpperCase()})+")";sD.appendChild(o)})});'
 		. 'if([].some.call(sD.options,function(o){return o.value===keep}))sD.value=keep}'
 		. 'function fillC(){sC.innerHTML="<option value=\"\">All</option>";if(!sS.value){sC.disabled=true;return}sC.disabled=false;var c=V[sS.value].counties;Object.keys(c).sort().forEach(function(k){var o=document.createElement("option");o.value=k;o.textContent=c[k].name;sC.appendChild(o)})}'
 		. 'function box(b,pad){var w=b[2]-b[0],h=b[3]-b[1],p=Math.max(w,h)*pad;return [b[0]-p,b[1]-p,w+2*p,h+2*p]}'
 		. 'var cur=[0,0,975,610],base=cur;'
-		. 'function setVB(v){cur=v;svg.setAttribute("viewBox",v.join(" "));var k=v[2]/975,dim=!!sD.value;svg.querySelectorAll(".pin").forEach(function(c){c.setAttribute("r",c.getAttribute("data-r")*k*(dim?0.55:1));c.style.display=v[2]<10?"none":"";c.setAttribute("fill-opacity",dim?0.7:1)});svg.querySelectorAll(".dlab").forEach(function(t){t.setAttribute("font-size",11*k)});if(typeof streets==="function")streets()}'
+		. 'function setVB(v){cur=v;svg.setAttribute("viewBox",v.join(" "));var k=v[2]/975,dim=!!sD.value;svg.querySelectorAll(".pin").forEach(function(c){c.setAttribute("r",c.getAttribute("data-r")*k*(dim?0.55:1));c.style.display=v[2]<10?"none":"";c.setAttribute("fill-opacity",dim?0.7:1)});svg.querySelectorAll(".dlab").forEach(function(t){t.setAttribute("font-size",11*k)});if(typeof streets==="function")streets();if(typeof lots==="function")lots()}'
 		. 'function pt(cx,cy){var r=svg.getBoundingClientRect();return [cur[0]+(cx-r.left)/r.width*cur[2],cur[1]+(cy-r.top)/r.height*cur[3]]}'
-		. 'function zoomAt(f,p){var w=Math.min(975*1.5,Math.max(1.5,cur[2]*f)),h=w*cur[3]/cur[2];p=p||[cur[0]+cur[2]/2,cur[1]+cur[3]/2];setVB([p[0]-(p[0]-cur[0])*w/cur[2],p[1]-(p[1]-cur[1])*h/cur[3],w,h])}'
+		. 'function zoomAt(f,p){var w=Math.min(975*1.5,Math.max(0.1,cur[2]*f)),h=w*cur[3]/cur[2];p=p||[cur[0]+cur[2]/2,cur[1]+cur[3]/2];setVB([p[0]-(p[0]-cur[0])*w/cur[2],p[1]-(p[1]-cur[1])*h/cur[3],w,h])}'
 		. 'bar.querySelector(".z-in").onclick=function(){zoomAt(0.6)};bar.querySelector(".z-out").onclick=function(){zoomAt(1/0.6)};bar.querySelector(".z-reset").onclick=function(){setVB(base)};'
 		. 'svg.addEventListener("wheel",function(e){e.preventDefault();zoomAt(e.deltaY<0?0.8:1.25,pt(e.clientX,e.clientY))},{passive:false});'
 		. 'var drag=null;svg.addEventListener("pointerdown",function(e){if(e.pointerType==="touch")return;drag={x:e.clientX,y:e.clientY,v:cur.slice()};svg.setPointerCapture(e.pointerId);svg.style.cursor="grabbing"});'
@@ -710,7 +731,7 @@ function blts_map_html( $logins, $names = true ) {
 		. 'svg.addEventListener("touchmove",function(e){if(pinch&&e.touches.length===2){e.preventDefault();var d=dist(e.touches),m=mid(e.touches),r=svg.getBoundingClientRect();setVB([cur[0]-(m[0]-pinch.m[0])/r.width*cur[2],cur[1]-(m[1]-pinch.m[1])/r.height*cur[3],cur[2],cur[3]]);zoomAt(pinch.d/d,pt(m[0],m[1]));pinch={d:d,m:m}}},{passive:false});'
 		. 'svg.addEventListener("touchend",function(e){if(e.touches.length<2)pinch=null});svg.style.cursor="grab";'
 		. 'var LOADED={},layerRoot=svg.querySelector(".layers");'
-		. 'function load(q,done){if(LOADED[q]===true){done();return}if(LOADED[q]){LOADED[q].push(done);return}LOADED[q]=[done];var h={};if(NONCE)h["X-WP-Nonce"]=NONCE;fetch(API+(API.indexOf("?")<0?"?":"&")+q,{headers:h,credentials:"same-origin"}).then(function(r){return r.json()}).then(function(j){var g=document.createElementNS("http://www.w3.org/2000/svg","g");g.innerHTML=j.svg||"";var root=q.indexOf("kind=streets")===0?stRoot:layerRoot;while(g.firstChild)root.appendChild(g.firstChild);var cbs=LOADED[q];LOADED[q]=true;cbs.forEach(function(f){f()})}).catch(function(){LOADED[q]=null})}'
+		. 'function load(q,done){if(LOADED[q]===true){done();return}if(LOADED[q]){LOADED[q].push(done);return}LOADED[q]=[done];var h={};if(NONCE)h["X-WP-Nonce"]=NONCE;fetch(API+(API.indexOf("?")<0?"?":"&")+q,{headers:h,credentials:"same-origin"}).then(function(r){return r.json()}).then(function(j){var g=document.createElementNS("http://www.w3.org/2000/svg","g");g.innerHTML=j.svg||"";var root=q.indexOf("kind=streets")===0?stRoot:(q.indexOf("kind=lots")===0?ltRoot:layerRoot);while(g.firstChild)root.appendChild(g.firstChild);var cbs=LOADED[q];LOADED[q]=true;cbs.forEach(function(f){f()})}).catch(function(){LOADED[q]=null})}'
 		. 'var stRoot=svg.querySelector(".streets"),stBox=bar.querySelector(".show-streets"),stT=null;'
 		. 'function stVis(){var w=cur[2];stRoot.querySelectorAll(".stt").forEach(function(g){g.style.display=w<3.5?"":"none"});stRoot.querySelectorAll(".stm").forEach(function(g){g.style.display=w<30?"":"none"})}'
 		. 'function stGet(q){if(LOADED[q]!==true)load(q,stVis)}'
@@ -718,6 +739,11 @@ function blts_map_html( $logins, $names = true ) {
 		. 'Object.keys(STR).forEach(function(key){var S=STR[key],b=S.bbox;if(b[2]<x0||b[0]>x1||b[3]<y0||b[1]>y1)return;var k=key.split("|"),base="kind=streets&st="+k[0]+"&county="+encodeURIComponent(k[1])+"&part=";'
 		. 'if(w<30)stGet(base+"major");if(w<3.5){var g=S.g;for(var i=Math.floor(x0/g);i<=Math.floor(x1/g);i++)for(var j=Math.floor(y0/g);j<=Math.floor(y1/g);j++){var t=i+"_"+j;if(S.tiles.indexOf(t)>=0)stGet(base+"t/"+t)}}})},120)}'
 		. 'if(stBox)stBox.onchange=streets;'
+		. 'var ltRoot=svg.querySelector(".lots"),ltBox=bar.querySelector(".show-lots"),ltNote=document.getElementById("' . $id . '-lots");'
+		. 'function lots(){var on=ltBox&&ltBox.checked,w=cur[2],x0=cur[0],y0=cur[1],x1=x0+cur[2],y1=y0+cur[3],show=on&&w<1;ltRoot.style.display=show?"":"none";if(ltNote)ltNote.style.display=show?"":"none";if(!show)return;'
+		. 'Object.keys(LOTS).forEach(function(key){var S=LOTS[key],b=S.bbox;if(b[2]<x0||b[0]>x1||b[3]<y0||b[1]>y1)return;var k=key.split("|"),base="kind=lots&st="+k[0]+"&county="+encodeURIComponent(k[1])+"&part=",g=S.g;'
+		. 'for(var i=Math.floor(x0/g)-1;i<=Math.floor(x1/g);i++)for(var j=Math.floor(y0/g)-1;j<=Math.floor(y1/g);j++){var t=i+"_"+j,q=base+"t/"+t;if(S.tiles.indexOf(t)>=0&&LOADED[q]!==true)load(q,function(){})}})}'
+		. 'if(ltBox)ltBox.onchange=lots;'
 		. 'function need(){if(!sS.value||!sD.value)return null;if(sD.value.indexOf("tx|")===0)return "kind=tax&st="+sS.value+"&county="+encodeURIComponent(sD.value.split("|")[1]);return "kind=dist&st="+sS.value+"&layer="+sD.value}'
 		. 'function show(){var q=need();if(q&&LOADED[q]!==true){load(q,show)}var vb=[0,0,975,610];svg.querySelectorAll(".cty,.dl").forEach(function(g){g.style.display="none"});'
 		. 'if(sS.value){var s=V[sS.value],g=svg.querySelector(".cty[data-st="+sS.value+"]");if(g)g.style.display="";vb=sC.value?box(s.counties[sC.value].bbox,0.6):box(s.bbox,0.08)}'
@@ -729,8 +755,13 @@ function blts_map_html( $logins, $names = true ) {
 	if ( ! $names ) {
 		$note .= '<p class="muted">Pins sit at county centers and show counts only. Members sign in to see call signs.</p>';
 	}
+	$lots_note = '';
+	foreach ( $lots_meta as $lm ) {
+		$lots_note = '<p class="muted" id="' . esc_attr( $id ) . '-lots" style="display:none">Lot lines come from the county\'s public parcel map: parcel number (PIN) and acres only, no owner names. To see a lot\'s appraisal and tax record, hover it for its PIN and search that PIN on the <a href="' . esc_url( $lm['lookup'] ) . '" target="_blank" rel="noopener">County property tax site</a>.</p>';
+		break;
+	}
 	$spot = $tax_meta ? '<div class="spot" id="' . esc_attr( $id ) . '-spot"><p class="muted">Tip: click any spot in a county with taxing data (Sedgwick County, KS) to see every government taxing it and the total mills.</p></div>' : '';
-	return $bar . $svg . $spot . $js . ( $list ? '<ul>' . $list . '</ul>' : '' ) . $note;
+	return $bar . $svg . $lots_note . $spot . $js . ( $list ? '<ul>' . $list . '</ul>' : '' ) . $note;
 }
 
 /** One team block. $full: signed-in view. */
@@ -1039,6 +1070,27 @@ function blts_streets_svg( $id, $part ) {
 	return $svg . '</g>';
 }
 
+/** SVG for one lot tile: thin outlines; PIN and acres on hover. */
+function blts_lots_svg( $id, $part ) {
+	if ( 'index' === $part ) {
+		return '';
+	}
+	$d = blts_lots( $id, $part );
+	if ( ! $d || 'lots/1' !== ( $d['format'] ?? '' ) ) {
+		return '';
+	}
+	$svg = '<g class="ltt" fill="rgba(255,255,255,0.02)" stroke="#c9b37a" stroke-width="0.5" opacity="0.85">';
+	foreach ( (array) ( $d['lots'] ?? array() ) as $l ) {
+		$dd = (string) ( $l['d'] ?? '' );
+		if ( ! preg_match( '/^[MLlz0-9.,\-]+$/', $dd ) ) {
+			continue;
+		}
+		$tip  = 'Parcel PIN ' . preg_replace( '/[^A-Za-z0-9-]/', '', (string) ( $l['p'] ?? '' ) ) . ( isset( $l['a'] ) && is_numeric( $l['a'] ) ? ' · ' . number_format( (float) $l['a'], 2 ) . ' acres' : '' );
+		$svg .= '<path d="' . esc_attr( $dd ) . '" vector-effect="non-scaling-stroke"><title>' . esc_html( $tip ) . '</title></path>';
+	}
+	return $svg . '</g>';
+}
+
 /* GET /wp-json/blts/v1/layer?kind=dist&st=KS&layer=sldl  or  ?kind=tax&st=KS&county=sedgwick
  * Public, read-only. Call signs only for signed-in members (send the page's X-WP-Nonce). */
 add_action( 'rest_api_init', function () {
@@ -1046,7 +1098,7 @@ add_action( 'rest_api_init', function () {
 		'methods'             => 'GET',
 		'permission_callback' => '__return_true',
 		'args'                => array(
-			'kind'   => array( 'required' => true, 'enum' => array( 'dist', 'tax', 'streets' ) ),
+			'kind'   => array( 'required' => true, 'enum' => array( 'dist', 'tax', 'streets', 'lots' ) ),
 			'part'   => array( 'validate_callback' => function ( $v ) { return (bool) preg_match( '~^(major|t/-?\d+_-?\d+)$~', (string) $v ); } ),
 			'st'     => array( 'required' => true, 'validate_callback' => function ( $v ) { return (bool) preg_match( '/^[A-Z]{2}$/', (string) $v ); } ),
 			'layer'  => array( 'validate_callback' => function ( $v ) { return (bool) preg_match( '/^[a-z]{1,12}$/', (string) $v ); } ),
@@ -1054,7 +1106,9 @@ add_action( 'rest_api_init', function () {
 		),
 		'callback'            => function ( $req ) {
 			$st  = (string) $req['st'];
-			if ( 'streets' === $req['kind'] ) {
+			if ( 'lots' === $req['kind'] ) {
+				$svg = blts_lots_svg( $st . '-' . preg_replace( '/[^a-z0-9]+/', '-', (string) $req['county'] ), (string) $req['part'] );
+			} elseif ( 'streets' === $req['kind'] ) {
 				$svg = blts_streets_svg( $st . '-' . preg_replace( '/[^a-z0-9]+/', '-', (string) $req['county'] ), (string) $req['part'] );
 			} else {
 				$svg = 'dist' === $req['kind'] ? blts_dist_svg( $st, (string) $req['layer'], is_user_logged_in() ) : blts_tax_svg( $st, (string) $req['county'] );
