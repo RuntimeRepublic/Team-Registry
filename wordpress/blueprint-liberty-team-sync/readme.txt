@@ -1,5 +1,5 @@
 === Blueprint Liberty Team Sync ===
-Version: 0.12.0
+Version: 0.12.1
 
 Copies the Team-America GitHub roster (members/ folder) into the private BuddyPress "Team America" group each night (3:17 AM site time).
 
@@ -55,3 +55,5 @@ Install: Plugins > Add New > Upload Plugin > choose blueprint-liberty-team-sync.
 0.11.0: Icon header: Plan, Learn, Map, Teams, Act and Me (Me shows Log in / Join, or Profile, My Map, My Districts, Invite and Log out). Items come from the "Icon Menu" in Appearance > Menus. Plan opens as a flat two-column panel. On phones the icons become a bottom bar. Tools > Team Sync: Off / Preview (admins only) / On. When shown it replaces the Elementor header (and its top bar).
 
 0.12.0: My Map address finder. Type a street address and press Find; the site asks the U.S. Census Bureau Geocoder, returns up to 5 matches, and the map moves to the chosen one. Tap to fine-tune, then Save. The address is never stored or logged; only the point is saved in the browser. Up to 20 lookups per member per hour.
+
+0.12.1: Find and My home zoom to the house with about 5 acres in view (a 142 m square, the short side of the map). Zoom-in limit lowered so the + button can get that close too.

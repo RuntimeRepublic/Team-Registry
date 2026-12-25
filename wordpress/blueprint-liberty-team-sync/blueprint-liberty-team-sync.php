@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Blueprint Liberty Team Sync
  * Description: National team registry. Reads the Team-Registry feed from GitHub (data/registry.json), creates each team's private BuddyPress group, and copies its members from GitHub. Shows onboarding, a GitHub work log and a county map by call sign to signed-in members; the public sees counts only. The site is read-only: the work happens in GitHub and AI.
- * Version: 0.12.0
+ * Version: 0.12.1
  * Author: Lean Office Pro LLC for Runtime Republic
  * Requires Plugins: buddypress
  * License: GPL-2.0-or-later
@@ -732,7 +732,7 @@ function blts_map_html( $logins, $names = true, $opts = array() ) {
 		. 'var cur=[0,0,975,610],base=cur,onTap=null,hm=null;'
 		. 'function setVB(v){cur=v;svg.setAttribute("viewBox",v.join(" "));var k=v[2]/975,dim=!!sD.value;svg.querySelectorAll(".pin").forEach(function(c){c.setAttribute("r",c.getAttribute("data-r")*k*(dim?0.55:1));c.style.display=v[2]<10?"none":"";c.setAttribute("fill-opacity",dim?0.7:1)});svg.querySelectorAll(".dlab").forEach(function(t){t.setAttribute("font-size",11*k)});if(typeof streets==="function")streets();if(typeof lots==="function")lots();if(hm){hm.setAttribute("r",6*k);hm.setAttribute("stroke-width",2.5*k)}}'
 		. 'function pt(cx,cy){var r=svg.getBoundingClientRect();return [cur[0]+(cx-r.left)/r.width*cur[2],cur[1]+(cy-r.top)/r.height*cur[3]]}'
-		. 'function zoomAt(f,p){var w=Math.min(975*1.5,Math.max(0.1,cur[2]*f)),h=w*cur[3]/cur[2];p=p||[cur[0]+cur[2]/2,cur[1]+cur[3]/2];setVB([p[0]-(p[0]-cur[0])*w/cur[2],p[1]-(p[1]-cur[1])*h/cur[3],w,h])}'
+		. 'function zoomAt(f,p){var w=Math.min(975*1.5,Math.max(0.02,cur[2]*f)),h=w*cur[3]/cur[2];p=p||[cur[0]+cur[2]/2,cur[1]+cur[3]/2];setVB([p[0]-(p[0]-cur[0])*w/cur[2],p[1]-(p[1]-cur[1])*h/cur[3],w,h])}'
 		. 'bar.querySelector(".z-in").onclick=function(){zoomAt(0.6)};bar.querySelector(".z-out").onclick=function(){zoomAt(1/0.6)};bar.querySelector(".z-reset").onclick=function(){setVB(base)};'
 		. 'svg.addEventListener("wheel",function(e){e.preventDefault();zoomAt(e.deltaY<0?0.8:1.25,pt(e.clientX,e.clientY))},{passive:false});'
 		. 'var drag=null;svg.addEventListener("pointerdown",function(e){if(e.pointerType==="touch")return;drag={x:e.clientX,y:e.clientY,v:cur.slice()};svg.setPointerCapture(e.pointerId);svg.style.cursor="grabbing"});'
@@ -780,7 +780,7 @@ function blts_map_html( $logins, $names = true, $opts = array() ) {
 			. 'try{home=JSON.parse(localStorage.getItem(HK))}catch(e){}'
 			. 'var hmsg=document.getElementById("' . $id . '-home");function say(t){if(hmsg)hmsg.textContent=t}'
 			. 'function mark(){if(!home){if(hm){hm.remove();hm=null}return}if(!hm){hm=document.createElementNS("http://www.w3.org/2000/svg","circle");hm.setAttribute("fill","#ffffff");hm.setAttribute("stroke","#D4A017");hm.innerHTML="<title>My home (saved only on this device)</title>";svg.appendChild(hm)}hm.setAttribute("cx",home[0]);hm.setAttribute("cy",home[1]);setVB(cur)}'
-			. 'function goHome(p){var w=0.6,h=w*cur[3]/cur[2];setVB([p[0]-w/2,p[1]-h/2,w,h])}'
+			. 'function goHome(p){var s=0.0287,r=cur[3]/cur[2],w=r>=1?s:s/r,h=w*r;setVB([p[0]-w/2,p[1]-h/2,w,h])}'
 			. 'function saveCell(on){var b={};if(on&&home){b.x=home[0];b.y=home[1]}else{b.clear=1}fetch(HAPI,{method:"POST",headers:{"Content-Type":"application/json","X-WP-Nonce":HN},credentials:"same-origin",body:JSON.stringify(b)}).then(function(r){return r.json()}).then(function(j){CELL=j.cell||null})}'
 			. 'var GAPI=' . wp_json_encode( esc_url_raw( rest_url( 'blts/v1/geocode' ) ) ) . ',pend=null,pm=null,addr=bar.querySelector(".h-addr"),hlist=bar.querySelector(".h-list"),hsave=bar.querySelector(".h-save");'
 			. 'function pmark(){if(!pend){if(pm){pm.remove();pm=null}return}if(!pm){pm=document.createElementNS("http://www.w3.org/2000/svg","circle");pm.setAttribute("fill","none");pm.setAttribute("stroke","#D4A017");pm.setAttribute("vector-effect","non-scaling-stroke");pm.setAttribute("stroke-width","3");svg.appendChild(pm)}pm.setAttribute("cx",pend[0]);pm.setAttribute("cy",pend[1]);pm.setAttribute("r",9*cur[2]/975)}'
