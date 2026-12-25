@@ -62,3 +62,5 @@ export function encodeGeneric(label, geojson, idField, nameField, keep = 0.6) {
   out.sort((a, b) => a.name.localeCompare(b.name));
   return { label, features: out };
 }
+
+export { geoContains, geoBounds } from 'd3-geo';

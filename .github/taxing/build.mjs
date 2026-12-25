@@ -3,8 +3,7 @@
 // Runs in GitHub Actions. Usage: node build.mjs [--check]
 import fs from 'fs';
 import { execSync } from 'child_process';
-import { encodeGeneric, rewind } from '../districts/encode.mjs';
-import { geoContains, geoBounds } from 'd3-geo';
+import { encodeGeneric, rewind, geoContains, geoBounds } from '../districts/encode.mjs';
 
 const cfg = JSON.parse(fs.readFileSync(new URL('./counties.json', import.meta.url)));
 const check = process.argv.includes('--check');
