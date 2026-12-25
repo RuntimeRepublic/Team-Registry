@@ -1,0 +1,7 @@
+{
+  "vintage": "2024",
+  "grid": 1.0,
+  "counties": [
+    { "id": "KS-sedgwick", "state": "KS", "county": "sedgwick", "fips": "20173" }
+  ]
+}

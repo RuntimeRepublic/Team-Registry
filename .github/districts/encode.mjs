@@ -64,3 +64,4 @@ export function encodeGeneric(label, geojson, idField, nameField, keep = 0.6) {
 }
 
 export { geoContains, geoBounds } from 'd3-geo';
+export * as shapefile from 'shapefile';
