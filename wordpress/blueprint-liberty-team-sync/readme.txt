@@ -1,5 +1,5 @@
 === Blueprint Liberty Team Sync ===
-Version: 0.7.0
+Version: 0.8.0
 
 Copies the Team-America GitHub roster (members/ folder) into the private BuddyPress "Team America" group each night (3:17 AM site time).
 
@@ -45,3 +45,5 @@ Install: Plugins > Add New > Upload Plugin > choose blueprint-liberty-team-sync.
 0.6.0: Taxing districts. In a county with taxing data (Sedgwick County, KS first), the Districts dropdown adds Taxing layers (city, school, fire, library, township, cemetery, drainage, watershed, improvement and more), each labeled with its mill levy. Click any spot to see every government taxing it and the total mills, from the County Clerk levy sheet.
 
 0.7.0: The map loads district and taxing layers only when someone picks one, from this site (/wp-json/blts/v1/layer), so the registry page drops from about 1.6 MB to about 125 KB. Visitors still never reach an outside map service.
+
+0.8.0: Streets from Census TIGER/Line roads (Sedgwick County first). Main roads appear when a county is in view; every street appears when zoomed in closer, loaded a tile at a time. Street names show on hover; a Streets checkbox turns them off. Member pins hide when zoomed in past county level, so a pin is never read as a street address.
