@@ -1,5 +1,5 @@
 === Blueprint Liberty Team Sync ===
-Version: 0.14.1
+Version: 0.15.0
 
 Copies the Team-America GitHub roster (members/ folder) into the private BuddyPress "Team America" group each night (3:17 AM site time).
 
@@ -67,3 +67,5 @@ Install: Plugins > Add New > Upload Plugin > choose blueprint-liberty-team-sync.
 0.14.0: Required 5-digit ZIP code (Only Me) on the sign-up form (Base profile group). Members without one see "Add your ZIP code (required)" under Me. My Map Find is back on: type only the street; the site adds the ZIP from the profile. Fixed: a 5-digit house number (like 11825) was mistaken for a ZIP. Lots stay off until the layer toggles.
 
 0.14.1: Profile edit boxes are navy with gold labels and light help text (labels were white on near-white).
+
+0.15.0: Layers row on the maps: Streets, Street names, Lots (off until ticked) and, on My Map, Property taxes (off until ticked). Street names are drawn on the map when zoomed in close, and streets get brighter. Find and My home zoom quietly (streets and the gold ring only). With Lots on, your own lot is outlined in gold with a card (PIN, acres, County look-up link). With Property taxes on, the city and school district layers are tinted and the Who taxes my home table opens. Choices are remembered in the browser only.
