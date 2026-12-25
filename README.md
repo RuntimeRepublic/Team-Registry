@@ -47,3 +47,7 @@ No names, addresses or personal data in this repo. Call signs never go here eith
 ## The website plugin
 
 `wordpress/blueprint-liberty-team-sync/` is the WordPress plugin that shows this registry on BlueprintLiberty.com (it moved here from Team-America at 0.3.0). `data/registry.json` is built every hour by the registry bot (`.github/registry/`), and right away when team files or Discussions change.
+
+## District maps
+
+`data/districts/<ST>.json` holds official district lines (U.S. House, State Senate, State House, school districts) for each state that has members, built from the U.S. Census Bureau's cartographic boundary files by the **Build district maps** workflow (`.github/districts/`). To add a state, add it to `.github/districts/states.json`. County commission, city council and precinct lines come from county and city GIS offices and will be added county by county.

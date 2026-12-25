@@ -231,4 +231,22 @@ if ( ! defined( 'BLTS_LOGIC' ) ) {
 		}
 		return (int) max( 0, min( 100, round( 100 * $now / $target ) ) );
 	}
+
+	/** A member's district code, normalized to match the Census district file ("KS-4" => "04" for U.S. House). */
+	function blts_district_code( $layer, $raw ) {
+		if ( ! preg_match( '/(\d+)\D*$/', (string) $raw, $m ) ) {
+			return null;
+		}
+		$n = (int) $m[1];
+		switch ( $layer ) {
+			case 'cd':
+				return str_pad( (string) $n, 2, '0', STR_PAD_LEFT );
+			case 'sldu':
+			case 'sldl':
+				return str_pad( (string) $n, 3, '0', STR_PAD_LEFT );
+			case 'unsd':
+				return (string) $n;
+		}
+		return null;
+	}
 }
