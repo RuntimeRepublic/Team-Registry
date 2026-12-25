@@ -1,5 +1,5 @@
 === Blueprint Liberty Team Sync ===
-Version: 0.18.0
+Version: 0.18.1
 
 Copies the Team-America GitHub roster (members/ folder) into the private BuddyPress "Team America" group each night (3:17 AM site time).
 
@@ -79,3 +79,5 @@ Install: Plugins > Add New > Upload Plugin > choose blueprint-liberty-team-sync.
 0.17.1: 2026 County Clerk levies (State 0.000, County 26.755 and every city, school, township and district). School districts use the levy without the recreation commission, which is added where the County map has a recreation district. Residential lots subtract the $75,000 exemption from the 20-mill school general levy (K.S.A. 79-201x). Lot note reworded.
 
 0.18.0: Selected lot marker (white dashed outline plus a pin; stays until another lot is clicked; the card says Selected lot or Your lot). Compare lots checkbox: click up to 6 lots (numbered markers; click again to remove) for a side-by-side table with one column per lot: class, acres, appraised, assessed, each government, school exemption, specials, waste fee, total, total mills and tax per $1,000 of value.
+
+0.18.1: Tax tables end with: This data was pulled from the best available online sources and may not match county records.
