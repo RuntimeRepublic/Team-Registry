@@ -1,0 +1,62 @@
+<?php
+require __DIR__ . '/../blueprint-liberty-team-sync/includes/logic.php';
+$fail = 0;
+function check( $name, $ok ) { global $fail; echo ( $ok ? 'ok   ' : 'FAIL ' ) . $name . "\n"; if ( ! $ok ) { $fail++; } }
+
+$listing = array(
+	array( 'type' => 'file', 'name' => 'FAIRTaxFrank.md' ),
+	array( 'type' => 'file', 'name' => 'jhodges07.md' ),
+	array( 'type' => 'dir',  'name' => 'test' ),
+	array( 'type' => 'file', 'name' => 'README.md' ),
+	array( 'type' => 'file', 'name' => '../evil.md' ),
+	array( 'type' => 'file', 'name' => 'notes.txt' ),
+);
+check( 'logins: files only, lower case, no README, no dirs, no odd names', blts_logins_from_listing( $listing ) === array( 'fairtaxfrank', 'jhodges07' ) );
+check( 'logins: bad input gives empty list', blts_logins_from_listing( 'nope' ) === array() );
+
+// user 1 = James (admin), 2 = Frank (linked, not yet in group), 3 = in group but left GitHub, 4 = in group, no GitHub username set.
+$plan = blts_plan( array( 'fairtaxfrank', 'jhodges07' ), array( 1 => 'jhodges07', 2 => 'FAIRTaxFrank', 3 => 'oldmember' ), array( 1, 3, 4 ), array( 1 ) );
+check( 'plan: adds the linked GitHub member', $plan['add'] === array( 2 ) );
+check( 'plan: removes members not on GitHub, keeps admins', $plan['remove'] === array( 3, 4 ) );
+check( 'plan: count after sync', $plan['after'] === 2 );
+check( 'plan: no one unmatched', $plan['unmatched'] === 0 );
+
+$roster = array();
+$linked = array();
+for ( $i = 1; $i <= 14; $i++ ) { $roster[] = 'm' . $i; $linked[ $i ] = 'm' . $i; }
+$big = blts_plan( $roster, $linked, array(), array() );
+check( 'plan: flags over the 13-seat cap', $big['over_cap'] === true );
+
+// 0.2: team files, similar teams, county keys, map pins, safe links.
+$ta = blts_valid_team( json_decode( file_get_contents( __DIR__ . '/../../teams/team-america/team.json' ), true ) );
+check( 'team: Team America file is valid', $ta && $ta['slug'] === 'team-america' && $ta['members_path'] === 'members' );
+check( 'team: bad slug rejected', blts_valid_team( array( 'slug' => 'Bad Slug', 'name' => 'x', 'repo' => 'a/b', 'level' => 'state' ) ) === null );
+check( 'team: path escape rejected', blts_valid_team( array( 'slug' => 'ok', 'name' => 'x', 'repo' => 'a/b', 'level' => 'state', 'members_path' => '../secrets' ) ) === null );
+check( 'team: unknown level rejected', blts_valid_team( array( 'slug' => 'ok', 'name' => 'x', 'repo' => 'a/b', 'level' => 'galaxy' ) ) === null );
+$ks  = blts_valid_team( array( 'slug' => 'kansas-property-tax', 'name' => 'KS', 'repo' => 'a/b', 'level' => 'state', 'place' => 'Kansas', 'topics' => array( 'property-tax' ) ) );
+$ks2 = blts_valid_team( array( 'slug' => 'kansas-schools', 'name' => 'KS2', 'repo' => 'a/c', 'level' => 'state', 'place' => 'kansas', 'topics' => array( 'schools' ) ) );
+$ft  = blts_valid_team( array( 'slug' => 'fairtax-texas', 'name' => 'TX', 'repo' => 'a/d', 'level' => 'state', 'place' => 'Texas', 'topics' => array( 'FairTax' ) ) );
+check( 'similar: shared topic', blts_similar_slugs( $ta, array( $ta, $ks, $ks2, $ft ) ) === array( 'fairtax-texas' ) );
+check( 'similar: same level and place', blts_similar_slugs( $ks, array( $ta, $ks, $ks2, $ft ) ) === array( 'kansas-schools' ) );
+check( 'county: "Sedgwick County, KS"', blts_county_key( 'Sedgwick County, KS' ) === 'KS|sedgwick' );
+check( 'county: "Honolulu, Hawaii"', blts_county_key( 'Honolulu, Hawaii' ) === 'HI|honolulu' );
+check( 'county: "St Louis County, mo"', blts_county_key( 'St Louis County, mo' ) === 'MO|st. louis' );
+check( 'county: no state gives null', blts_county_key( 'Sedgwick' ) === null );
+$map = json_decode( file_get_contents( __DIR__ . '/../blueprint-liberty-team-sync/assets/us-map.json' ), true );
+check( 'map: Sedgwick, Honolulu and St. Louis are on the map', isset( $map['counties']['KS|sedgwick'], $map['counties']['HI|honolulu'], $map['counties']['MO|st. louis'] ) );
+$pins = blts_pins( array( array( 'Eagle', 'KS|sedgwick' ), array( 'Alpha', 'KS|sedgwick' ), array( 'Surf', 'HI|honolulu' ), array( 'Lost', null ) ), $map['counties'] );
+check( 'pins: grouped by county, names sorted, unplaced counted', count( $pins['pins'] ) === 2 && $pins['pins'][1]['names'] === array( 'Alpha', 'Eagle' ) && $pins['unplaced'] === 1 );
+check( 'link: GitHub kept', blts_safe_link( 'https://github.com/RuntimeRepublic/Team-America/issues/42' ) !== '' );
+check( 'link: other sites dropped', blts_safe_link( 'javascript:alert(1)' ) === '' && blts_safe_link( 'https://evil.example/x' ) === '' );
+
+// 0.3: registry extras and chart.
+$reg = null;
+$x   = blts_extras( $reg ? $reg['teams'][0] : array( 'story' => array( 'a', 'b', 'c', 'd' ), 'calendar' => array( array( 'date' => '2027-01-03', 'title' => 'x', 'link' => 'javascript:1' ) ), 'state' => array( 'measures' => array( array( 'name' => 'Seats', 'now' => 2, 'target' => 13 ) ) ) ) );
+check( 'extras: story at most 3 paragraphs', count( $x['story'] ) >= 1 && count( $x['story'] ) <= 3 );
+$bad = blts_extras( array( 'story' => array( '<b>a</b>', 'b', 'c', 'd' ), 'calendar' => array( array( 'date' => '2027-01-03', 'title' => 'x', 'link' => 'javascript:1' ), array( 'date' => 'soon', 'title' => 'y' ) ), 'ideas' => array( array( 'title' => 'i', 'url' => 'https://evil.example/', 'login' => 'bad login!' ) ) ) );
+check( 'extras: tags stripped, 4th paragraph dropped', $bad['story'] === array( 'a', 'b', 'c' ) );
+check( 'extras: bad calendar date dropped, unsafe link blanked', count( $bad['calendar'] ) === 1 && $bad['calendar'][0]['link'] === '' );
+check( 'extras: idea with outside link and bad login cleaned', $bad['ideas'][0]['url'] === '' && $bad['ideas'][0]['login'] === null );
+check( 'pct: 2 of 13 is 15, null is 0, over 100 capped', blts_pct( 2, 13 ) === 15 && blts_pct( null, 13 ) === 0 && blts_pct( 20, 13 ) === 100 );
+
+exit( $fail ? 1 : 0 );

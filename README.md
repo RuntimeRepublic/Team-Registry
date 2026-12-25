@@ -43,3 +43,7 @@ Every job has a one-line prompt. Paste it into your AI (Claude, ChatGPT or Grok;
 | `.github/check/` | The checker that runs on every pull request |
 
 No names, addresses or personal data in this repo. Call signs never go here either; the website shows them to signed-in members only.
+
+## The website plugin
+
+`wordpress/blueprint-liberty-team-sync/` is the WordPress plugin that shows this registry on BlueprintLiberty.com (it moved here from Team-America at 0.3.0). `data/registry.json` is built every hour by the registry bot (`.github/registry/`), and right away when team files or Discussions change.
