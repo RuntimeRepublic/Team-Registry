@@ -3,6 +3,194 @@
   "updated": "2026-12-26",
   "teams": [
     {
+      "slug": "kansas-budget-watch",
+      "name": "Kansas Budget and Money Watch",
+      "level": "state",
+      "place": "Kansas",
+      "topics": [
+        "kansas-legislature",
+        "kansas",
+        "state-budget",
+        "spending"
+      ],
+      "goal": "Give every Kansas budget, banking and insurance bill in the 2027 session a named watcher, a plain-English summary and a sourced check.",
+      "deadline": null,
+      "days_left": null,
+      "repo": "RuntimeRepublic/Kansas-Bill-Watch",
+      "members_path": "members/budget",
+      "roster": "callsign",
+      "status": "",
+      "activity_path": "data/activity/budget.json",
+      "story": [
+        "The state budget decides where tax dollars go, and it is long, technical and easy to skip. Kansas Budget and Money Watch formed to read it line by line and say in plain words what is being spent, promised or borrowed.",
+        "Watchers follow three Senate committees: Ways and Means, Financial Institutions and Insurance, and Fiscal Oversight. They also follow the matching House committees. Every fact links to the official record, and a second person checks the work. (Draft by Claude for the team to rewrite.)"
+      ],
+      "calendar": [
+        {
+          "date": "2027-01-11",
+          "title": "2027 Kansas legislative session starts",
+          "link": "https://www.kslegislature.gov/"
+        }
+      ],
+      "state": {
+        "measures": [
+          {
+            "name": "Seats filled",
+            "now": 0,
+            "target": 13
+          },
+          {
+            "name": "Percent of bills triaged within 72 hours",
+            "now": null,
+            "target": 100
+          }
+        ]
+      },
+      "activity": null,
+      "ideas": []
+    },
+    {
+      "slug": "kansas-commerce-local-watch",
+      "name": "Kansas Commerce and Local Watch",
+      "level": "state",
+      "place": "Kansas",
+      "topics": [
+        "kansas-legislature",
+        "kansas",
+        "business-incentives",
+        "local-government"
+      ],
+      "goal": "Give every Kansas commerce and local government bill in the 2027 session a named watcher, a plain-English summary and a sourced check.",
+      "deadline": null,
+      "days_left": null,
+      "repo": "RuntimeRepublic/Kansas-Bill-Watch",
+      "members_path": "members/commerce-local",
+      "roster": "callsign",
+      "status": "",
+      "activity_path": "data/activity/commerce-local.json",
+      "story": [
+        "Business incentives and local government rules shape what cities and counties can promise, and who pays for it. Kansas Commerce and Local Watch formed to read those bills and ask whether the full cost is public.",
+        "Watchers follow two Senate committees: Commerce, and Local Government, Transparency and Ethics. They also follow the matching House committees. Every fact links to the official record, and a second person checks the work. (Draft by Claude for the team to rewrite.)"
+      ],
+      "calendar": [
+        {
+          "date": "2027-01-11",
+          "title": "2027 Kansas legislative session starts",
+          "link": "https://www.kslegislature.gov/"
+        }
+      ],
+      "state": {
+        "measures": [
+          {
+            "name": "Seats filled",
+            "now": 0,
+            "target": 13
+          },
+          {
+            "name": "Percent of bills triaged within 72 hours",
+            "now": null,
+            "target": 100
+          }
+        ]
+      },
+      "activity": null,
+      "ideas": []
+    },
+    {
+      "slug": "kansas-federal-state-watch",
+      "name": "Kansas Federal and State Watch",
+      "level": "state",
+      "place": "Kansas",
+      "topics": [
+        "kansas-legislature",
+        "kansas",
+        "state-powers",
+        "elections"
+      ],
+      "goal": "Give every Federal and State Affairs and elections bill in the 2027 session a named watcher, a plain-English summary and a sourced check.",
+      "deadline": null,
+      "days_left": null,
+      "repo": "RuntimeRepublic/Kansas-Bill-Watch",
+      "members_path": "members/federal-state",
+      "roster": "callsign",
+      "status": "",
+      "activity_path": "data/activity/federal-state.json",
+      "story": [
+        "The Federal and State Affairs committees take up a wide mix of subjects, so important bills there are easy to miss. Kansas Federal and State Watch formed to catch each one and ask what power it uses and where that power comes from.",
+        "Watchers follow Federal and State Affairs in both chambers. They also hold election bills until an elections subgroup opens. Every fact links to the official record, and a second person checks the work. (Draft by Claude for the team to rewrite.)"
+      ],
+      "calendar": [
+        {
+          "date": "2027-01-11",
+          "title": "2027 Kansas legislative session starts",
+          "link": "https://www.kslegislature.gov/"
+        }
+      ],
+      "state": {
+        "measures": [
+          {
+            "name": "Seats filled",
+            "now": 0,
+            "target": 13
+          },
+          {
+            "name": "Percent of bills triaged within 72 hours",
+            "now": null,
+            "target": 100
+          }
+        ]
+      },
+      "activity": null,
+      "ideas": []
+    },
+    {
+      "slug": "kansas-tax-watch",
+      "name": "Kansas Tax Watch",
+      "level": "state",
+      "place": "Kansas",
+      "topics": [
+        "kansas-legislature",
+        "kansas",
+        "taxes",
+        "property-tax"
+      ],
+      "goal": "Give every Kansas tax bill in the 2027 session a named watcher, a plain-English summary and a sourced check.",
+      "deadline": null,
+      "days_left": null,
+      "repo": "RuntimeRepublic/Kansas-Bill-Watch",
+      "members_path": "members/tax",
+      "roster": "callsign",
+      "status": "",
+      "activity_path": "data/activity/tax.json",
+      "story": [
+        "Bills on property tax, sales tax, income tax and exemptions decide what Kansans pay. Many people hear about a change only when the bill arrives. Kansas Tax Watch formed so that someone reads each tax bill while there is still time to speak up.",
+        "Watchers follow the Senate Assessment and Taxation Committee and the House tax committee. Every fact links to the official record, and a second person checks the work. (Draft by Claude for the team to rewrite.)"
+      ],
+      "calendar": [
+        {
+          "date": "2027-01-11",
+          "title": "2027 Kansas legislative session starts",
+          "link": "https://www.kslegislature.gov/"
+        }
+      ],
+      "state": {
+        "measures": [
+          {
+            "name": "Seats filled",
+            "now": 0,
+            "target": 13
+          },
+          {
+            "name": "Percent of bills triaged within 72 hours",
+            "now": null,
+            "target": 100
+          }
+        ]
+      },
+      "activity": null,
+      "ideas": []
+    },
+    {
       "slug": "team-america",
       "name": "Team America",
       "level": "federal",
