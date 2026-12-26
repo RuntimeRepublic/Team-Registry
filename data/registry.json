@@ -17,6 +17,7 @@
       "repo": "RuntimeRepublic/Team-America",
       "members_path": "members",
       "roster": "login",
+      "status": "",
       "activity_path": "data/activity.json",
       "story": [
         "Team America formed in November 2026 around one goal: pass the FairTax by April 15, 2028. The FairTax (H.R. 25 in the 119th Congress) would replace the federal income tax, payroll taxes and the IRS with one national sales tax and a monthly prebate. It has been introduced in Congress for more than twenty years and has never come to a vote.",
@@ -236,6 +237,7 @@
       "repo": "RuntimeRepublic/Kansas-Property-Tax",
       "members_path": "members",
       "roster": "callsign",
+      "status": "",
       "activity_path": "data/activity.json",
       "story": [
         "One Kansas lot can be taxed by several governments at once: the county, a city, a school district, a township and special districts such as fire, library and cemetery districts. Most owners never see who takes what. Team Kansas formed to make that plain, using the County Clerk's own levy sheets and the County's public tax roll.",
@@ -284,6 +286,7 @@
       "repo": "RuntimeRepublic/Team-Sedgwick-County",
       "members_path": "members",
       "roster": "callsign",
+      "status": "",
       "activity_path": "data/activity.json",
       "story": [
         "Sedgwick County owners get one tax statement but pay many governments: the county, a city, a school district, a township and special districts. The statement shows totals; it rarely shows why. Team Sedgwick County formed to make every line plain, using the County Clerk's levy sheet and the County's public tax roll.",
