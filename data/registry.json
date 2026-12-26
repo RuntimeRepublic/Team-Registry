@@ -293,13 +293,29 @@
           }
         ],
         "counts": {
+          "action-vote": 3,
           "other": 6,
-          "action-vote": 1,
           "action-card": 2,
           "news": 2,
           "joined": 2
         },
         "events": [
+          {
+            "date": "2026-12-26",
+            "login": "github-actions[bot]",
+            "type": "action-vote",
+            "text": "Weekly vote opened",
+            "title": "VOTE: This week's actions (closes Fri 2027-01-01, 6 PM Central)",
+            "url": "https://github.com/RuntimeRepublic/Team-America/issues/51"
+          },
+          {
+            "date": "2026-12-26",
+            "login": null,
+            "type": "action-vote",
+            "text": "Weekly vote closed",
+            "title": "VOTE: This week's actions (closes Fri 2026-12-25, 6 PM Central)",
+            "url": "https://github.com/RuntimeRepublic/Team-America/issues/42"
+          },
           {
             "date": "2026-12-25",
             "login": "FAIRTaxFrank",
@@ -405,7 +421,7 @@
             "url": null
           }
         ],
-        "updated": "2026-12-25"
+        "updated": "2026-12-26"
       },
       "ideas": []
     },
