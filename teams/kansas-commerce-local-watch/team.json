@@ -1,0 +1,19 @@
+{
+  "format": "team-file/2",
+  "slug": "kansas-commerce-local-watch",
+  "name": "Kansas Commerce and Local Watch",
+  "level": "state",
+  "place": "Kansas",
+  "topics": [
+    "kansas-legislature",
+    "kansas",
+    "business-incentives",
+    "local-government"
+  ],
+  "goal": "Give every Kansas commerce and local government bill in the 2027 session a named watcher, a plain-English summary and a sourced check.",
+  "repo": "RuntimeRepublic/Kansas-Bill-Watch",
+  "members_path": "members/commerce-local",
+  "roster": "callsign",
+  "activity_path": "data/activity/commerce-local.json",
+  "approved": "2026-12-26"
+}

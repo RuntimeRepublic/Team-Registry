@@ -1,0 +1,19 @@
+{
+  "format": "team-file/2",
+  "slug": "kansas-federal-state-watch",
+  "name": "Kansas Federal and State Watch",
+  "level": "state",
+  "place": "Kansas",
+  "topics": [
+    "kansas-legislature",
+    "kansas",
+    "state-powers",
+    "elections"
+  ],
+  "goal": "Give every Federal and State Affairs and elections bill in the 2027 session a named watcher, a plain-English summary and a sourced check.",
+  "repo": "RuntimeRepublic/Kansas-Bill-Watch",
+  "members_path": "members/federal-state",
+  "roster": "callsign",
+  "activity_path": "data/activity/federal-state.json",
+  "approved": "2026-12-26"
+}

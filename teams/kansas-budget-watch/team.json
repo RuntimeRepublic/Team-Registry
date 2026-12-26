@@ -1,0 +1,19 @@
+{
+  "format": "team-file/2",
+  "slug": "kansas-budget-watch",
+  "name": "Kansas Budget and Money Watch",
+  "level": "state",
+  "place": "Kansas",
+  "topics": [
+    "kansas-legislature",
+    "kansas",
+    "state-budget",
+    "spending"
+  ],
+  "goal": "Give every Kansas budget, banking and insurance bill in the 2027 session a named watcher, a plain-English summary and a sourced check.",
+  "repo": "RuntimeRepublic/Kansas-Bill-Watch",
+  "members_path": "members/budget",
+  "roster": "callsign",
+  "activity_path": "data/activity/budget.json",
+  "approved": "2026-12-26"
+}
