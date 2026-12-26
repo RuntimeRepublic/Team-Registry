@@ -60,11 +60,22 @@ function blts_header_items() {
 	return array_values( $tops );
 }
 
+/**
+ * Where Join goes: Create an Account when WordPress sign-up is turned on
+ * (Settings > General > Membership: "Anyone can register"), otherwise the email-list page.
+ */
+function blts_join_url() {
+	if ( get_option( 'users_can_register' ) ) {
+		return function_exists( 'bp_get_signup_page' ) ? bp_get_signup_page() : wp_registration_url();
+	}
+	return home_url( '/first-job/' );
+}
+
 function blts_me_item() {
 	if ( ! is_user_logged_in() ) {
 		return array( 'title' => 'Me', 'url' => wp_login_url(), 'icon' => 'me', 'kids' => array(
 			array( 'title' => 'Log in', 'url' => wp_login_url( home_url( add_query_arg( array() ) ) ) ),
-			array( 'title' => 'Join', 'url' => home_url( '/first-job/' ) ),
+			array( 'title' => 'Join', 'url' => blts_join_url() ),
 		) );
 	}
 	$u    = wp_get_current_user();
@@ -197,7 +208,7 @@ add_action( 'wp_body_open', function () {
 	$h .= '</ul></nav>';
 	$h .= '<form class="rrsearch" role="search" action="' . esc_url( home_url( '/' ) ) . '"><label><span class="screen-reader-text">Search</span><input type="search" name="s" placeholder="Search"></label><button type="submit" aria-label="Search">' . blts_icon( 'search' ) . '</button></form>';
 	if ( ! is_user_logged_in() ) {
-		$h .= '<a class="rrjoin" href="' . esc_url( home_url( '/first-job/' ) ) . '">Join</a>';
+		$h .= '<a class="rrjoin" href="' . esc_url( blts_join_url() ) . '">Join</a>';
 	}
 	$h .= '</div></header>';
 	echo $h; // phpcs:ignore WordPress.Security.EscapeOutput -- built from escaped parts.

@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Blueprint Liberty Team Sync
  * Description: National team registry. Reads the Team-Registry feed from GitHub (data/registry.json), creates each team's private BuddyPress group, and copies its members from GitHub. Shows onboarding, a GitHub work log and a county map by call sign to signed-in members; the public sees counts only. The site is read-only: the work happens in GitHub and AI.
- * Version: 0.22.0
+ * Version: 0.22.1
  * Author: Lean Office Pro LLC for Runtime Republic
  * Requires Plugins: buddypress
  * License: GPL-2.0-or-later
@@ -1190,10 +1190,22 @@ function blts_map_html( $logins, $names = true, $opts = array() ) {
 	return $bar . $hmsg . $svg . $lots_note . $spot . $js . ( $list ? '<ul>' . $list . '</ul>' : '' ) . $note;
 }
 
+/**
+ * Seats filled: the members synced into the team's group (the roster on the site).
+ * Falls back to the onboarding list in the team's activity feed when the group isn't there.
+ */
+function blts_team_seats( $slug, $a ) {
+	$gid = function_exists( 'groups_get_id' ) ? (int) groups_get_id( $slug ) : 0;
+	if ( $gid && function_exists( 'groups_get_total_member_count' ) ) {
+		return (int) groups_get_total_member_count( $gid );
+	}
+	return count( (array) ( $a['onboarding'] ?? array() ) );
+}
+
 /** One team block. $full: signed-in view. */
 function blts_team_html( $team, $full, $events_limit = 10 ) {
 	$a     = blts_activity( $team['slug'] );
-	$seats = count( (array) ( $a['onboarding'] ?? array() ) );
+	$seats = blts_team_seats( $team['slug'], $a );
 	$h     = '<div class="card"><h3>' . esc_html( $team['name'] ) . '</h3>';
 	$h    .= '<p class="muted">' . esc_html( ucfirst( $team['level'] ) . ( $team['place'] ? ' · ' . $team['place'] : '' ) ) . ' · ' . (int) $seats . ' of ' . BLTS_SEAT_CAP . ' seats filled</p>';
 	if ( $team['goal'] ) {
@@ -1306,7 +1318,7 @@ function blts_team_page_html( $team, $teams ) {
 	$a      = blts_activity( $team['slug'] );
 	$x      = blts_extras_for( $team['slug'] );
 	$ev     = (array) ( $a['events'] ?? array() );
-	$seats  = count( (array) ( $a['onboarding'] ?? array() ) );
+	$seats  = blts_team_seats( $team['slug'], $a );
 	$id     = 'blts-' . $team['slug'];
 	$days   = null !== $x['days_left'] ? ( $x['days_left'] >= 0 ? $x['days_left'] . ' days left' : 'Deadline passed' ) : '';
 	$h  = '<div class="card"><h3>' . esc_html( $team['name'] ) . '</h3>';
