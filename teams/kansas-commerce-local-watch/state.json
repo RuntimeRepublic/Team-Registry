@@ -1,0 +1,14 @@
+{
+  "measures": [
+    {
+      "name": "Seats filled",
+      "now": 0,
+      "target": 13
+    },
+    {
+      "name": "Percent of bills triaged within 72 hours",
+      "now": null,
+      "target": 100
+    }
+  ]
+}

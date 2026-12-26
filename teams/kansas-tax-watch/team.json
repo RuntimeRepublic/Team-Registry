@@ -1,0 +1,19 @@
+{
+  "format": "team-file/2",
+  "slug": "kansas-tax-watch",
+  "name": "Kansas Tax Watch",
+  "level": "state",
+  "place": "Kansas",
+  "topics": [
+    "kansas-legislature",
+    "kansas",
+    "taxes",
+    "property-tax"
+  ],
+  "goal": "Give every Kansas tax bill in the 2027 session a named watcher, a plain-English summary and a sourced check.",
+  "repo": "RuntimeRepublic/Kansas-Bill-Watch",
+  "members_path": "members/tax",
+  "roster": "callsign",
+  "activity_path": "data/activity/tax.json",
+  "approved": "2026-12-26"
+}
