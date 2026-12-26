@@ -1,6 +1,6 @@
 {
   "format": "registry/1",
-  "updated": "2026-12-25",
+  "updated": "2026-12-26",
   "teams": [
     {
       "slug": "team-america",
@@ -13,7 +13,7 @@
       ],
       "goal": "Pass the FairTax (H.R. 25, and its new number in the 120th Congress) by April 15, 2028.",
       "deadline": "2028-04-15",
-      "days_left": 477,
+      "days_left": 476,
       "repo": "RuntimeRepublic/Team-America",
       "members_path": "members",
       "roster": "login",
@@ -280,7 +280,7 @@
       ],
       "goal": "Show every Sedgwick County owner who taxes their lot, and test My Map with 25 county members.",
       "deadline": "2027-03-31",
-      "days_left": 96,
+      "days_left": 95,
       "repo": "RuntimeRepublic/Team-Sedgwick-County",
       "members_path": "members",
       "roster": "callsign",
