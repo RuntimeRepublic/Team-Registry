@@ -99,6 +99,7 @@ if ( ! defined( 'BLTS_LOGIC' ) ) {
 			'members_path'  => trim( $members, '/' ),
 			'activity_path' => $activity,
 			'roster'        => ( 'callsign' === ( $t['roster'] ?? '' ) ) ? 'callsign' : 'login',
+			'status'        => in_array( $t['status'] ?? '', array( 'on-track', 'needs-help', 'paused' ), true ) ? $t['status'] : '',
 		);
 	}
 
@@ -345,3 +346,61 @@ if ( ! defined( 'BLTS_LOGIC' ) ) {
 		return array_values( array_unique( $out ) );
 	}
 }
+
+if ( ! function_exists( 'blts_teams_tree' ) ) {
+	/**
+	 * Teams nested by place, for the Teams menu: United States (federal teams), then each
+	 * state (state teams), then the counties, cities and school districts inside it.
+	 * A team's state is the text after the last comma in its place ("Sedgwick County, Kansas").
+	 * Returns a list of nodes: array( 'place', 'depth', 'teams' => list of team arrays ), in display order.
+	 */
+	function blts_teams_tree( $teams ) {
+		$nation = array();
+		$states = array();
+		$locals = array();
+		foreach ( (array) $teams as $t ) {
+			if ( ! is_array( $t ) || empty( $t['slug'] ) ) {
+				continue;
+			}
+			$level = $t['level'] ?? '';
+			$place = trim( (string) ( $t['place'] ?? '' ) );
+			if ( 'federal' === $level ) {
+				$nation[] = $t;
+			} elseif ( 'state' === $level ) {
+				$states[ '' !== $place ? $place : 'Other' ][] = $t;
+			} else {
+				$cut   = strrpos( $place, ',' );
+				$state = false !== $cut ? trim( substr( $place, $cut + 1 ) ) : 'Other';
+				$local = '' !== $place ? $place : 'Other';
+				$states += array( $state => array() );
+				$locals[ $state ][ $local ][] = $t;
+			}
+		}
+		$by_name = function ( $a, $b ) {
+			return strcasecmp( $a['name'], $b['name'] );
+		};
+		usort( $nation, $by_name );
+		ksort( $states, SORT_STRING | SORT_FLAG_CASE );
+		$out = array( array( 'place' => 'United States', 'depth' => 0, 'teams' => $nation ) );
+		foreach ( $states as $state => $ts ) {
+			usort( $ts, $by_name );
+			$out[] = array( 'place' => $state, 'depth' => 1, 'teams' => $ts );
+			$ls = $locals[ $state ] ?? array();
+			ksort( $ls, SORT_STRING | SORT_FLAG_CASE );
+			foreach ( $ls as $local => $lts ) {
+				usort( $lts, $by_name );
+				$out[] = array( 'place' => $local, 'depth' => 2, 'teams' => $lts );
+			}
+		}
+		return $out;
+	}
+}
+
+if ( ! function_exists( 'blts_status_label' ) ) {
+	/** Shape plus word, never color alone. */
+	function blts_status_label( $status ) {
+		$m = array( 'on-track' => '● on track', 'needs-help' => '▲ needs help', 'paused' => '■ paused' );
+		return $m[ $status ] ?? '';
+	}
+}
+

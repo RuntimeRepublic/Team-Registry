@@ -81,6 +81,93 @@ function blts_me_item() {
 	) ) );
 }
 
+/**
+ * The Teams panel, built from the registry: teams nested by place (country, state, county),
+ * each with its member count and status (shape plus word). "My teams" first for signed-in
+ * members; Members at Large links for everyone else. The Icon Menu's Teams links become the
+ * footer row. Counts only, never names.
+ */
+function blts_teams_panel( $it ) {
+	$teams = function_exists( 'blts_teams' ) ? blts_teams() : array();
+	$uid   = get_current_user_id();
+	$url   = function ( $gid ) {
+		$g = function_exists( 'groups_get_group' ) ? groups_get_group( $gid ) : null;
+		if ( ! $g || empty( $g->id ) ) {
+			return '';
+		}
+		return function_exists( 'bp_get_group_url' ) ? bp_get_group_url( $g ) : ( function_exists( 'bp_get_group_permalink' ) ? bp_get_group_permalink( $g ) : '' );
+	};
+	$row = function ( $t, $depth ) use ( $url ) {
+		$gid = function_exists( 'groups_get_id' ) ? (int) groups_get_id( $t['slug'] ) : 0;
+		$u   = $gid ? $url( $gid ) : '';
+		if ( ! $u ) {
+			$u = 'https://github.com/' . $t['repo'];
+		}
+		$n    = $gid && function_exists( 'groups_get_total_member_count' ) ? (int) groups_get_total_member_count( $gid ) : 0;
+		$meta = $n . ' ' . ( 1 === $n ? 'member' : 'members' );
+		$st   = function_exists( 'blts_status_label' ) ? blts_status_label( $t['status'] ?? '' ) : '';
+		if ( $st ) {
+			$meta .= ' · ' . $st;
+		}
+		return '<li class="rrteam d' . (int) $depth . '"><a href="' . esc_url( $u ) . '"><span class="rrtn">' . esc_html( $t['name'] ) . '</span><span class="rrtm">' . esc_html( $meta ) . '</span></a></li>';
+	};
+	$h = '<div class="rrpanel rrteams"><a class="rrall" href="' . esc_url( $it['url'] ) . '">Teams: overview</a>';
+	// My teams, or the way in for members at large and visitors.
+	$mine = array();
+	if ( $uid && function_exists( 'groups_is_user_member' ) ) {
+		foreach ( $teams as $t ) {
+			$gid = (int) groups_get_id( $t['slug'] );
+			if ( $gid && groups_is_user_member( $uid, $gid ) ) {
+				$mine[] = $t;
+			}
+		}
+	}
+	if ( $mine ) {
+		$h .= '<div class="rrsec">My teams</div><ul>';
+		foreach ( $mine as $t ) {
+			$h .= $row( $t, 0 );
+		}
+		$h .= '</ul>';
+	} else {
+		$mal = function_exists( 'groups_get_id' ) && defined( 'BLTS_MAL_SLUG' ) ? (int) groups_get_id( BLTS_MAL_SLUG ) : 0;
+		$mu  = $mal ? $url( $mal ) : '';
+		if ( $mu ) {
+			$h .= '<div class="rrsec">Start here</div><ul><li><a href="' . esc_url( $mu ) . '">Members at Large</a></li><li><a href="' . esc_url( $mu ) . '">Join a team: how it works</a></li></ul>';
+		}
+	}
+	// Every team, nested by place.
+	if ( $teams && function_exists( 'blts_teams_tree' ) ) {
+		$h .= '<div class="rrsec">All teams</div><ul>';
+		foreach ( blts_teams_tree( $teams ) as $node ) {
+			if ( ! $node['teams'] && 2 === $node['depth'] ) {
+				continue;
+			}
+			$label = 2 === $node['depth'] && false !== strrpos( $node['place'], ',' ) ? trim( substr( $node['place'], 0, strrpos( $node['place'], ',' ) ) ) : $node['place'];
+			$h    .= '<li class="rrplace d' . (int) $node['depth'] . '">' . esc_html( $label ) . '</li>';
+			foreach ( $node['teams'] as $t ) {
+				$h .= $row( $t, $node['depth'] + 1 );
+			}
+			if ( ! $node['teams'] ) {
+				$h .= '<li class="rrteam rrnone d' . ( (int) $node['depth'] + 1 ) . '">No team yet</li>';
+			}
+		}
+		$h .= '</ul>';
+	}
+	// Footer row: the fixed links from the Icon Menu, plus how to start a team.
+	$foot = array();
+	foreach ( (array) $it['kids'] as $k ) {
+		if ( ! function_exists( 'blts_teams_tree' ) || ! preg_match( '/^Team (?!Registry)/i', $k['title'] ) ) {
+			$foot[] = $k;
+		}
+	}
+	$foot[] = array( 'title' => 'Start a county team', 'url' => 'https://github.com/RuntimeRepublic/Team-Registry/blob/main/prompts/join-a-team.md' );
+	$h     .= '<div class="rrfoot">';
+	foreach ( $foot as $k ) {
+		$h .= '<a href="' . esc_url( $k['url'] ) . '">' . esc_html( $k['title'] ) . '</a>';
+	}
+	return $h . '</div></div>';
+}
+
 add_action( 'wp_body_open', function () {
 	if ( ! blts_header_active() ) {
 		return;
@@ -95,8 +182,10 @@ add_action( 'wp_body_open', function () {
 	foreach ( $items as $i => $it ) {
 		$on   = untrailingslashit( $it['url'] ) === untrailingslashit( $here ) ? ' on' : '';
 		$grid = 'plan' === $it['icon'] ? ' grid' : '';
-		$h   .= '<li class="rri' . $on . ( $it['kids'] ? ' has' : '' ) . '"><a href="' . esc_url( $it['url'] ) . '" class="rrtop"' . ( $it['kids'] ? ' aria-haspopup="true" aria-expanded="false"' : '' ) . '>' . blts_icon( $it['icon'] ) . '<span>' . esc_html( $it['title'] ) . '</span></a>';
-		if ( $it['kids'] ) {
+		$h   .= '<li class="rri' . $on . ( ( $it['kids'] || 'teams' === $it['icon'] ) ? ' has' : '' ) . '"><a href="' . esc_url( $it['url'] ) . '" class="rrtop"' . ( ( $it['kids'] || 'teams' === $it['icon'] ) ? ' aria-haspopup="true" aria-expanded="false"' : '' ) . '>' . blts_icon( $it['icon'] ) . '<span>' . esc_html( $it['title'] ) . '</span></a>';
+		if ( 'teams' === $it['icon'] ) {
+			$h .= blts_teams_panel( $it );
+		} elseif ( $it['kids'] ) {
 			$h .= '<div class="rrpanel' . $grid . '"><a class="rrall" href="' . esc_url( $it['url'] ) . '">' . esc_html( $it['title'] ) . ': overview</a><ul>';
 			foreach ( $it['kids'] as $k ) {
 				$h .= '<li><a href="' . esc_url( $k['url'] ) . '">' . esc_html( $k['title'] ) . '</a></li>';
@@ -135,6 +224,16 @@ add_action( 'wp_body_open', function () {
 	.rrpanel a{display:block;color:#fff;text-decoration:none;padding:6px 8px;border-radius:6px;font-size:14px}
 	.rrpanel a:hover{background:#22365e;color:#D4A017}
 	.rrpanel .rrall{color:#D4A017;font-weight:bold;border-bottom:1px solid #33497a;margin-bottom:4px}
+	.rrteams{min-width:340px}
+	.rrteams .rrsec{color:#D4A017;font-size:12px;font-weight:bold;margin:8px 8px 2px;text-transform:none}
+	.rrteams .rrplace{color:#c9d3e8;font-size:12px;font-weight:bold;padding:6px 8px 2px}
+	.rrteams .rrplace.d1{padding-left:22px}.rrteams .rrplace.d2{padding-left:36px}
+	.rrteams .rrteam.d1 a{padding-left:22px}.rrteams .rrteam.d2 a{padding-left:36px}.rrteams .rrteam.d3 a{padding-left:50px}
+	.rrteams .rrteam a{display:flex;justify-content:space-between;gap:10px}
+	.rrteams .rrtm{color:#c9d3e8;font-size:12px;font-weight:normal;white-space:nowrap}
+	.rrteams .rrnone{color:#8fa3c8;font-size:12px;padding:4px 8px 4px 36px;font-style:italic}
+	.rrteams .rrfoot{display:flex;flex-wrap:wrap;gap:4px 12px;border-top:1px solid #33497a;margin-top:6px;padding-top:6px}
+	.rrteams .rrfoot a{color:#D4A017;font-size:12px;padding:4px 8px}
 	.rrsearch{display:flex;align-items:center;background:#1b2a4a;border:1px solid #33497a;border-radius:8px}
 	.rrsearch input{background:transparent!important;border:0!important;color:#fff!important;width:120px;padding:6px 8px!important}
 	.rrsearch button{background:transparent!important;border:0!important;color:#fff!important;padding:4px 8px!important}

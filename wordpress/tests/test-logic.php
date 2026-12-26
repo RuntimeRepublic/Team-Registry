@@ -91,4 +91,19 @@ $cs2 = array( 'jhodges07' => 'Longbow', 'fairtaxfrank' => 'Surfrider' );
 check( 'roster: login mode lower-cases', blts_roster_logins( array( 'JHodges07' ), 'login', $cs2 ) === array( 'jhodges07' ) );
 check( 'roster: callsign mode maps to logins', blts_roster_logins( array( 'longbow', 'surfrider', 'unknown' ), 'callsign', $cs2 ) === array( 'jhodges07', 'fairtaxfrank' ) );
 check( 'team: roster field kept', blts_valid_team( array( 'slug' => 'team-kansas', 'name' => 'Team Kansas', 'repo' => 'RuntimeRepublic/Kansas-Property-Tax', 'level' => 'state', 'roster' => 'callsign' ) )['roster'] === 'callsign' );
+// 0.22.0: Teams menu tree and status
+$tt = array(
+	array( 'slug' => 'team-sedgwick-county', 'name' => 'Team Sedgwick County', 'level' => 'county', 'place' => 'Sedgwick County, Kansas' ),
+	array( 'slug' => 'team-america', 'name' => 'Team America', 'level' => 'federal', 'place' => 'United States' ),
+	array( 'slug' => 'team-kansas', 'name' => 'Team Kansas', 'level' => 'state', 'place' => 'Kansas' ),
+	array( 'slug' => 'debt-team', 'name' => 'Debt Team', 'level' => 'federal', 'place' => 'United States' ),
+	array( 'slug' => 'team-dallas', 'name' => 'Team Dallas County', 'level' => 'county', 'place' => 'Dallas County, Texas' ),
+);
+$tree = blts_teams_tree( $tt );
+check( 'tree: places in order', array_column( $tree, 'place' ) === array( 'United States', 'Kansas', 'Sedgwick County, Kansas', 'Texas', 'Dallas County, Texas' ) );
+check( 'tree: depths', array_column( $tree, 'depth' ) === array( 0, 1, 2, 1, 2 ) );
+check( 'tree: national teams A to Z', array_column( $tree[0]['teams'], 'name' ) === array( 'Debt Team', 'Team America' ) );
+check( 'tree: a state with only a county team still shows', array() === $tree[3]['teams'] );
+check( 'status: shape plus word', blts_status_label( 'needs-help' ) === '▲ needs help' && blts_status_label( 'nope' ) === '' );
+check( 'team: bad status dropped', blts_valid_team( array( 'slug' => 'team-kansas', 'name' => 'Team Kansas', 'repo' => 'RuntimeRepublic/Kansas-Property-Tax', 'level' => 'state', 'status' => 'great' ) )['status'] === '' );
 exit( $fail ? 1 : 0 );
