@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Blueprint Liberty Team Sync
  * Description: National team registry. Reads the Team-Registry feed from GitHub (data/registry.json), creates each team's private BuddyPress group, and copies its members from GitHub. Shows onboarding, a GitHub work log and a county map by call sign to signed-in members; the public sees counts only. The site is read-only: the work happens in GitHub and AI.
- * Version: 0.22.1
+ * Version: 0.22.2
  * Author: Lean Office Pro LLC for Runtime Republic
  * Requires Plugins: buddypress
  * License: GPL-2.0-or-later
@@ -1762,3 +1762,33 @@ add_action( 'wp_footer', function () {
 	</script>
 	<?php
 } );
+
+/*
+ * Group and profile menus stay in view (0.22.2). Each tab is its own page, so every
+ * click used to land at the top. Menu links now carry #object-nav, and the page is
+ * lined up again once images have loaded, unless the visitor has already scrolled.
+ */
+add_action( 'wp_footer', function () {
+	$group = function_exists( 'bp_is_group' ) && bp_is_group();
+	$user  = function_exists( 'bp_is_user' ) && bp_is_user();
+	if ( ! $group && ! $user ) {
+		return;
+	}
+	?>
+	<style>#object-nav{scroll-margin-top:120px}</style>
+	<script>
+	(function () {
+		var nav = document.getElementById('object-nav'), moved = false;
+		if (!nav) { return; }
+		document.querySelectorAll('#object-nav a[href], #subnav a[href]').forEach(function (a) {
+			if (a.getAttribute('href').indexOf('#') === -1) { a.href = a.href + '#object-nav'; }
+		});
+		if (location.hash !== '#object-nav') { return; }
+		['wheel', 'touchmove', 'keydown', 'mousedown'].forEach(function (e) {
+			window.addEventListener(e, function () { moved = true; }, { once: true, passive: true });
+		});
+		window.addEventListener('load', function () { if (!moved) { nav.scrollIntoView(); } });
+	})();
+	</script>
+	<?php
+}, 20 );
