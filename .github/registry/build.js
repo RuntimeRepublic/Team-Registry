@@ -41,7 +41,7 @@ function buildEntry(folder, activity, discussions, today) {
   return {
     slug: t.slug, name: t.name, level: t.level, place: t.place || '', topics: t.topics || [], goal: t.goal || '',
     deadline: t.deadline || null, days_left: daysLeft(t.deadline, today),
-    repo: t.repo, members_path: t.members_path || 'members', roster: t.roster === 'callsign' ? 'callsign' : 'login', activity_path: t.activity_path || 'data/activity.json',
+    repo: t.repo, members_path: t.members_path || 'members', roster: t.roster === 'callsign' ? 'callsign' : 'login', status: ['on-track', 'needs-help', 'paused'].includes(t.status) ? t.status : '', activity_path: t.activity_path || 'data/activity.json',
     story: folder.story,
     calendar: upcoming(folder.calendar, today),
     state: folder.state || null,
