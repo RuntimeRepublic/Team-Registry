@@ -907,3 +907,77 @@ if ( ! function_exists( 'blts_dot_number' ) ) {
 	}
 }
 
+
+if ( ! function_exists( 'blts_week_sunday' ) ) {
+	/** 0.32.0 Weekly plan box: the Sunday that starts the week (weeks run Sunday to Saturday). */
+	function blts_week_sunday( $ymd ) {
+		$t = strtotime( $ymd . ' 00:00:00 UTC' );
+		return gmdate( 'Y-m-d', $t - (int) gmdate( 'w', $t ) * 86400 );
+	}
+
+	/** Item kinds the box knows; anything else is "Other". */
+	function blts_plan_kinds() {
+		return array( 'letter' => 'Letter', 'team' => 'Team task', 'learn' => 'Learn', 'map' => 'County map', 'money' => 'Spending power', 'other' => 'Other' );
+	}
+
+	/**
+	 * Read a plan the member's AI wrote (pasted into the box). Lines:
+	 *   ## Week of 2026-12-27          (any date in the week; items before the first heading go in $default_week)
+	 *   - [ ] Letter: President Trump, LTR-0006 Enforce the NBBF | https://link
+	 *   - [x] done   - [-] dropped
+	 * Returns week Sunday => list of array( text, kind, status, link ).
+	 */
+	function blts_plan_parse( $text, $default_week ) {
+		$out  = array();
+		$week = blts_week_sunday( $default_week );
+		$kinds = blts_plan_kinds();
+		foreach ( preg_split( '/\r\n|\r|\n/', (string) $text ) as $line ) {
+			$line = trim( $line );
+			if ( preg_match( '/^#+\s*week\b.*?(\d{4}-\d{2}-\d{2})/i', $line, $m ) ) {
+				$week = blts_week_sunday( $m[1] );
+				continue;
+			}
+			if ( ! preg_match( '/^[-*]\s*\[( |x|X|-)\]\s*(.+)$/', $line, $m ) ) {
+				continue;
+			}
+			$status = ' ' === $m[1] ? 'planned' : ( '-' === $m[1] ? 'dropped' : 'done' );
+			$body   = trim( $m[2] );
+			$link   = '';
+			if ( preg_match( '~\s*\|\s*(https://\S+)\s*$~', $body, $lm ) ) {
+				$link = $lm[1];
+				$body = trim( substr( $body, 0, -strlen( $lm[0] ) ) );
+			}
+			$kind = 'other';
+			if ( preg_match( '/^([A-Za-z ]{3,20}):\s*(.+)$/', $body, $km ) ) {
+				$label = strtolower( trim( $km[1] ) );
+				foreach ( $kinds as $k => $name ) {
+					if ( $label === strtolower( $name ) || $label === $k ) {
+						$kind = $k;
+						$body = trim( $km[2] );
+						break;
+					}
+				}
+			}
+			$body = substr( preg_replace( '/\s+/', ' ', wp_strip_all_tags_safe( $body ) ), 0, 200 );
+			if ( '' !== $body ) {
+				$out[ $week ][] = array( 'text' => $body, 'kind' => $kind, 'status' => $status, 'link' => $link );
+			}
+		}
+		return $out;
+	}
+
+	/** Counts for one week: array( planned total not dropped, done ). */
+	function blts_plan_counts( $items ) {
+		$n = 0;
+		$d = 0;
+		foreach ( (array) $items as $it ) {
+			if ( 'dropped' !== $it['status'] ) {
+				$n++;
+			}
+			if ( 'done' === $it['status'] ) {
+				$d++;
+			}
+		}
+		return array( $n, $d );
+	}
+}
