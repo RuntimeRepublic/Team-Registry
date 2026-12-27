@@ -152,9 +152,7 @@ function blts_plan_html( $uid ) {
 				$h   .= '<li class="is-' . esc_attr( $it['status'] ) . '">'
 					. blts_plan_form_open( 'blts_plan' ) . '<input type="hidden" name="do" value="status"><input type="hidden" name="week" value="' . esc_attr( $wk ) . '"><input type="hidden" name="i" value="' . (int) $i . '"><input type="hidden" name="st" value="' . esc_attr( $next ) . '">'
 					. '<button type="submit" class="blts-plan-tick" title="' . esc_attr( $word[ $next ] ) . '" aria-label="' . esc_attr( $word[ $next ] . ': ' . $it['text'] ) . '">' . blts_plan_mark( $it['status'] ) . '</button></form> '
-					. '<span class="blts-plan-kind">' . esc_html( $kinds[ $it['kind'] ] ?? 'Other' ) . '</span> '
-					. ( $it['link'] ? '<a href="' . esc_url( $it['link'] ) . '" target="_blank" rel="noopener">' . esc_html( $it['text'] ) . '</a>' : esc_html( $it['text'] ) )
-					. ( 'dropped' === $it['status'] ? ' <em>(dropped)</em>' : '' ) . '</li>';
+					. blts_plan_do_panel( $it, $wk, $now, $kinds ) . '</li>';
 			}
 			$h .= '</ol>';
 		}
@@ -172,6 +170,36 @@ function blts_plan_html( $uid ) {
 		. '<p><button type="submit" class="button">Save my plan</button> <span class="muted">Only you can see your plan.</span></p></form></details>';
 	$h .= blts_letters_html( $uid ) . '</section>';
 	return $h;
+}
+
+/**
+ * 0.33.0 (James 2026-12-27): click an item to open "Do this now": breadcrumb, a starter prompt already filled in for
+ * this item, the steps for its kind, the link, and Log this letter (opens the log form already filled in).
+ */
+function blts_plan_do_panel( $it, $wk, $now, $kinds ) {
+	$kind  = $kinds[ $it['kind'] ] ?? 'Other';
+	$week  = $wk === $now ? 'This week' : 'Week of ' . blts_plan_week_label( $wk );
+	$label = '' !== ( $it['office'] ?? '' ) ? $it['office'] . ( '' !== ( $it['card'] ?? '' ) ? ' (' . $it['card'] . ')' : '' ) : $it['text'];
+	$h  = '<details class="blts-do"><summary><span class="blts-plan-kind">' . esc_html( $kind ) . '</span> ' . esc_html( $it['text'] )
+		. ( 'dropped' === $it['status'] ? ' <em>(dropped)</em>' : '' ) . ' <span class="blts-do-open">Do this now ›</span></summary>';
+	$h .= '<div class="blts-do-body"><p class="blts-crumb">My plan › ' . esc_html( $week ) . ' › ' . esc_html( $kind ) . ' › ' . esc_html( $label ) . '</p>';
+	$h .= blts_prompt_box_text( blts_plan_prompt( $it ), 'Starter prompt for this ' . strtolower( $kind ) . ': copy it into your AI (Claude, ChatGPT or Grok)' );
+	$h .= '<p><b>Steps</b></p><ol class="blts-do-steps">';
+	foreach ( blts_plan_steps( $it['kind'] ) as $st ) {
+		$h .= '<li>' . esc_html( $st ) . '</li>';
+	}
+	$h .= '</ol>';
+	if ( ! empty( $it['due'] ) ) {
+		$h .= '<p class="muted">Reply asked for by ' . esc_html( $it['due'] ) . '.</p>';
+	}
+	if ( ! empty( $it['link'] ) ) {
+		$h .= '<p><a href="' . esc_url( $it['link'] ) . '" target="_blank" rel="noopener">Open the link for this item</a></p>';
+	}
+	if ( 'letter' === $it['kind'] ) {
+		$issue = trim( preg_replace( '/^' . preg_quote( (string) ( $it['office'] ?? '' ), '/' ) . '\s*,\s*/', '', (string) $it['text'] ) );
+		$h    .= '<p><button type="button" class="button blts-do-log" data-office="' . esc_attr( $it['office'] ?? '' ) . '" data-issue="' . esc_attr( $issue ) . '">Log this letter</button> <span class="muted">After you mail it (and again when it\'s answered).</span></p>';
+	}
+	return $h . '</div></details>';
 }
 
 /** Copy box with fixed text (like blts_prompt_box, without a repo file). */
@@ -228,6 +256,10 @@ function blts_plan_css() {
 		. '.blts-plan-kind{display:inline-block;font-size:11px;border:1px solid rgba(212,160,23,.6);border-radius:10px;padding:0 6px;margin-right:4px}'
 		. '.blts-plan-edit{margin:10px 0}.blts-plan-edit summary{cursor:pointer;color:#D4A017;font-weight:600}.blts-plan input[type=text]{width:100%;max-width:420px}'
 		. '.blts-plan textarea{background:#0f1a33;color:#fff;border:1px solid #8a97b3;border-radius:6px}'
+		. '.blts-do{display:inline;}.blts-do summary{display:inline;cursor:pointer;list-style:none}.blts-do summary::-webkit-details-marker{display:none}'
+		. '.blts-do-open{font-size:12px;color:#D4A017;margin-left:6px;white-space:nowrap}.blts-do[open] .blts-do-open{opacity:.6}'
+		. '.blts-do-body{margin:8px 0 6px 26px;padding:10px;border-left:2px solid #D4A017;background:#0f1a33;border-radius:0 8px 8px 0}'
+		. '.blts-crumb{font-size:12px;opacity:.85;margin:0 0 6px}.blts-do-steps{margin:4px 0 8px 18px}'
 		. '.blts-plan th,.blts-plan td{text-align:left;padding:4px 6px;border-bottom:1px solid rgba(255,255,255,.15);vertical-align:top}'
 		. '</style>';
 }
@@ -250,6 +282,19 @@ add_action( 'bp_before_member_home_content', function () {
 			b.addEventListener('click', function () {
 				document.querySelectorAll('.blts-plan-tabs button').forEach(function (x) { x.setAttribute('aria-selected', x === b ? 'true' : 'false'); });
 				document.querySelectorAll('.blts-plan-week').forEach(function (w) { w.hidden = w.dataset.wk !== b.dataset.wk; });
+			});
+		});
+		// Log this letter: open the log form with the office and issue filled in.
+		document.querySelectorAll('.blts-do-log').forEach(function (b) {
+			b.addEventListener('click', function () {
+				var forms = document.querySelectorAll('#blts-plan details.blts-plan-edit'), box = forms[forms.length - 1];
+				if (!box) { return; }
+				box.open = true;
+				box.querySelector('input[name=office]').value = b.dataset.office || '';
+				box.querySelector('input[name=issue]').value = b.dataset.issue || '';
+				var sent = box.querySelector('input[name=sent]');
+				if (sent && !sent.value) { sent.value = new Date().toISOString().slice(0, 10); }
+				box.scrollIntoView({ block: 'center' });
 			});
 		});
 		// Photo fingerprints, made on this computer; the files are never uploaded.

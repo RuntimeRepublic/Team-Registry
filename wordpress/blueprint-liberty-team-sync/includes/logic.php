@@ -943,9 +943,16 @@ if ( ! function_exists( 'blts_week_sunday' ) ) {
 			$status = ' ' === $m[1] ? 'planned' : ( '-' === $m[1] ? 'dropped' : 'done' );
 			$body   = trim( $m[2] );
 			$link   = '';
-			if ( preg_match( '~\s*\|\s*(https://\S+)\s*$~', $body, $lm ) ) {
-				$link = $lm[1];
-				$body = trim( substr( $body, 0, -strlen( $lm[0] ) ) );
+			$extra  = array( 'card' => '', 'due' => '', 'office' => '' );
+			// 0.33.0: optional "| https://link", "| card=LTR-0006", "| due=2027-01-31", "| office=…" parts, in any order.
+			$parts = array_map( 'trim', explode( '|', $body ) );
+			$body  = array_shift( $parts );
+			foreach ( $parts as $pt ) {
+				if ( preg_match( '~^https://\S+$~', $pt ) ) {
+					$link = $pt;
+				} elseif ( preg_match( '/^(card|due|office)\s*=\s*(.+)$/i', $pt, $em ) ) {
+					$extra[ strtolower( $em[1] ) ] = substr( trim( $em[2] ), 0, 80 );
+				}
 			}
 			$kind = 'other';
 			if ( preg_match( '/^([A-Za-z ]{3,20}):\s*(.+)$/', $body, $km ) ) {
@@ -960,7 +967,17 @@ if ( ! function_exists( 'blts_week_sunday' ) ) {
 			}
 			$body = substr( preg_replace( '/\s+/', ' ', wp_strip_all_tags_safe( $body ) ), 0, 200 );
 			if ( '' !== $body ) {
-				$out[ $week ][] = array( 'text' => $body, 'kind' => $kind, 'status' => $status, 'link' => $link );
+				// For letters, read the office (before the first comma) and an LTR card number from the text when not given.
+				if ( 'letter' === $kind && '' === $extra['office'] && false !== strpos( $body, ',' ) ) {
+					$extra['office'] = trim( substr( $body, 0, strpos( $body, ',' ) ) );
+				}
+				if ( '' === $extra['card'] && preg_match( '/\bLTR-\d{4}\b/', $body, $cm ) ) {
+					$extra['card'] = $cm[0];
+				}
+				if ( '' === $extra['due'] || ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $extra['due'] ) ) {
+					$extra['due'] = '';
+				}
+				$out[ $week ][] = array( 'text' => $body, 'kind' => $kind, 'status' => $status, 'link' => $link ) + array_map( 'wp_strip_all_tags_safe', $extra );
 			}
 		}
 		return $out;
@@ -981,3 +998,28 @@ if ( ! function_exists( 'blts_week_sunday' ) ) {
 		return array( $n, $d );
 	}
 }
+
+if ( ! function_exists( 'blts_plan_prompt' ) ) {
+	/** 0.33.0: the starter prompt for one plan item, filled in for the member's AI. */
+	function blts_plan_prompt( $it ) {
+		$repos = 'Read the AGCL, NBBF and NBEF control documents at github.com/RuntimeRepublic';
+		if ( 'letter' === ( $it['kind'] ?? '' ) ) {
+			$office = '' !== ( $it['office'] ?? '' ) ? $it['office'] : 'my elected official';
+			$issue  = trim( preg_replace( '/^' . preg_quote( (string) ( $it['office'] ?? '' ), '/' ) . '\s*,\s*/', '', (string) $it['text'] ) );
+			return 'Write a one-page, one-issue letter from me, a constituent, to ' . $office . '. The one issue: ' . $issue . '.'
+				. ( '' !== ( $it['card'] ?? '' ) ? ' It is Team America issue card ' . $it['card'] . '.' : '' )
+				. ( '' !== ( $it['due'] ?? '' ) ? ' Ask for a reply by ' . $it['due'] . '.' : '' )
+				. ' ' . $repos . ' and the letter rules at github.com/RuntimeRepublic/Team-America/tree/main/letters (AI-RULES.md). Check the office\'s name and mailing address on its official website. Use plain words and one clear ask, cite the controls the ask rests on, add the Team America footer, and sign it as an individual (not for an organization). Then, separately, list the official sources you used, the controls the ask rests on, and one line on what you checked, so I can show my work.';
+		}
+		return 'Help me do this this week to defend liberty or increase my spending power: ' . (string) $it['text'] . '. ' . $repos . ' where they apply. Lead me one step at a time, and tell me when it is done.';
+	}
+
+	/** The steps for one kind of item, as a short checklist. */
+	function blts_plan_steps( $kind ) {
+		if ( 'letter' === $kind ) {
+			return array( 'Get the office\'s mailing address from its official website', 'Copy the starter prompt into your AI and let it write the letter', 'Check it: one issue, a clear ask, a source for every fact', 'Note your work: sources, controls, what you checked, which AI', 'Add your name and return address; print and sign', 'Photograph the signed letter and the sealed, stamped envelope', 'Mail it', 'Log this letter below, then tick it done' );
+		}
+		return array( 'Copy the starter prompt into your AI', 'Do the work it leads you through', 'Tick it done' );
+	}
+}
+

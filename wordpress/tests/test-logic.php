@@ -212,4 +212,9 @@ check( 'plan: weeks start Sunday', '2026-12-27' === blts_week_sunday( '2026-12-2
 $pl = blts_plan_parse( "- [ ] Letter: President Trump, LTR-0006 | https://github.com/x\n## Week of 2027-01-05\n- [x] Team task: review a post\n- [-] something dropped\nnot an item", '2026-12-29' );
 check( 'plan: parsed into weeks with kinds, status and links', 1 === count( $pl['2026-12-27'] ) && 'letter' === $pl['2026-12-27'][0]['kind'] && 'President Trump, LTR-0006' === $pl['2026-12-27'][0]['text'] && 'https://github.com/x' === $pl['2026-12-27'][0]['link'] && 'done' === $pl['2027-01-03'][0]['status'] && 'team' === $pl['2027-01-03'][0]['kind'] && 'dropped' === $pl['2027-01-03'][1]['status'] && 'other' === $pl['2027-01-03'][1]['kind'] );
 check( 'plan: counts leave out dropped items', array( 1, 1 ) === blts_plan_counts( $pl['2027-01-03'] ) );
+$pd = blts_plan_parse( "- [ ] Letter: Sen. Moran, LTR-0001 Audit the Social Security liability | due=2027-01-31 | https://github.com/x", '2026-12-28' )['2026-12-27'][0];
+check( 'plan: office, card, due and link read from one line', 'Sen. Moran' === $pd['office'] && 'LTR-0001' === $pd['card'] && '2027-01-31' === $pd['due'] && 'https://github.com/x' === $pd['link'] && 'Sen. Moran, LTR-0001 Audit the Social Security liability' === $pd['text'] );
+$pp = blts_plan_prompt( $pd );
+check( 'plan: letter prompt is filled in', false !== strpos( $pp, 'to Sen. Moran.' ) && false !== strpos( $pp, 'The one issue: LTR-0001 Audit the Social Security liability.' ) && false !== strpos( $pp, 'card LTR-0001' ) && false !== strpos( $pp, 'reply by 2027-01-31' ) && false !== strpos( $pp, 'AI-RULES.md' ) );
+check( 'plan: 8 steps for a letter, 3 for others', 8 === count( blts_plan_steps( 'letter' ) ) && 3 === count( blts_plan_steps( 'team' ) ) );
 exit( $fail ? 1 : 0 );
