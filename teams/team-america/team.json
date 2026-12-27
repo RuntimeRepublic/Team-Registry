@@ -4,12 +4,33 @@
   "name": "Team America",
   "level": "federal",
   "place": "United States",
-  "topics": ["fairtax", "federal-taxes"],
+  "topics": [
+    "fairtax",
+    "federal-taxes"
+  ],
   "goal": "Pass the FairTax (H.R. 25, and its new number in the 120th Congress) by April 15, 2028.",
   "deadline": "2028-04-15",
-  "seasons": ["congress"],
+  "seasons": [
+    "congress"
+  ],
   "repo": "RuntimeRepublic/Team-America",
   "members_path": "members",
   "activity_path": "data/activity.json",
-  "approved": "2026-11-15"
+  "approved": "2026-11-15",
+  "controls": [
+    "all"
+  ],
+  "record": [
+    1
+  ],
+  "bills": [
+    {
+      "id": "H.R. 25",
+      "stages": [
+        1
+      ]
+    }
+  ],
+  "seats": 9,
+  "not_covered": "H.R. 25 doesn't touch spending, debt or property tax; teams on the other Runtime stages finish the job."
 }

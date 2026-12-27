@@ -14,6 +14,10 @@ test('team: slug must match folder; level checked', () => {
   assert.deepEqual(C.teamProblems(ok, 'x-team'), []);
   assert.ok(C.teamProblems({ ...ok, level: 'galaxy' }, 'x-team').length);
   assert.ok(C.teamProblems(ok, 'other').length);
+  assert.deepEqual(C.teamProblems({ ...ok, controls: ['all'], record: [1], bills: [{ id: 'H.R. 25', stages: [1] }], seats: 9, not_covered: 'Spending.' }, 'x-team'), []);
+  assert.ok(C.teamProblems({ ...ok, controls: ['AGCL-00Z'] }, 'x-team').length);
+  assert.ok(C.teamProblems({ ...ok, record: [6] }, 'x-team').length);
+  assert.ok(C.teamProblems({ ...ok, seats: 0 }, 'x-team').length);
 });
 
 test('calendar and state shapes', () => {

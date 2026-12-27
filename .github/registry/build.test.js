@@ -27,6 +27,10 @@ test('registry: real Team America folder builds, story split into paragraphs, da
   assert.ok(t.story.length >= 1 && t.story.length <= 3);
   assert.equal(t.days_left, R.daysLeft('2028-04-15', '2026-12-25'));
   assert.equal(t.activity.onboarding.length, 1);
+  assert.deepEqual(t.controls, ['all']);
+  assert.deepEqual(t.record, [1]);
+  assert.equal(t.bills[0].id, 'H.R. 25');
+  assert.equal(t.seats, 9);
 });
 
 test('members: approved call signs only, keyed by login', () => {

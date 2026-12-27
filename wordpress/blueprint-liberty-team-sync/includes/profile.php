@@ -416,7 +416,7 @@ function blts_next_step_item( $uid ) {
 		if ( $open ) {
 			return array( 'next', 'Request sent', home_url( '/groups/' . $open['team'] . '/#blts-join' ), '' );
 		}
-		return array( 'next', 'Join a team', home_url( '/groups/' . BLTS_MAL_SLUG . '/#blts-howjoin' ), '' );
+		return array( 'next', 'Join a team', blts_find_url( $uid ), '' );
 	}
 	return array( 'next', 'Next step', '#blts-finish', '' );
 }
@@ -427,7 +427,7 @@ function blts_team_step_help( $uid ) {
 		$t = blts_teams()[ $open['team'] ] ?? array( 'name' => $open['team'] );
 		return array( 'See your request', home_url( '/groups/' . $open['team'] . '/#blts-join' ), 'Request sent to ' . $t['name'] . ' on ' . wp_date( 'M j', (int) $open['t'] ) . '. A team admin answers within 7 days; your 14 days are paused.' );
 	}
-	return array( 'How to join a team', home_url( '/groups/' . BLTS_MAL_SLUG . '/#blts-howjoin' ), 'Pick a team from the Teams menu and click Ask to join. A team admin approves, and GitHub emails your invitation to the RuntimeRepublic organization.' );
+	return array( 'Find a team', blts_find_url( $uid ), 'Pick a team on your Find a team tab and click Ask to join. A team admin approves, and GitHub emails your invitation to the RuntimeRepublic organization.' );
 }
 
 // Site admins (Longbow): requests that waited more than 7 days show on the admin's own profile.
