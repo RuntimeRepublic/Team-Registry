@@ -153,6 +153,7 @@ function blts_finish_for( $uid ) {
 
 function blts_icon_bar_html( $uid ) {
 	$more  = array(
+		'github' => '<path d="M9 19c-4 1.3-4-2-6-2.5M15 21v-3.4a3 3 0 0 0-.8-2.3c2.7-.3 5.5-1.3 5.5-6a4.7 4.7 0 0 0-1.3-3.2 4.4 4.4 0 0 0-.1-3.2s-1-.3-3.4 1.3a11.6 11.6 0 0 0-6 0C6.5 2.6 5.5 2.9 5.5 2.9a4.4 4.4 0 0 0-.1 3.2 4.7 4.7 0 0 0-1.3 3.2c0 4.6 2.8 5.7 5.5 6a3 3 0 0 0-.8 2.3V21"/>',
 		'train' => '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5M22 9v6"/>',
 		'help'  => '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01"/>',
 		'bell'  => '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/>',
@@ -168,7 +169,9 @@ function blts_icon_bar_html( $uid ) {
 		( function_exists( 'bp_is_active' ) && bp_is_active( 'notifications' ) )
 			? array( 'bell', 'Alerts', blts_user_url( $uid ) . 'notifications/', $count ? '<span class="blts-badge" aria-label="' . esc_attr( $count . ' new' ) . '">' . (int) $count . '</span>' : '' )
 			: array( 'bell', 'Alerts off', '', '' ),
-		array( 'next', 'Next step', '#blts-finish', '' ),
+		blts_needs_github( $uid )
+			? array( 'github', 'Add GitHub', blts_github_edit_url( $uid ), '<span class="blts-badge" aria-label="1 step">1</span>' )
+			: array( 'next', 'Next step', '#blts-finish', '' ),
 	);
 	$h = '<nav class="blts-ibar" aria-label="Member tools">';
 	foreach ( $items as $it ) {
@@ -296,3 +299,110 @@ add_action( 'admin_init', function () {
 add_filter( 'show_admin_bar', function ( $show ) {
 	return current_user_can( 'edit_posts' ) ? $show : false;
 } );
+
+/* ---------- GitHub username stays in focus until it's added (0.28.2, James 2026-12-27) ---------- */
+
+/** True when a signed-in member still has no GitHub username (admins and editors are never nagged). */
+function blts_needs_github( $uid ) {
+	return $uid && ! user_can( $uid, 'edit_posts' ) && function_exists( 'blts_field_id' ) && blts_field_id( BLTS_FIELD_NAME )
+		&& '' === blts_profile_field( BLTS_FIELD_NAME, $uid );
+}
+
+function blts_github_edit_url( $uid ) {
+	$base = function_exists( 'bp_xprofile_base_group_id' ) ? (int) bp_xprofile_base_group_id() : 1;
+	return blts_user_url( $uid ) . 'profile/edit/group/' . $base . '/#blts-gh';
+}
+
+function blts_on_github_edit_page() {
+	return function_exists( 'bp_is_user_profile_edit' ) && bp_is_user_profile_edit() && function_exists( 'bp_is_my_profile' ) && bp_is_my_profile();
+}
+
+// The gold banner: on every page for a signed-in member until the GitHub username is filled. It can't be closed.
+add_action( 'wp_body_open', function () {
+	$uid = get_current_user_id();
+	if ( ! blts_needs_github( $uid ) || blts_on_github_edit_page() ) {
+		return;
+	}
+	echo '<div id="blts-ghbar" role="region" aria-label="Your next step" style="background:#D4A017;color:#1B2A4A;padding:10px 16px;text-align:center;font-weight:600;font-size:15px;line-height:1.5">'
+		. 'One step left before you can join a team: add your GitHub username. '
+		. '<a href="' . esc_url( blts_github_edit_url( $uid ) ) . '" style="display:inline-block;margin:4px 6px;padding:4px 12px;background:#1B2A4A;color:#fff!important;border-radius:6px;text-decoration:none!important">Add it now</a>'
+		. '<a href="https://github.com/signup" target="_blank" rel="noopener" style="display:inline-block;margin:4px 6px;padding:4px 12px;border:2px solid #1B2A4A;color:#1B2A4A!important;border-radius:6px;text-decoration:none!important">I need a GitHub account</a>'
+		. '</div>';
+} );
+
+// The edit page opens on the box: gold outline, scrolled to, cursor in it, with a hint.
+add_action( 'wp_footer', function () {
+	if ( ! blts_on_github_edit_page() || ! function_exists( 'blts_field_id' ) ) {
+		return;
+	}
+	$fid = blts_field_id( BLTS_FIELD_NAME );
+	if ( ! $fid ) {
+		return;
+	}
+	$uid   = get_current_user_id();
+	$empty = blts_needs_github( $uid ) ? 1 : 0;
+	$msg   = get_user_meta( $uid, 'blts_gh_msg', true );
+	delete_user_meta( $uid, 'blts_gh_msg' );
+	$note  = is_array( $msg ) ? (string) $msg['m'] : '';
+	$bad   = is_array( $msg ) && 'error' === $msg['t'];
+	?>
+	<script>
+	(function () {
+		var i = document.getElementById('field_<?php echo (int) $fid; ?>');
+		if (!i) { return; }
+		var box = i.closest('.editfield') || i.parentNode;
+		box.id = 'blts-gh';
+		var h = document.createElement('p');
+		h.className = 'description';
+		h.textContent = 'Your GitHub username, for example NewGuy-RR. Not your email. No account yet? Make a free one at github.com/signup with the same email you use here.';
+		i.insertAdjacentElement('afterend', h);
+		var note = <?php echo wp_json_encode( $note ); ?>;
+		if (note) {
+			var n = document.createElement('p');
+			n.setAttribute('role', 'status');
+			n.style.cssText = 'margin:6px 0;padding:6px 10px;border:2px solid #D4A017;border-radius:6px;font-weight:600';
+			n.textContent = (<?php echo $bad ? 1 : 0; ?> ? '\u2715 ' : '\u2713 ') + note;
+			h.insertAdjacentElement('afterend', n);
+		}
+		if (<?php echo (int) $empty; ?> || note || location.hash === '#blts-gh') {
+			box.style.outline = '3px solid #D4A017';
+			box.style.outlineOffset = '4px';
+			box.scrollIntoView({ block: 'center' });
+			i.focus();
+		}
+	})();
+	</script>
+	<?php
+} );
+
+// Checked on save: tidy the value, refuse what can't be a GitHub username, and check the account exists.
+add_filter( 'xprofile_data_value_before_save', function ( $value, $id, $reserialize = true, $data = null ) {
+	if ( ! is_object( $data ) || ! function_exists( 'blts_field_id' ) || (int) $data->field_id !== blts_field_id( BLTS_FIELD_NAME ) || '' === trim( (string) $value ) ) {
+		return $value;
+	}
+	$login = blts_github_login( $value );
+	// BuddyPress replaces its own notice with "Changes saved", so the result is kept for the edit page to show by the box.
+	$uid   = (int) $data->user_id;
+	$say   = function ( $msg, $type ) use ( $uid ) {
+		update_user_meta( $uid, 'blts_gh_msg', array( 'm' => $msg, 't' => $type ) );
+	};
+	if ( '' === $login ) {
+		$say( 'That isn\'t a GitHub username. Use letters, numbers and hyphens only, for example NewGuy-RR (not your email). The box was left empty.', 'error' );
+		return '';
+	}
+	$r = wp_remote_get( 'https://api.github.com/users/' . rawurlencode( $login ), array( 'timeout' => 6, 'headers' => array( 'Accept' => 'application/vnd.github+json', 'User-Agent' => 'BlueprintLiberty-TeamSync' ) ) );
+	$code = is_wp_error( $r ) ? 0 : (int) wp_remote_retrieve_response_code( $r );
+	if ( 404 === $code ) {
+		$say( 'No GitHub account is named ' . $login . '. Check the spelling, or make a free account at github.com/signup first. The box was left empty.', 'error' );
+		return '';
+	}
+	if ( 200 === $code ) {
+		$j = json_decode( wp_remote_retrieve_body( $r ), true );
+		if ( ! empty( $j['login'] ) ) {
+			$login = (string) $j['login'];
+		}
+		$say( 'Found your GitHub account: ' . $login . '. Saved.', 'success' );
+	}
+	return $login; // GitHub not answering: save the tidied name anyway.
+}, 10, 4 );
+
