@@ -224,4 +224,6 @@ foreach ( array( 'President Trump — LTR-0006 Enforce the NBBF', 'President Tru
 $pn = blts_plan_parse( '- [ ] Letter: LTR-0006 Enforce the NBBF by the end of January', '2026-12-28' )['2026-12-27'][0];
 check( 'plan: no office -> prompt asks, never picks', '' === $pn['office'] && false !== strpos( blts_plan_prompt( $pn ), 'ask me which office' ) && false === strpos( blts_plan_prompt( $pn ), 'elected official' ) );
 check( 'plan: office prompt says address it directly', false !== strpos( blts_plan_prompt( $pi ), 'to President Trump, addressed to that office directly' ) );
+$old = blts_plan_fill( array( 'text' => 'President Trump, LTR-0006 Enforce the NBBF by the end of January', 'kind' => 'letter', 'status' => 'planned', 'link' => '' ) );
+check( 'plan: item saved before 0.33.0 gets office and card when shown', 'President Trump' === $old['office'] && 'LTR-0006' === $old['card'] && false !== strpos( blts_plan_prompt( $old ), 'to President Trump, addressed to that office directly' ) && false !== strpos( blts_plan_prompt( $old ), 'The one issue: LTR-0006 Enforce the NBBF by the end of January.' ) );
 exit( $fail ? 1 : 0 );

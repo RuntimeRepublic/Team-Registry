@@ -968,17 +968,10 @@ if ( ! function_exists( 'blts_week_sunday' ) ) {
 			$body = substr( preg_replace( '/\s+/', ' ', wp_strip_all_tags_safe( $body ) ), 0, 200 );
 			if ( '' !== $body ) {
 				// For letters, read the office (before the first comma) and an LTR card number from the text when not given.
-				// 0.33.1: the office is the part before the first comma, dash or colon (", " " - " " – " " — " ": ").
-				if ( 'letter' === $kind && '' === $extra['office'] && preg_match( '/^(.{2,60}?)\s*(?:,|\s[-–—]\s|:)\s*/u', $body, $om ) && ! preg_match( '/^LTR-\d{4}$/', trim( $om[1] ) ) ) {
-					$extra['office'] = trim( $om[1] );
-				}
-				if ( '' === $extra['card'] && preg_match( '/\bLTR-\d{4}\b/', $body, $cm ) ) {
-					$extra['card'] = $cm[0];
-				}
 				if ( '' === $extra['due'] || ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $extra['due'] ) ) {
 					$extra['due'] = '';
 				}
-				$out[ $week ][] = array( 'text' => $body, 'kind' => $kind, 'status' => $status, 'link' => $link ) + array_map( 'wp_strip_all_tags_safe', $extra );
+				$out[ $week ][] = blts_plan_fill( array( 'text' => $body, 'kind' => $kind, 'status' => $status, 'link' => $link ) + array_map( 'wp_strip_all_tags_safe', $extra ) );
 			}
 		}
 		return $out;
@@ -1015,6 +1008,23 @@ if ( ! function_exists( 'blts_plan_prompt' ) ) {
 				. ' ' . $repos . ' and the letter rules at github.com/RuntimeRepublic/Team-America/tree/main/letters (AI-RULES.md). Check the office\'s name and mailing address on its official website. Use plain words and one clear ask, cite the controls the ask rests on, add the Team America footer, and sign it as an individual (not for an organization). Then, separately, list the official sources you used, the controls the ask rests on, and one line on what you checked, so I can show my work.';
 		}
 		return 'Help me do this this week to defend liberty or increase my spending power: ' . (string) $it['text'] . '. ' . $repos . ' where they apply. Lead me one step at a time, and tell me when it is done.';
+	}
+
+	/**
+	 * 0.33.2: fill office and card from the item's text when they're missing. Used when a plan is pasted AND when a
+	 * saved plan is shown, so items saved before 0.33.0 (which have no office field) still get the right office.
+	 * The office is the part before the first comma, dash or colon.
+	 */
+	function blts_plan_fill( $it ) {
+		$it    += array( 'office' => '', 'card' => '', 'due' => '', 'link' => '' );
+		$text   = (string) ( $it['text'] ?? '' );
+		if ( 'letter' === ( $it['kind'] ?? '' ) && '' === $it['office'] && preg_match( '/^(.{2,60}?)\s*(?:,|\s[-–—]\s|:)\s*/u', $text, $om ) && ! preg_match( '/^LTR-\d{4}$/', trim( $om[1] ) ) ) {
+			$it['office'] = trim( $om[1] );
+		}
+		if ( '' === $it['card'] && preg_match( '/\bLTR-\d{4}\b/', $text, $cm ) ) {
+			$it['card'] = $cm[0];
+		}
+		return $it;
 	}
 
 	/** The issue part of a letter line (the text after the office and its comma, dash or colon). */
