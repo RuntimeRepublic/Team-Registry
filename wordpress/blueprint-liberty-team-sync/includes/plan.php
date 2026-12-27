@@ -122,7 +122,12 @@ function blts_plan_html( $uid ) {
 	if ( ! in_array( $now, $weeks, true ) ) {
 		$weeks[] = $now;
 	}
-	rsort( $weeks );
+	// This week first, then later weeks (soonest first), then past weeks (newest first).
+	$later = array_filter( $weeks, function ( $w ) use ( $now ) { return $w > $now; } );
+	$past  = array_filter( $weeks, function ( $w ) use ( $now ) { return $w < $now; } );
+	sort( $later );
+	rsort( $past );
+	$weeks = array_merge( array( $now ), $later, $past );
 	$kinds = blts_plan_kinds();
 	$h  = '<section id="blts-plan" class="blts-plan"><h3>5 or more items you plan this week to defend liberty and increase your spending power</h3>';
 	// Tabs: future and this week first, then past weeks.
@@ -215,11 +220,11 @@ function blts_plan_css() {
 	return '<style>'
 		. '.blts-plan{background:#1b2a4a;border:2px solid #D4A017;border-radius:12px;padding:14px 16px;margin:12px 0;color:#fff}'
 		. '.blts-plan h3{color:#D4A017;margin:0 0 8px;font-size:18px}.blts-plan h4{color:#D4A017;margin:16px 0 6px}'
-		. '.blts-plan-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.blts-plan-tabs button{background:transparent;border:1px solid #D4A017;color:#fff;border-radius:16px;padding:3px 10px;font-size:12px;cursor:pointer}'
-		. '.blts-plan-tabs button[aria-selected=true]{background:#D4A017;color:#1B2A4A;font-weight:700}'
+		. '.blts-plan-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.blts-plan .blts-plan-tabs button{background:#0f1a33!important;border:1px solid #D4A017!important;color:#fff!important;border-radius:16px;padding:3px 10px;font-size:12px;cursor:pointer;box-shadow:none}'
+		. '.blts-plan .blts-plan-tabs button[aria-selected=true]{background:#D4A017!important;color:#1B2A4A!important;font-weight:700}'
 		. '.blts-plan-n span{color:#D4A017;font-weight:700}.blts-plan-items{list-style:none;padding:0;margin:0}.blts-plan-items li{padding:6px 0;border-top:1px solid rgba(255,255,255,.12)}'
 		. '.blts-plan-items li.is-dropped{opacity:.6}.blts-plan-items li.is-done{opacity:.9}'
-		. '.blts-plan-tick{background:none;border:0;padding:0 4px 0 0;cursor:pointer;vertical-align:middle}'
+		. '.blts-plan .blts-plan-tick{background:transparent!important;border:0!important;box-shadow:none!important;padding:0 6px 0 0!important;min-height:0;line-height:1;cursor:pointer;vertical-align:middle}'
 		. '.blts-plan-kind{display:inline-block;font-size:11px;border:1px solid rgba(212,160,23,.6);border-radius:10px;padding:0 6px;margin-right:4px}'
 		. '.blts-plan-edit{margin:10px 0}.blts-plan-edit summary{cursor:pointer;color:#D4A017;font-weight:600}.blts-plan input[type=text]{width:100%;max-width:420px}'
 		. '.blts-plan textarea{background:#0f1a33;color:#fff;border:1px solid #8a97b3;border-radius:6px}'
