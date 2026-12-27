@@ -226,4 +226,9 @@ check( 'plan: no office -> prompt asks, never picks', '' === $pn['office'] && fa
 check( 'plan: office prompt says address it directly', false !== strpos( blts_plan_prompt( $pi ), 'to President Trump, addressed to that office directly' ) );
 $old = blts_plan_fill( array( 'text' => 'President Trump, LTR-0006 Enforce the NBBF by the end of January', 'kind' => 'letter', 'status' => 'planned', 'link' => '' ) );
 check( 'plan: item saved before 0.33.0 gets office and card when shown', 'President Trump' === $old['office'] && 'LTR-0006' === $old['card'] && false !== strpos( blts_plan_prompt( $old ), 'to President Trump, addressed to that office directly' ) && false !== strpos( blts_plan_prompt( $old ), 'The one issue: LTR-0006 Enforce the NBBF by the end of January.' ) );
+$ck = blts_plan_check_prompt( $old );
+check( 'plan: check prompt names office, card link, placeholders and links', false !== strpos( $ck, 'addressed to President Trump directly' ) && false !== strpos( $ck, 'CARDS-TO-OPEN.md#ltr-0006' ) && false !== strpos( $ck, '[n]' ) && false !== strpos( $ck, 'Open every link' ) && false !== strpos( $ck, 'PASS' ) );
+$sp = blts_plan_prompt( $old );
+check( 'plan: starter prompt links the card and its issue, and says drop [n]', false !== strpos( $sp, 'CARDS-TO-OPEN.md#ltr-0006' ) && false !== strpos( $sp, 'issues?q=is%3Aissue%20is%3Aopen%20LTR-0006' ) && false !== strpos( $sp, 'instead of writing [n]' ) );
+check( 'plan: letter steps include the check', false !== strpos( implode( ' ', blts_plan_steps( 'letter' ) ), 'Check before you print' ) );
 exit( $fail ? 1 : 0 );

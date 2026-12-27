@@ -188,6 +188,9 @@ function blts_plan_do_panel( $it, $wk, $now, $kinds ) {
 		$h .= '<p class="blts-warn">&#9888; <b>No office on this line.</b> The prompt will make your AI ask you who it goes to. To fix the line, start it with the office and a comma, for example: <code>Letter: President Trump, Enforce the NBBF | card=LTR-0006</code></p>';
 	}
 	$h .= blts_prompt_box_text( blts_plan_prompt( $it ), 'Starter prompt for this ' . strtolower( $kind ) . ': copy it into your AI (Claude, ChatGPT or Grok)' );
+	if ( 'letter' === $it['kind'] ) {
+		$h .= blts_prompt_box_text( blts_plan_check_prompt( $it ), 'Check before you print: when your AI has written the letter, copy this into your AI, paste the letter under it, and fix anything it lists until it says PASS' );
+	}
 	$h .= '<p><b>Steps</b></p><ol class="blts-do-steps">';
 	foreach ( blts_plan_steps( $it['kind'] ) as $st ) {
 		$h .= '<li>' . esc_html( $st ) . '</li>';
