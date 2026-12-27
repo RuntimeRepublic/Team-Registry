@@ -183,6 +183,9 @@ function blts_plan_do_panel( $it, $wk, $now, $kinds ) {
 	$h  = '<details class="blts-do"><summary><span class="blts-plan-kind">' . esc_html( $kind ) . '</span> ' . esc_html( $it['text'] )
 		. ( 'dropped' === $it['status'] ? ' <em>(dropped)</em>' : '' ) . ' <span class="blts-do-open">Do this now ›</span></summary>';
 	$h .= '<div class="blts-do-body"><p class="blts-crumb">My plan › ' . esc_html( $week ) . ' › ' . esc_html( $kind ) . ' › ' . esc_html( $label ) . '</p>';
+	if ( 'letter' === $it['kind'] && '' === ( $it['office'] ?? '' ) ) {
+		$h .= '<p class="blts-warn">&#9888; <b>No office on this line.</b> The prompt will make your AI ask you who it goes to. To fix the line, start it with the office and a comma, for example: <code>Letter: President Trump, Enforce the NBBF | card=LTR-0006</code></p>';
+	}
 	$h .= blts_prompt_box_text( blts_plan_prompt( $it ), 'Starter prompt for this ' . strtolower( $kind ) . ': copy it into your AI (Claude, ChatGPT or Grok)' );
 	$h .= '<p><b>Steps</b></p><ol class="blts-do-steps">';
 	foreach ( blts_plan_steps( $it['kind'] ) as $st ) {
@@ -196,7 +199,7 @@ function blts_plan_do_panel( $it, $wk, $now, $kinds ) {
 		$h .= '<p><a href="' . esc_url( $it['link'] ) . '" target="_blank" rel="noopener">Open the link for this item</a></p>';
 	}
 	if ( 'letter' === $it['kind'] ) {
-		$issue = trim( preg_replace( '/^' . preg_quote( (string) ( $it['office'] ?? '' ), '/' ) . '\s*,\s*/', '', (string) $it['text'] ) );
+		$issue = blts_plan_issue( $it );
 		$h    .= '<p><button type="button" class="button blts-do-log" data-office="' . esc_attr( $it['office'] ?? '' ) . '" data-issue="' . esc_attr( $issue ) . '">Log this letter</button> <span class="muted">After you mail it (and again when it\'s answered).</span></p>';
 	}
 	return $h . '</div></details>';
@@ -259,7 +262,7 @@ function blts_plan_css() {
 		. '.blts-do{display:inline;}.blts-do summary{display:inline;cursor:pointer;list-style:none}.blts-do summary::-webkit-details-marker{display:none}'
 		. '.blts-do-open{font-size:12px;color:#D4A017;margin-left:6px;white-space:nowrap}.blts-do[open] .blts-do-open{opacity:.6}'
 		. '.blts-do-body{margin:8px 0 6px 26px;padding:10px;border-left:2px solid #D4A017;background:#0f1a33;border-radius:0 8px 8px 0}'
-		. '.blts-crumb{font-size:12px;opacity:.85;margin:0 0 6px}.blts-do-steps{margin:4px 0 8px 18px}'
+		. '.blts-warn{border:1px dashed #D4A017;padding:6px 8px;border-radius:6px}.blts-crumb{font-size:12px;opacity:.85;margin:0 0 6px}.blts-do-steps{margin:4px 0 8px 18px}'
 		. '.blts-plan th,.blts-plan td{text-align:left;padding:4px 6px;border-bottom:1px solid rgba(255,255,255,.15);vertical-align:top}'
 		. '</style>';
 }
