@@ -396,6 +396,22 @@ if ( ! defined( 'BLTS_LOGIC' ) ) {
 		return array( 'w' => blts_add_days( $m, -7 ), 'level' => 0, 'missed' => 0, 'last' => $m );
 	}
 
+	/**
+	 * 0.31.1 (James 2026-12-27, A): a member's first count starts at their first week of team work still in GitHub's
+	 * 90-day feed, so earlier weeks count; with no work in the feed, the normal blue start.
+	 */
+	function blts_dot_start_from( $today, $weeks ) {
+		$cut  = blts_monday( blts_add_days( $today, -90 ) );
+		$seen = array_values( array_filter( (array) $weeks, function ( $w ) use ( $cut, $today ) {
+			return is_string( $w ) && $w >= $cut && $w <= $today;
+		} ) );
+		if ( ! $seen ) {
+			return blts_dot_start( $today );
+		}
+		sort( $seen );
+		return array( 'w' => blts_add_days( $seen[0], -7 ), 'level' => 0, 'missed' => 0, 'last' => $seen[0] );
+	}
+
 	/** Count one week. */
 	function blts_dot_step( $s, $week, $active ) {
 		$s['w'] = $week;
