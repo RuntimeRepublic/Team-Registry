@@ -127,7 +127,8 @@ add_action( 'admin_post_blts_join_answer', function () {
 				'yes' === $do
 					? array(
 						'Good news: a team admin approved your request to join ' . $teams[ $team ]['name'] . '.',
-						'Next, watch your email for an invitation from GitHub to join the RuntimeRepublic organization, and click Join. It goes to the email on your GitHub account.',
+						'Next, watch your email for an invitation from GitHub to join the RuntimeRepublic organization, and click Join. It goes to the email on your GitHub account. If it doesn\'t come, check your spam folder.',
+						'You can also open your invitation directly (sign in to GitHub first, as yourself): ' . BLTS_ORG_INVITE,
 						'When the team adds you to its roster, the site opens the team group for you within the hour. Your profile shows each step: ' . blts_user_url( $who ),
 					)
 					: array(
@@ -198,7 +199,8 @@ function blts_join_member_html( $team, $t, $gid, $uid ) {
 		case 'approved':
 			$h .= '<p>' . blts_mark( true ) . ' <b>Approved ' . esc_html( blts_join_date( $req['at'] ?? time() ) ) . '.</b> Next:</p><ol>'
 				. '<li>Watch your email for an invitation from <b>GitHub</b> to join the <b>RuntimeRepublic</b> organization, and click <b>Join</b>. It goes to the email on your GitHub account.</li>'
-				. '<li>The team adds you to its roster. Within the hour after that, this page opens up and your finish line turns gold.</li></ol>';
+				. '<li>The team adds you to its roster. Within the hour after that, this page opens up and your finish line turns gold.</li></ol>'
+				. blts_org_invite_html();
 			break;
 		case 'denied':
 			$h .= '<p>A team admin couldn\'t take you onto this team right now. You can ask another team from the <a href="' . esc_url( home_url( '/groups/' ) ) . '">Teams</a> menu.</p>';

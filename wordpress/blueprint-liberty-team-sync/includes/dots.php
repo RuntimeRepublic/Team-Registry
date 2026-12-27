@@ -187,7 +187,14 @@ function blts_members_html( $team, $rows ) {
 		unset( $steps[ $login ] );
 		$total = (int) ( $r['total'] ?? 0 );
 		$done  = (int) ( $r['done'] ?? 0 );
-		$ob    = $total ? ( $done < $total ? $done . ' of ' . $total . '. Next: ' . (string) ( $r['next'] ?? '' ) : 'Done' ) : 'No checklist';
+		if ( $total ) {
+			$ob = $done < $total ? $done . ' of ' . $total . '. Next: ' . (string) ( $r['next'] ?? '' ) : 'Done';
+		} elseif ( function_exists( 'blts_finish_for' ) ) { // 0.31.0: the site's finish line, not the old GitHub checklist.
+			$f  = blts_finish_for( $uid );
+			$ob = $f['finished'] ? 'Finish line ' . $f['done'] . ' of ' . $f['total'] : $f['done'] . ' of ' . $f['total'] . ' finish-line steps';
+		} else {
+			$ob = 'No checklist';
+		}
 		$h    .= '<tr><td>' . esc_html( blts_label_callsign( $uid ) ) . '</td><td>' . ( 'hidden' === $dot['kind'] ? '' : blts_dot_icon( $dot ) . ' ' ) . esc_html( $dot['text'] ) . '</td><td>' . esc_html( $ob ) . '</td></tr>';
 	}
 	$h .= $list ? '</table>' : '';

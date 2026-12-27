@@ -82,6 +82,7 @@ Install: Plugins > Add New > Upload Plugin > choose blueprint-liberty-team-sync.
 
 0.18.1: Tax tables end with: This data was pulled from the best available online sources and may not match county records.
 
+0.31.0: Onboarding polish after the first full test. Approved members get a Join the RuntimeRepublic organization button (github.com/orgs/RuntimeRepublic/invitation) with a check-your-spam note: in the approval email, on the team page, on the finish line's team step and on Find a team. The call sign shows under the profile picture. Member and group pages hide post cards. The team Members tab shows each member's finish line (for example Finish line 5 of 5) instead of No checklist.
 0.30.4: An approved request shows the admin's finishing steps as a table (Step · Open · What to do there · Status), in order, with a status for each that updates after the sync. The call sign file link names the file and login in lower case (newguy-rr.json), as the Team-Registry check requires.
 0.30.3: Ask to join fix. The filled-in GitHub links for the call sign file and the roster file kept their line breaks; before, the roster file came out as one line ("# NewGuyRole: memberJoined: …").
 0.30.2: Find a team cards. Each team row starts with the team's banner and picture (its group cover image and avatar), then its name. The Runtime bar is five equal boxes in one row: a 20 px mark, the step name and what it means for this team (working on it, supports, not this team); a step the team has worked on gets a heavier border.
