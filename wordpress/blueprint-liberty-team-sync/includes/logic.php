@@ -670,3 +670,19 @@ if ( ! function_exists( 'blts_toc_rule' ) ) {
 		return (int) $words >= 800 && (int) $headings >= 4;
 	}
 }
+
+if ( ! function_exists( 'blts_login_target' ) ) {
+	/**
+	 * 0.28.0: where to land after sign-in. The profile, unless the person was on their way to a
+	 * specific page (a link in an email, a members-only page). WordPress's default target, the
+	 * dashboard (wp-admin), counts as no choice.
+	 */
+	function blts_login_target( $requested, $admin_url, $profile_url ) {
+		$r = trim( (string) $requested );
+		$a = rtrim( (string) $admin_url, '/' );
+		if ( '' === $r || rtrim( $r, '/' ) === $a || rtrim( $r, '/' ) === $a . '/index.php' || '' === (string) $profile_url ) {
+			return '' !== (string) $profile_url ? (string) $profile_url : $r;
+		}
+		return $r;
+	}
+}
