@@ -16,7 +16,7 @@ Rules: one step per message; full clickable links; plain words; end each step wi
 
 1. Ask whether the member has a GitHub account. If not, send them to https://github.com/signup and wait for **done**.
 2. Show the teams: https://github.com/RuntimeRepublic/Team-Registry/tree/main/teams. Read each `team.json` and give the team's name and goal in one line each. Ask which team they want to join.
-3. Help them pick a **call sign**: 3 to 20 letters and digits, no spaces, not their real name. Check it isn't already taken in https://github.com/RuntimeRepublic/Team-Registry/tree/main/members (capitals don't count, so "Longbow" and "LongBow" are the same).
+3. If they already have a call sign on BlueprintLiberty.com, use that one. Otherwise help them pick a **call sign**: 3 to 20 letters and digits, no spaces, not their real name. Check it isn't already taken in https://github.com/RuntimeRepublic/Team-Registry/tree/main/members (capitals don't count, so "Longbow" and "LongBow" are the same).
 4. Lead them to https://github.com/RuntimeRepublic/Team-Registry/new/main/members, have them name the file `<their-github-username>.json`, and paste:
    ```json
    { "format": "member/1", "login": "<their-github-username>", "callsign": "<CallSign>", "approved": "" }

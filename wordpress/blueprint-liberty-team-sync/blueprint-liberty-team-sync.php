@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Blueprint Liberty Team Sync
  * Description: National team registry. Reads the Team-Registry feed from GitHub (data/registry.json), creates each team's private BuddyPress group, and copies its members from GitHub. Shows onboarding, a GitHub work log and a county map by call sign to signed-in members; the public sees counts only. The site is read-only: the work happens in GitHub and AI.
- * Version: 0.23.0
+ * Version: 0.24.0
  * Author: Lean Office Pro LLC for Runtime Republic
  * Requires Plugins: buddypress
  * License: GPL-2.0-or-later
@@ -13,6 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 require_once __DIR__ . '/includes/logic.php';
+require_once __DIR__ . '/includes/callsigns.php';
 require_once __DIR__ . '/includes/header.php';
 
 const BLTS_FIELD_NAME    = 'GitHub username';
@@ -374,9 +375,25 @@ function blts_ensure_county_field() {
 	}
 }
 
+/**
+ * Put the ZIP box on the sign-up form (0.24.0). BuddyPress only shows fields that have a sign-up position;
+ * without one the box was missing while the form still required a ZIP, so nobody could sign up.
+ */
+function blts_zip_on_signup( $fid ) {
+	if ( function_exists( 'bp_xprofile_get_meta' ) && ! bp_xprofile_get_meta( $fid, 'field', 'signup_position' ) ) {
+		bp_xprofile_update_field_meta( $fid, 'signup_position', 2 );
+		wp_cache_delete( 'signup_fields', 'bp_xprofile' );
+	}
+}
+
 /** Required 5-digit "ZIP code" box in the Base profile group, so it is on the sign-up form. Only Me. Created once. */
 function blts_ensure_zip_field() {
-	if ( ! function_exists( 'xprofile_insert_field' ) || blts_field_id( BLTS_ZIP_FIELD ) ) {
+	if ( ! function_exists( 'xprofile_insert_field' ) ) {
+		return;
+	}
+	$have = blts_field_id( BLTS_ZIP_FIELD );
+	if ( $have ) {
+		blts_zip_on_signup( $have );
 		return;
 	}
 	$gid = function_exists( 'bp_xprofile_base_group_id' ) ? (int) bp_xprofile_base_group_id() : 1;
@@ -390,6 +407,7 @@ function blts_ensure_zip_field() {
 	) );
 	if ( $fid ) {
 		bp_xprofile_update_field_meta( $fid, 'default_visibility', 'adminsonly' );
+		blts_zip_on_signup( $fid );
 		bp_xprofile_update_field_meta( $fid, 'allow_custom_visibility', 'disabled' );
 	}
 }
@@ -712,7 +730,6 @@ function blts_apply_member_levels() {
 	$roster = (array) get_option( BLTS_ROSTER_OPTION, array() );
 	$linked = blts_linked_users();
 	$mal    = blts_ensure_mal_group();
-	$name_f = function_exists( 'bp_xprofile_fullname_field_id' ) ? (int) bp_xprofile_fullname_field_id() : 1;
 	$n      = array( 'team' => 0, 'at_large' => 0, 'renamed' => 0 );
 	foreach ( get_users( array( 'fields' => 'ID', 'number' => 2000 ) ) as $uid ) {
 		$uid   = (int) $uid;
@@ -723,17 +740,11 @@ function blts_apply_member_levels() {
 		}
 		$n[ 'team-member' === $level ? 'team' : 'at_large' ]++;
 		$cs = $login ? (string) ( $map[ $login ] ?? '' ) : '';
-		if ( '' !== $cs ) {
-			$u = get_userdata( $uid );
-			if ( $u && $u->display_name !== $cs ) {
-				wp_update_user( array( 'ID' => $uid, 'display_name' => $cs ) );
-				$n['renamed']++;
-			}
-			if ( function_exists( 'xprofile_set_field_data' ) && (string) xprofile_get_field_data( $name_f, $uid ) !== $cs ) {
-				$GLOBALS['blts_setting_name'] = true;
-				xprofile_set_field_data( $name_f, $uid, $cs );
-				unset( $GLOBALS['blts_setting_name'] );
-			}
+		if ( '' !== $cs && (string) get_user_meta( $uid, BLTS_SITE_CS_META, true ) !== $cs ) {
+			update_user_meta( $uid, BLTS_SITE_CS_META, $cs ); // the site keeps GitHub's copy
+		}
+		if ( blts_match_label( $uid ) ) {
+			$n['renamed']++;
 		}
 		if ( $mal && ! groups_is_user_member( $uid, $mal ) ) {
 			groups_join_group( $mal, $uid );
@@ -759,12 +770,13 @@ add_filter( 'xprofile_data_value_before_save', function ( $value, $data_id = 0, 
 	if ( ! $obj || (int) $obj->field_id !== $name_f || ! empty( $GLOBALS['blts_setting_name'] ) ) {
 		return $value;
 	}
-	$cs = blts_user_callsign( (int) $obj->user_id );
+	$gh = blts_user_callsign( (int) $obj->user_id );
+	$cs = blts_label_callsign( (int) $obj->user_id );
 	if ( '' === $cs || $cs === $value ) {
 		return $value;
 	}
 	if ( function_exists( 'bp_core_add_message' ) ) {
-		bp_core_add_message( 'Your name on this site is your call sign (' . $cs . '). To change it, open a pull request on your file in Team-Registry/members.', 'error' );
+		bp_core_add_message( 'Your name on this site is your call sign (' . $cs . '). ' . ( '' !== $gh ? 'To change it, open a pull request on your file in Team-Registry/members.' : 'To change it, ask an admin.' ), 'error' );
 	}
 	return $cs;
 }, 9, 4 );
@@ -845,7 +857,7 @@ function blts_admin_page() {
 			}
 			continue;
 		}
-		echo '<tr><th>' . esc_html( $k ) . '</th><td>' . esc_html( is_bool( $v ) ? ( $v ? 'yes' : 'no' ) : (string) $v ) . '</td></tr>';
+		echo '<tr><th>' . esc_html( $k ) . '</th><td>' . esc_html( is_bool( $v ) ? ( $v ? 'yes' : 'no' ) : ( is_array( $v ) ? wp_json_encode( $v ) : (string) $v ) ) . '</td></tr>';
 	}
 	if ( empty( $log ) ) {
 		echo '<tr><td>No run yet.</td></tr>';
@@ -853,6 +865,17 @@ function blts_admin_page() {
 	echo '</tbody></table><form method="post" style="margin-top:12px">';
 	wp_nonce_field( 'blts_run' );
 	echo '<button class="button button-primary" name="blts_run" value="1">Run now</button></form>';
+	echo '<h2>Call signs to check</h2>';
+	$bad = blts_callsign_report();
+	if ( $bad ) {
+		echo '<table class="widefat" style="max-width:720px"><tbody>';
+		foreach ( $bad as $b ) {
+			echo '<tr><th>' . esc_html( $b[0] ) . '</th><td>' . esc_html( $b[1] ) . '</td></tr>';
+		}
+		echo '</tbody></table>';
+	} else {
+		echo '<p>All call signs match.</p>';
+	}
 	$mode = get_option( BLTS_HEADER_OPTION, 'off' );
 	echo '<h2>Icon header (Plan · Learn · Map · Teams · Act · Me)</h2><p>Items come from the menu named <b>Icon Menu</b> (Appearance &gt; Menus); Me is added automatically. When shown, it replaces the Elementor header. Preview shows it to site admins only.</p><form method="post">';
 	wp_nonce_field( 'blts_header' );
@@ -1786,7 +1809,7 @@ function blts_my_map_content() {
 function blts_default_invite_message() {
 	$msg = "Here's your invitation to BlueprintLiberty.com, the home of our Runtime Republic teams.\n\n"
 		. "When you sign up:\n"
-		. "1. Use your call sign as your username. It shows on team lists instead of your real name, and it can't be changed later.\n"
+		. "1. Pick a call sign. It is the only name the site shows, so don't use your real name. You sign in with your email address.\n"
 		. "2. After you sign in, open Profile > Edit > My Districts and put your GitHub username in the \"GitHub username\" box. That's how the site adds you to your team's private group each night.\n"
 		. "3. While you're there, add your county and state (for example: Sedgwick County, KS) and your district numbers from your state's voter lookup (in Kansas: myvoteinfo.voteks.org/VoterView, then Districts). Your profile never shows them; signed-in members see your call sign on a county map only.\n\n"
 		. "Questions? Reply to the person who invited you.";
