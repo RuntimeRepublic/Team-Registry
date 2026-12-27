@@ -334,3 +334,44 @@ add_action( 'profile_update', function ( $uid ) {
 		blts_match_label( $uid );
 	}
 }, 99 );
+
+/* ---------- Sign in with a call sign, email or username (0.25.3) ---------- */
+
+/** The site user ID for a call sign, or 0. Site call signs first, then GitHub call signs, then the label. Capitals don't count. */
+function blts_user_id_by_callsign( $cs ) {
+	global $wpdb;
+	$k = strtolower( trim( (string) $cs ) );
+	if ( '' === $k ) {
+		return 0;
+	}
+	// phpcs:disable WordPress.DB.DirectDatabaseQuery
+	$uid = (int) $wpdb->get_var( $wpdb->prepare( "SELECT user_id FROM {$wpdb->usermeta} WHERE meta_key = %s AND LOWER(meta_value) = %s LIMIT 1", BLTS_SITE_CS_META, $k ) );
+	if ( $uid ) {
+		return $uid;
+	}
+	$login = array_search( $k, array_map( 'strtolower', blts_callsign_map() ), true );
+	if ( false !== $login && function_exists( 'blts_linked_users' ) ) {
+		$uid = (int) array_search( strtolower( (string) $login ), array_map( 'strtolower', blts_linked_users() ), true );
+		if ( $uid ) {
+			return $uid;
+		}
+	}
+	$uid = (int) $wpdb->get_var( $wpdb->prepare( "SELECT ID FROM {$wpdb->users} WHERE LOWER(display_name) = %s LIMIT 2", $k ) );
+	// phpcs:enable
+	return $uid;
+}
+
+// WordPress already accepts the username and the email. When neither matches, try the call sign.
+add_filter( 'authenticate', function ( $user, $username, $password ) {
+	if ( $user instanceof WP_User || '' === (string) $username || '' === (string) $password || is_email( $username ) ) {
+		return $user;
+	}
+	$uid = blts_user_id_by_callsign( $username );
+	$u   = $uid ? get_userdata( $uid ) : false;
+	return $u ? wp_authenticate_username_password( null, $u->user_login, $password ) : $user;
+}, 30, 3 );
+
+// Say so on the sign-in box.
+add_filter( 'gettext', function ( $t, $text, $domain ) {
+	return ( 'default' === $domain && 'Username or Email Address' === $text ) ? 'Call sign, email or username' : $t;
+}, 10, 3 );
