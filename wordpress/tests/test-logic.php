@@ -208,4 +208,8 @@ check( 'dots backfill: 7 weeks in a row in the feed = Level 7', 'gold7' === ( fu
 check( 'dots backfill: no work in the feed = blue start', blts_dot_start( '2026-12-27' ) === blts_dot_start_from( '2026-12-27', array() ) );
 check( 'dots backfill: weeks older than 90 days are ignored', '2026-12-14' === blts_dot_start_from( '2026-12-27', array( '2026-08-03', '2026-12-21' ) )['w'] );
 check( 'dots: number inside stops at 9+', '7' === blts_dot_number( 7 ) && '9' === blts_dot_number( 9 ) && '9+' === blts_dot_number( 12 ) );
+check( 'plan: weeks start Sunday', '2026-12-27' === blts_week_sunday( '2026-12-27' ) && '2026-12-27' === blts_week_sunday( '2027-01-02' ) && '2027-01-03' === blts_week_sunday( '2027-01-03' ) );
+$pl = blts_plan_parse( "- [ ] Letter: President Trump, LTR-0006 | https://github.com/x\n## Week of 2027-01-05\n- [x] Team task: review a post\n- [-] something dropped\nnot an item", '2026-12-29' );
+check( 'plan: parsed into weeks with kinds, status and links', 1 === count( $pl['2026-12-27'] ) && 'letter' === $pl['2026-12-27'][0]['kind'] && 'President Trump, LTR-0006' === $pl['2026-12-27'][0]['text'] && 'https://github.com/x' === $pl['2026-12-27'][0]['link'] && 'done' === $pl['2027-01-03'][0]['status'] && 'team' === $pl['2027-01-03'][0]['kind'] && 'dropped' === $pl['2027-01-03'][1]['status'] && 'other' === $pl['2027-01-03'][1]['kind'] );
+check( 'plan: counts leave out dropped items', array( 1, 1 ) === blts_plan_counts( $pl['2027-01-03'] ) );
 exit( $fail ? 1 : 0 );

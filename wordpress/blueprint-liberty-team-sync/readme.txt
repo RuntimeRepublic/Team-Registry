@@ -82,6 +82,7 @@ Install: Plugins > Add New > Upload Plugin > choose blueprint-liberty-team-sync.
 
 0.18.1: Tax tables end with: This data was pulled from the best available online sources and may not match county records.
 
+0.32.0: Weekly plan box on the member's own profile, under the icon bar: "5 or more items you plan this week to defend liberty and increase your spending power." The member's AI writes the plan as a list (a copy box gives the prompt and format); the member pastes it, ticks items done or dropped, and switches between weeks with tabs (Sunday to Saturday). Private to the member. Letters answered list at the bottom; Log a letter saves the office, issue and dates plus a fingerprint (SHA-256) of the front and back photos made in the browser; the photos never leave the member's computer.
 0.31.3: The header's Me menu gains "Settings: password and email" (straight to the profile's Settings tab) and "Find a team".
 0.31.2: The number inside a member dot stops at 9+ so it always fits; the words beside it keep the real level (Level 12).
 0.31.1: Member dots count back. A member's level now counts every week in a row of team work still in GitHub's 90-day feed, not only weeks since the dots went live (Dec 26). Everyone is recounted once on the next GitHub read (Longbow: Level 7).
