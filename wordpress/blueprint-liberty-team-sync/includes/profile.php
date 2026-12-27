@@ -30,18 +30,42 @@ add_filter( 'generate_sidebar_layout', function ( $layout ) {
 	return blts_is_bp_page() ? 'no-sidebar' : $layout;
 } );
 
-// 0.26.1: the site's Elementor page template has its own right-hand column (Table of Contents, newsletter box),
-// so the theme setting alone left it showing. On BuddyPress pages, hide every column beside the one holding
-// BuddyPress and let that one fill the row.
+// 0.27.0 tool pages (James, 2026-12-27): pages that are tools, not reading, get one column like member pages.
+// Their slugs can be changed with the blts_tool_pages filter.
+function blts_is_tool_page() {
+	$slugs = (array) apply_filters( 'blts_tool_pages', array( 'how-to-train-your-ai', 'team-registry' ) );
+	return is_page( $slugs );
+}
+
+// 0.27.0 TOC rule (James, 2026-12-27): a post shows its Table of Contents only with at least 800 words and 4 section headings.
+function blts_post_needs_toc( $post ) {
+	$html = (string) ( $post->post_content ?? '' );
+	return blts_toc_rule( str_word_count( wp_strip_all_tags( $html ) ), preg_match_all( '/<h[2-4][\s>]/i', $html ) );
+}
+
+// One column: the site's Elementor page template has its own right-hand column (Table of Contents, newsletter box),
+// so the theme setting alone left it showing (0.26.1). Member, group, sign-up, activation and tool pages hide every
+// column beside the one holding the page's content and let it fill the row. Posts that fail the TOC rule hide the TOC only.
 add_action( 'wp_head', function () {
-	if ( ! blts_is_bp_page() ) {
+	$main = '';
+	if ( blts_is_bp_page() ) {
+		$main = '#buddypress';
+	} elseif ( blts_is_tool_page() ) {
+		$main = '.elementor-widget-theme-post-content';
+	}
+	if ( '' !== $main ) {
+		$has = ':has(' . $main . ')';
+		$not = ':not(' . $has . ')';
+		echo '<style id="blts-onecol">'
+			. '.e-con-inner' . $has . '>.e-con' . $not . ',.e-con:has(>.e-con ' . $main . ')>.e-con' . $not . ',.elementor-section' . $has . ' .elementor-column' . $not . '{display:none!important}'
+			. '.e-con-inner' . $has . '>.e-con' . $has . ',.e-con:has(>.e-con ' . $main . ')>.e-con' . $has . '{--width:100%!important;width:100%!important;max-width:100%!important;flex-basis:100%!important}'
+			. '.elementor-section' . $has . ' .elementor-column' . $has . '{width:100%!important}'
+			. '</style>';
 		return;
 	}
-	echo '<style id="blts-onecol">'
-		. '.e-con-inner:has(#buddypress)>.e-con:not(:has(#buddypress)),.e-con:has(>.e-con #buddypress)>.e-con:not(:has(#buddypress)),.elementor-section:has(#buddypress) .elementor-column:not(:has(#buddypress)){display:none!important}'
-		. '.e-con-inner:has(#buddypress)>.e-con:has(#buddypress),.e-con:has(>.e-con #buddypress)>.e-con:has(#buddypress){--width:100%!important;width:100%!important;max-width:100%!important;flex-basis:100%!important}'
-		. '.elementor-section:has(#buddypress) .elementor-column:has(#buddypress){width:100%!important}'
-		. '</style>';
+	if ( is_singular( 'post' ) && ! blts_post_needs_toc( get_queried_object() ) ) {
+		echo '<style id="blts-no-toc">.elementor-widget-table-of-contents{display:none!important}</style>';
+	}
 } );
 
 /* ---------- Debt clock ---------- */

@@ -183,4 +183,5 @@ check( 'finish: 3 of 5, next is GitHub, not finished', 3 === $f['done'] && 5 ===
 $f = blts_finish_steps( true, true, true, 3, true );
 check( 'finish: on a roster with 3 teams = finished and both stretch goals', $f['finished'] && 5 === $f['done'] && '' === $f['next'] && array( true, true ) === $f['stretch'] );
 check( 'finish: teams without a roster place are not stretch goals', array( false, false ) === blts_finish_steps( true, true, true, 2, false )['stretch'] );
+check( 'toc: 800 words and 4 headings', blts_toc_rule( 800, 4 ) && ! blts_toc_rule( 799, 10 ) && ! blts_toc_rule( 2400, 3 ) );
 exit( $fail ? 1 : 0 );
