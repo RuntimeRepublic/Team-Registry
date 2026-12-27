@@ -236,10 +236,28 @@ function blts_join_admin_html( $team, $t, $gid, $me ) {
 			$date = wp_date( 'Y-m-d' );
 			list( $rf, $rt ) = blts_roster_file( (string) ( $t['roster'] ?? 'login' ), $cs, $login, $date );
 			$has_cs = isset( blts_callsign_map()[ strtolower( $login ) ] );
-			$rows .= '<span class="muted">Approved. Finish on GitHub (each link opens a filled-in page; click Commit, or Propose a pull request):</span><ol>'
-				. ( $has_cs ? '' : '<li><a href="' . esc_attr( blts_gh_new_file_url( 'RuntimeRepublic/Team-Registry', 'members', strtolower( $login ) . '.json', wp_json_encode( array( 'format' => 'member/1', 'login' => strtolower( $login ), 'callsign' => $cs, 'approved' => $date ), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ) . "\n" ) ) . '" target="_blank" rel="noopener">Add the call sign file in Team-Registry</a></li>' )
-				. '<li><a href="https://github.com/orgs/RuntimeRepublic/people" target="_blank" rel="noopener">Invite ' . esc_html( $login ) . ' to the RuntimeRepublic organization</a> (Invite member)</li>'
-				. '<li><a href="' . esc_attr( blts_gh_new_file_url( (string) $t['repo'], (string) $t['members_path'], $rf, $rt ) ) . '" target="_blank" rel="noopener">Add ' . esc_html( $rf ) . ' to the team roster</a></li></ol>'
+			$cs_url  = blts_gh_new_file_url( 'RuntimeRepublic/Team-Registry', 'members', strtolower( $login ) . '.json', wp_json_encode( array( 'format' => 'member/1', 'login' => strtolower( $login ), 'callsign' => $cs, 'approved' => $date ), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ) . "\n" );
+			$ros_url = blts_gh_new_file_url( (string) $t['repo'], (string) $t['members_path'], $rf, $rt );
+			$on_team = groups_is_user_member( $uid, $gid );
+			$link    = function ( $url, $text ) {
+				return '<a href="' . esc_attr( $url ) . '" target="_blank" rel="noopener">' . esc_html( $text ) . '</a>';
+			};
+			$status  = function ( $done, $word ) {
+				return $done ? blts_mark( true ) . ' Done' : blts_mark( false ) . ' ' . esc_html( $word );
+			};
+			// 0.30.4 (James): a table with the steps in order, what to click and whether each is done.
+			$steps = array(
+				array( '1', $link( $cs_url, 'Add the call sign file' ) . '<br><span class="muted">Team-Registry/members/' . esc_html( strtolower( $login ) ) . '.json</span>', 'Check the file shows login <b>' . esc_html( strtolower( $login ) ) . '</b> and call sign <b>' . esc_html( $cs ) . '</b>. Click <b>Commit changes…</b>, choose <b>Create a new branch… and start a pull request</b>, then <b>Propose changes</b>. Merge once the check passes.', $status( $has_cs, 'To do' ) ),
+				array( '2', $link( 'https://github.com/orgs/RuntimeRepublic/people', 'Invite to the organization' ) . '<br><span class="muted">RuntimeRepublic › People</span>', 'Click <b>Invite member</b>, type <b>' . esc_html( $login ) . '</b>, pick the role <b>Member</b>, and send. GitHub emails the invitation; it expires in 7 days.', $status( false, 'Check on GitHub' ) ),
+				array( '3', $link( $ros_url, 'Add to the team roster' ) . '<br><span class="muted">' . esc_html( $t['repo'] . '/' . trim( (string) $t['members_path'], '/' ) . '/' . $rf ) . '</span>', 'Check the file has three lines: # ' . esc_html( $cs ) . ', Role: member, Joined: ' . esc_html( $date ) . '. Click <b>Commit changes…</b> and commit.', $status( $on_team, 'To do' ) ),
+				array( '4', '<b>Wait for the sync</b>', 'Within the hour after steps 1 and 3 are merged (or click <b>Refresh from GitHub</b> in Tools › Team Sync), the member joins this group and their finish line turns gold.', $status( $on_team, 'Waiting' ) ),
+			);
+			$rows .= '<p class="muted" style="margin:6px 0">Approved. Do these <b>in order</b>, signed in to GitHub as yourself (a team admin), not as the new member:</p>'
+				. '<div style="overflow-x:auto"><table class="blts-steps" style="width:100%;border-collapse:collapse;font-size:13px"><tr><th style="text-align:left;padding:6px;border-bottom:1px solid #D4A017">Step</th><th style="text-align:left;padding:6px;border-bottom:1px solid #D4A017">Open</th><th style="text-align:left;padding:6px;border-bottom:1px solid #D4A017">What to do there</th><th style="text-align:left;padding:6px;border-bottom:1px solid #D4A017">Status</th></tr>';
+			foreach ( $steps as $st ) {
+				$rows .= '<tr><td style="padding:6px;vertical-align:top;border-bottom:1px solid rgba(255,255,255,.15)"><b>' . $st[0] . '</b></td><td style="padding:6px;vertical-align:top;border-bottom:1px solid rgba(255,255,255,.15)">' . $st[1] . '</td><td style="padding:6px;vertical-align:top;border-bottom:1px solid rgba(255,255,255,.15)">' . $st[2] . '</td><td style="padding:6px;vertical-align:top;white-space:nowrap;border-bottom:1px solid rgba(255,255,255,.15)">' . $st[3] . '</td></tr>';
+			}
+			$rows .= '</table></div><p class="muted">Status for steps 1, 3 and 4 updates by itself after the hourly sync. Step 2 can\'t be seen from here yet: check the organization\'s People page.</p>'
 				. blts_join_form( $team, 'blts_join_answer', array( 'uid' => $uid, 'do' => 'clear' ), 'Done, remove from this list', 'plain' );
 		}
 		$rows .= '</li>';
