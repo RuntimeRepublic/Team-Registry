@@ -161,4 +161,9 @@ check( 'dots: saved state matches a full count', blts_dot_now( $sv, $wk, '2027-0
 $a = blts_dot_now( $s0, array( '2027-01-04' ), '2027-01-18' );
 check( 'dots: late data for last week still counts', 'gold2' === ( function ( $d ) { return $d['kind'] . $d['level']; } )( blts_dot_now( $a['settled'], array( '2027-01-04', '2027-01-11' ), '2027-01-19' )['dot'] ) );
 check( 'weeks feed: bad entries dropped, missing feed is null', array( 'jhodges07' => array( '2026-12-21' ) ) === blts_clean_weeks( array( 'JHodges07' => array( '2026-12-21', '2026-12-22', '<x>', 5 ), 'bad login' => array() ) ) && null === blts_clean_weeks( null ) );
+// 0.26.0: logged work on the Log tab
+$wk = blts_extras( array( 'work' => array( array( 'date' => '2026-12-26', 'login' => 'jhodges07', 'text' => 'Second check', 'title' => '<b>Start</b> date', 'url' => 'https://github.com/RuntimeRepublic/Team-Registry/issues/50' ), array( 'date' => 'x', 'login' => 'a' ), array( 'date' => '2026-12-26', 'login' => 'a', 'url' => 'https://evil.example/' ), 'junk' ) ) )['work'];
+check( 'work: cleaned, bad rows and links dropped', 2 === count( $wk ) && 'Start date' === $wk[0]['title'] && '' === $wk[1]['url'] );
+$lg = blts_log_events( array( array( 'date' => '2026-12-27', 'title' => 'c' ), array( 'date' => '2026-12-20', 'title' => 'd' ) ), array( array( 'date' => '2026-12-26', 'title' => 'w' ) ) );
+check( 'log: both sources, newest first', array( 'c', 'w', 'd' ) === array_column( $lg, 'title' ) && array() === blts_log_events( null, null ) );
 exit( $fail ? 1 : 0 );

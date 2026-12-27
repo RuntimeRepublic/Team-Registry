@@ -228,6 +228,18 @@ if ( ! defined( 'BLTS_LOGIC' ) ) {
 		return array( 'pins' => array_values( $pins ), 'unplaced' => $unplaced );
 	}
 
+	/** The Log tab: the team's own feed plus work logged in Team-Registry, newest first. */
+	function blts_log_events( $events, $work ) {
+		$all = array_values( array_merge( (array) $work, (array) $events ) );
+		$i   = array_keys( $all );
+		usort( $i, function ( $a, $b ) use ( $all ) {
+			return strcmp( (string) ( $all[ $b ]['date'] ?? '' ), (string) ( $all[ $a ]['date'] ?? '' ) ) ?: $a - $b;
+		} );
+		return array_map( function ( $k ) use ( $all ) {
+			return $all[ $k ];
+		}, $i );
+	}
+
 	/** Only keep https://github.com/ links from the activity file. */
 	function blts_safe_link( $url ) {
 		return ( is_string( $url ) && preg_match( '~^https://github\.com/[A-Za-z0-9._/#?=&-]+$~', $url ) ) ? $url : '';
@@ -242,7 +254,7 @@ if ( ! defined( 'BLTS_LOGIC' ) ) {
 		$date = function ( $v ) {
 			return ( is_string( $v ) && preg_match( '/^\d{4}-\d{2}-\d{2}$/', $v ) ) ? $v : '';
 		};
-		$out = array( 'story' => array(), 'calendar' => array(), 'state' => null, 'ideas' => array(), 'days_left' => null, 'deadline' => '' );
+		$out = array( 'story' => array(), 'calendar' => array(), 'state' => null, 'ideas' => array(), 'work' => array(), 'days_left' => null, 'deadline' => '' );
 		foreach ( array_slice( (array) ( $e['story'] ?? array() ), 0, 3 ) as $para ) {
 			$para = $str( $para, 1500 );
 			if ( '' !== $para ) {
@@ -278,6 +290,11 @@ if ( ! defined( 'BLTS_LOGIC' ) ) {
 				continue;
 			}
 			$out['ideas'][] = array( 'title' => $str( $i['title'] ?? '', 120 ), 'url' => blts_safe_link( $i['url'] ?? '' ), 'login' => preg_match( '/^[A-Za-z0-9-]{1,39}$/', (string) ( $i['login'] ?? '' ) ) ? $i['login'] : null, 'votes' => (int) ( $i['votes'] ?? 0 ), 'replies' => (int) ( $i['replies'] ?? 0 ), 'date' => $date( $i['date'] ?? '' ) );
+		}
+		foreach ( array_slice( (array) ( $e['work'] ?? array() ), 0, 40 ) as $w ) {
+			if ( is_array( $w ) && '' !== $date( $w['date'] ?? '' ) && preg_match( '/^[A-Za-z0-9-]{1,39}$/', (string) ( $w['login'] ?? '' ) ) ) {
+				$out['work'][] = array( 'date' => $w['date'], 'login' => $w['login'], 'type' => 'work', 'text' => $str( $w['text'] ?? '', 60 ), 'title' => $str( $w['title'] ?? '', 120 ), 'url' => blts_safe_link( $w['url'] ?? '' ) );
+			}
 		}
 		$out['days_left'] = isset( $e['days_left'] ) && is_numeric( $e['days_left'] ) ? (int) $e['days_left'] : null;
 		$out['deadline']  = $date( $e['deadline'] ?? '' );

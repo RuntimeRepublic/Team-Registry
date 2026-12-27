@@ -36,7 +36,7 @@ function daysLeft(deadline, today) {
   return Math.round((Date.parse(deadline + 'T00:00:00Z') - Date.parse(today + 'T00:00:00Z')) / 86400000);
 }
 
-function buildEntry(folder, activity, discussions, today) {
+function buildEntry(folder, activity, discussions, today, work) {
   const t = folder.team;
   return {
     slug: t.slug, name: t.name, level: t.level, place: t.place || '', topics: t.topics || [], goal: t.goal || '',
@@ -46,7 +46,8 @@ function buildEntry(folder, activity, discussions, today) {
     calendar: upcoming(folder.calendar, today),
     state: folder.state || null,
     activity: activity && activity.format === 'activity/1' ? { onboarding: activity.onboarding || [], counts: activity.counts || {}, events: activity.events || [], updated: activity.updated || null } : null,
-    ideas: ideasFor(t.slug, discussions)
+    ideas: ideasFor(t.slug, discussions),
+    work: work || []
   };
 }
 
@@ -62,12 +63,12 @@ function readMembers(root) {
   return out;
 }
 
-function build({ root, activities, discussions, today, active_weeks }) {
+function build({ root, activities, discussions, today, active_weeks, work }) {
   const slugs = fs.readdirSync(path.join(root, 'teams')).filter((s) => fs.statSync(path.join(root, 'teams', s)).isDirectory()).sort();
   const teams = [];
   for (const slug of slugs) {
     const f = readTeamFolder(root, slug);
-    if (f) teams.push(buildEntry(f, activities[slug] || null, discussions, today));
+    if (f) teams.push(buildEntry(f, activities[slug] || null, discussions, today, (work || {})[slug]));
   }
   return { format: 'registry/1', updated: today, teams, members: readMembers(root), active_weeks: active_weeks || null, rule: 'GitHub usernames, approved call signs (members/), the weeks each approved member did team work, and public links only; no personal data. The website shows call signs to signed-in team members only. Built automatically; do not edit by hand.' };
 }
