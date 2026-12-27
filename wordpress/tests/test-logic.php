@@ -189,4 +189,10 @@ check( 'login: no target or the dashboard goes to the profile', $pr === blts_log
 check( 'login: a page they were on the way to is kept', 'https://example.com/groups/team-kansas/' === blts_login_target( 'https://example.com/groups/team-kansas/', $ad, $pr ) );
 check( 'github login: plain, @ and profile link are tidied', 'NewGuy-RR' === blts_github_login( ' NewGuy-RR ' ) && 'NewGuy-RR' === blts_github_login( '@NewGuy-RR' ) && 'NewGuy-RR' === blts_github_login( 'https://github.com/NewGuy-RR/' ) );
 check( 'github login: emails, spaces, double hyphens and too long are refused', '' === blts_github_login( 'rr_tester@blueprintliberty.com' ) && '' === blts_github_login( 'New Guy' ) && '' === blts_github_login( 'new--guy' ) && '' === blts_github_login( '-newguy' ) && '' === blts_github_login( str_repeat( 'a', 40 ) ) );
+$now = 1800000000;
+check( 'join: member, locked and ask', 'member' === blts_join_view( true, false, null, $now ) && 'locked' === blts_join_view( false, false, null, $now ) && 'ask' === blts_join_view( false, true, null, $now ) );
+check( 'join: waiting turns late after 7 days', 'waiting' === blts_join_view( false, true, array( 'st' => 'wait', 't' => $now - 6 * 86400 ), $now ) && 'late' === blts_join_view( false, true, array( 'st' => 'wait', 't' => $now - 8 * 86400 ), $now ) );
+check( 'join: approved and denied', 'approved' === blts_join_view( false, true, array( 'st' => 'yes', 't' => 1 ), $now ) && 'denied' === blts_join_view( false, true, array( 'st' => 'no', 't' => 1 ), $now ) );
+check( 'join: new-file link is filled in', 'https://github.com/RuntimeRepublic/Team-Sedgwick-County/new/main/members?filename=NewGuy.md&value=%23%20NewGuy' === blts_gh_new_file_url( 'RuntimeRepublic/Team-Sedgwick-County', 'members/', 'NewGuy.md', '# NewGuy' ) );
+check( 'join: roster file by call sign or login', array( 'NewGuy.md', "# NewGuy\nRole: member\nJoined: 2026-12-27\n" ) === blts_roster_file( 'callsign', 'NewGuy', 'NewGuy-RR', '2026-12-27' ) && 'NewGuy-RR.md' === blts_roster_file( 'login', 'NewGuy', 'NewGuy-RR', '2026-12-27' )[0] );
 exit( $fail ? 1 : 0 );

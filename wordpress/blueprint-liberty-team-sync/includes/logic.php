@@ -700,3 +700,47 @@ if ( ! function_exists( 'blts_github_login' ) ) {
 		return preg_match( '/^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/', $s ) ? $s : '';
 	}
 }
+
+if ( ! function_exists( 'blts_join_view' ) ) {
+	/**
+	 * 0.29.0 Ask to join: what a member sees on one team's page.
+	 * $req: null or array( 'st' => 'wait'|'yes'|'no', 't' => asked time ). Returns one of:
+	 * 'member' (already on the team), 'locked' (no GitHub username yet), 'ask', 'waiting', 'late' (waiting over 7 days,
+	 * so it has moved up to Longbow), 'approved', 'denied'.
+	 */
+	function blts_join_view( $on_team, $has_github, $req, $now ) {
+		if ( $on_team ) {
+			return 'member';
+		}
+		if ( ! $has_github ) {
+			return 'locked';
+		}
+		if ( ! is_array( $req ) || empty( $req['st'] ) ) {
+			return 'ask';
+		}
+		if ( 'yes' === $req['st'] ) {
+			return 'approved';
+		}
+		if ( 'no' === $req['st'] ) {
+			return 'denied';
+		}
+		return ( (int) $now - (int) ( $req['t'] ?? $now ) ) > 7 * 86400 ? 'late' : 'waiting';
+	}
+}
+
+if ( ! function_exists( 'blts_gh_new_file_url' ) ) {
+	/** GitHub's "create a new file" page, filled in. Someone without write access gets a pull request instead. */
+	function blts_gh_new_file_url( $repo, $dir, $filename, $value ) {
+		$dir = trim( (string) $dir, '/' );
+		return 'https://github.com/' . $repo . '/new/main' . ( '' !== $dir ? '/' . $dir : '' )
+			. '?filename=' . rawurlencode( (string) $filename ) . '&value=' . rawurlencode( (string) $value );
+	}
+}
+
+if ( ! function_exists( 'blts_roster_file' ) ) {
+	/** The roster file for a new member: array( file name, text ). Call-sign rosters name the file by call sign. */
+	function blts_roster_file( $roster, $callsign, $login, $date ) {
+		$name = 'callsign' === $roster ? (string) $callsign : (string) $login;
+		return array( $name . '.md', '# ' . $callsign . "\nRole: member\nJoined: " . $date . "\n" );
+	}
+}
