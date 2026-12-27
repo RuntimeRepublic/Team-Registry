@@ -148,7 +148,7 @@ function blts_find_row_html( $r, $uid ) {
 		} elseif ( 'waiting' === $view || 'late' === $view ) {
 			$h .= '<p>' . blts_mark( false ) . ' Request sent ' . esc_html( blts_join_date( $req['t'] ) ) . '. <a href="' . esc_url( home_url( '/groups/' . $r['slug'] . '/#blts-join' ) ) . '">See it</a></p>';
 		} elseif ( 'approved' === $view ) {
-			$h .= '<p>' . blts_mark( true ) . ' Approved. Watch for GitHub\'s invitation email.</p>';
+			$h .= '<p>' . blts_mark( true ) . ' Approved. <a href="' . esc_url( BLTS_ORG_INVITE ) . '" target="_blank" rel="noopener">Accept your GitHub invitation</a> (check spam if the email didn\'t come).</p>';
 		} else {
 			$h .= '<p class="muted">Not this time. Try another team.</p>';
 		}

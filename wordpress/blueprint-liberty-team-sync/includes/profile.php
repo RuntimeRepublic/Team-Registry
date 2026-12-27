@@ -60,6 +60,8 @@ add_action( 'wp_head', function () {
 			. '.e-con-inner' . $has . '>.e-con' . $not . ',.e-con:has(>.e-con ' . $main . ')>.e-con' . $not . ',.elementor-section' . $has . ' .elementor-column' . $not . '{display:none!important}'
 			. '.e-con-inner' . $has . '>.e-con' . $has . ',.e-con:has(>.e-con ' . $main . ')>.e-con' . $has . '{--width:100%!important;width:100%!important;max-width:100%!important;flex-basis:100%!important}'
 			. '.elementor-section' . $has . ' .elementor-column' . $has . '{width:100%!important}'
+			// 0.31.0: no post cards on member and group pages (they pushed the finish line off the page).
+			. ( blts_is_bp_page() ? '.elementor-widget-posts,.elementor-widget-loop-grid,.elementor-widget-archive-posts,.elementor-widget-portfolio{display:none!important}' : '' )
 			. '</style>';
 		return;
 	}
@@ -422,6 +424,10 @@ function blts_next_step_item( $uid ) {
 }
 
 function blts_team_step_help( $uid ) {
+	$ok = blts_join_approved_for( $uid );
+	if ( $ok ) {
+		return array( 'Join the RuntimeRepublic organization', BLTS_ORG_INVITE, 'Approved! Accept GitHub\'s invitation (check spam if the email didn\'t come). After the team adds you to its roster, this turns gold within the hour.' );
+	}
 	$open = function_exists( 'blts_join_open_for' ) ? blts_join_open_for( $uid ) : null;
 	if ( $open ) {
 		$t = blts_teams()[ $open['team'] ] ?? array( 'name' => $open['team'] );
@@ -447,3 +453,34 @@ add_action( 'bp_after_member_home_content', function () {
 	echo $h . '</ul></section>'; // phpcs:ignore WordPress.Security.EscapeOutput -- built from escaped parts.
 }, 20 );
 
+/* ---------- Onboarding polish (0.31.0, James 2026-12-27) ---------- */
+
+const BLTS_ORG_INVITE = 'https://github.com/orgs/RuntimeRepublic/invitation';
+
+/** The member's approved request that's still waiting on GitHub, if any. */
+function blts_join_approved_for( $uid ) {
+	if ( ! function_exists( 'blts_join_all' ) ) {
+		return null;
+	}
+	foreach ( blts_join_all() as $req ) {
+		if ( (int) $req['uid'] === (int) $uid && 'yes' === $req['st'] ) {
+			return $req;
+		}
+	}
+	return null;
+}
+
+/** "Join the RuntimeRepublic organization" button with the spam note, for approved members. */
+function blts_org_invite_html() {
+	return '<p><a class="button" href="' . esc_url( BLTS_ORG_INVITE ) . '" target="_blank" rel="noopener">Join the RuntimeRepublic organization on GitHub</a></p>'
+		. '<p class="muted">Sign in to GitHub first, as yourself. The button opens your invitation once a team admin has sent it. No email from GitHub? Check your spam folder; invitations expire after 7 days.</p>';
+}
+
+// The call sign under the profile picture. BuddyPress Nouveau shows no name there while Activity is off.
+add_action( 'bp_before_member_header_meta', function () {
+	$uid = function_exists( 'bp_displayed_user_id' ) ? (int) bp_displayed_user_id() : 0;
+	$cs  = $uid ? blts_label_callsign( $uid ) : '';
+	if ( '' !== $cs ) {
+		echo '<h2 class="blts-callsign" style="margin:0 0 4px;color:#D4A017;font-size:24px;line-height:1.2">' . esc_html( $cs ) . '</h2>';
+	}
+} );
