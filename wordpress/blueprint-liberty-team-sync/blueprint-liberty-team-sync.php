@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Blueprint Liberty Team Sync
  * Description: National team registry. Reads the Team-Registry feed from GitHub (data/registry.json), creates each team's private BuddyPress group, and copies its members from GitHub. Shows onboarding, a GitHub work log and a county map by call sign to signed-in members; the public sees counts only. The site is read-only: the work happens in GitHub and AI.
- * Version: 0.28.0
+ * Version: 0.28.1
  * Author: Lean Office Pro LLC for Runtime Republic
  * Requires Plugins: buddypress
  * License: GPL-2.0-or-later
@@ -1225,7 +1225,7 @@ function blts_map_html( $logins, $names = true, $opts = array() ) {
 		. 'svg.addEventListener("wheel",function(e){e.preventDefault();zoomAt(e.deltaY<0?0.8:1.25,pt(e.clientX,e.clientY))},{passive:false});'
 		. 'var drag=null;svg.addEventListener("pointerdown",function(e){if(e.pointerType==="touch")return;drag={x:e.clientX,y:e.clientY,v:cur.slice()};svg.setPointerCapture(e.pointerId);svg.style.cursor="grabbing"});'
 		. 'svg.addEventListener("pointermove",function(e){if(!drag)return;var r=svg.getBoundingClientRect();setVB([drag.v[0]-(e.clientX-drag.x)/r.width*drag.v[2],drag.v[1]-(e.clientY-drag.y)/r.height*drag.v[3],drag.v[2],drag.v[3]])});'
-		. 'svg.addEventListener("pointerup",function(e){var moved=drag&&Math.abs(e.clientX-drag.x)+Math.abs(e.clientY-drag.y)>4;drag=null;svg.style.cursor="grab";if(!moved){if(onTap&&onTap(e.clientX,e.clientY))return;spot(e.clientX,e.clientY)}});'
+		. 'svg.addEventListener("pointerup",function(e){var moved=drag&&Math.abs(e.clientX-drag.x)+Math.abs(e.clientY-drag.y)>4;drag=null;svg.style.cursor="grab";if(!moved){if(onTap&&!(typeof cmpBox!=="undefined"&&cmpBox&&cmpBox.checked)&&onTap(e.clientX,e.clientY))return;spot(e.clientX,e.clientY)}});'
 		. 'var out=document.getElementById("' . $id . '-spot");'
 		. 'function esc(t){return String(t).replace(/[<>"]/g,function(c){return {"<":"&lt;",">":"&gt;","\\"":"&quot;"}[c]})}'
 		. 'function spot(cx,cy){var p=pt(cx,cy);if(cmpBox&&cmpBox.checked)cmpClick(p);else spotAt(p)}'
