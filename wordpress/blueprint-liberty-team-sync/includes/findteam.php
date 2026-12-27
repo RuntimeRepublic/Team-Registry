@@ -33,16 +33,16 @@ function blts_runtime_bar_html( $rt, $team_name = '' ) {
 	foreach ( blts_runtime_stage_list() as $n => $st ) {
 		$m = $marks[ $n ];
 		if ( 'filled' === $m ) {
-			$shape = '<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="#D4A017" stroke="#D4A017" stroke-width="2"/><path d="M6 10.4l2.6 2.6L14 7.6" fill="none" stroke="#1B2A4A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+			$shape = '<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="#D4A017" stroke="#D4A017" stroke-width="2"/><path d="M6 10.4l2.6 2.6L14 7.6" fill="none" stroke="#1B2A4A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 			$word  = 'working on it';
 		} elseif ( 'outline' === $m ) {
-			$shape = '<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" stroke="#D4A017" stroke-width="2"/></svg>';
+			$shape = '<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" stroke="#D4A017" stroke-width="2"/></svg>';
 			$word  = 'supports';
 		} else {
-			$shape = '<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" stroke="#8a97b3" stroke-width="1.5" stroke-dasharray="3 3"/></svg>';
+			$shape = '<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" stroke="#8a97b3" stroke-width="1.5" stroke-dasharray="3 3"/></svg>';
 			$word  = 'not this team';
 		}
-		$h .= '<span class="blts-rstage" title="' . esc_attr( $n . '. ' . $st[0] . ': ' . $word ) . '">' . $shape . '<span>' . (int) $n . '. ' . esc_html( $st[0] ) . '</span><em>' . esc_html( $word ) . '</em></span>';
+		$h .= '<span class="blts-rstage is-' . esc_attr( $m ) . '" title="' . esc_attr( $n . '. ' . $st[0] . ': ' . $word ) . '">' . $shape . '<b>' . (int) $n . '. ' . esc_html( $st[0] ) . '</b><em>' . esc_html( $word ) . '</em></span>';
 	}
 	$h .= '</div>';
 	foreach ( $rt['bills'] as $b ) {
@@ -58,10 +58,18 @@ function blts_runtime_bar_html( $rt, $team_name = '' ) {
 function blts_find_css() {
 	return '<style>'
 		// The map's .blts svg rule (full width, dark box) must not reach these small marks.
-		. '.blts .blts-rbar svg,.blts .blts-mk{width:18px!important;height:18px!important;max-width:none;background:none!important;border-radius:0;display:inline-block;vertical-align:middle}'
-		. '.blts-rbar{display:flex;flex-wrap:wrap;gap:6px 14px;margin:8px 0 2px}'
-		. '.blts-rstage{display:inline-flex;align-items:center;gap:5px;font-size:13px;white-space:nowrap}.blts-rstage em{font-style:normal;opacity:.75;font-size:11px}'
-		. '.blts-rstage svg{flex:none}.blts-rbill{margin:2px 0 0;font-size:12px}'
+		. '.blts .blts-rbar svg,.blts .blts-mk{width:20px!important;height:20px!important;max-width:none;background:none!important;border-radius:0;display:block;margin:0 auto 3px}'
+		. '.blts .blts-mk{display:inline-block;width:16px!important;height:16px!important;margin:0;vertical-align:-3px}'
+		// Five equal boxes in one row, each the same size: icon, step name, what it means for this team.
+		. '.blts-rbar{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:10px 0 4px;max-width:560px}'
+		. '.blts-rstage{display:flex;flex-direction:column;align-items:center;text-align:center;padding:6px 4px;border:1px solid rgba(212,160,23,.35);border-radius:8px;min-height:74px}'
+		. '.blts-rstage b{font-size:11px;line-height:1.25;font-weight:600}.blts-rstage em{font-style:normal;font-size:10px;opacity:.75;margin-top:2px}'
+		. '.blts-rstage.is-filled{border-color:#D4A017;border-width:2px}'
+		. '.blts-rbill{margin:2px 0 0;font-size:12px}'
+		// Team card head: the team's banner with its picture on top, like its group page.
+		. '.blts-ft-head{position:relative;height:84px;border-radius:10px;background:#0f1a33 center/cover no-repeat;margin:0 0 30px}'
+		. '.blts-ft-head img{position:absolute;left:12px;bottom:-24px;width:56px!important;height:56px!important;border-radius:10px;border:2px solid #D4A017;background:#1b2a4a;object-fit:cover}'
+		. '.blts-ft-head h4{position:absolute;left:80px;bottom:-26px;margin:0}'
 		. '.blts-ft-row{border-top:1px solid rgba(255,255,255,.15);padding:12px 0}.blts-ft-row h4{margin:0 0 2px}'
 		. '.blts-ft-tags{font-size:11px;opacity:.8}.blts-ft-filter{border:1px dashed rgba(212,160,23,.6);border-radius:8px;padding:10px;margin:10px 0}'
 		. '.blts-ft-filter label{display:inline-block;margin:2px 10px 2px 0;font-size:13px}.blts-ft-filter details{margin:6px 0}'
@@ -100,7 +108,17 @@ function blts_find_teams( $uid ) {
 	return array_values( $rows );
 }
 
-/** One row: name, place, goal, Runtime bar, honest signals, join button. */
+/** The team's banner (group cover image) with its picture (group avatar) and name, as on its group page. */
+function blts_team_card_head( $gid, $slug, $name ) {
+	$cover  = ( $gid && function_exists( 'bp_attachments_get_attachment' ) ) ? (string) bp_attachments_get_attachment( 'url', array( 'object_dir' => 'groups', 'item_id' => $gid ) ) : '';
+	$avatar = ( $gid && function_exists( 'bp_core_fetch_avatar' ) ) ? (string) bp_core_fetch_avatar( array( 'item_id' => $gid, 'object' => 'group', 'type' => 'full', 'html' => false ) ) : '';
+	$link   = home_url( '/groups/' . $slug . '/' );
+	return '<div class="blts-ft-head"' . ( $cover ? ' style="background-image:url(' . esc_url( $cover ) . ')"' : '' ) . '>'
+		. ( $avatar ? '<a href="' . esc_url( $link ) . '"><img src="' . esc_url( $avatar ) . '" alt="" loading="lazy"></a>' : '' )
+		. '<h4><a href="' . esc_url( $link ) . '">' . esc_html( $name ) . '</a></h4></div>';
+}
+
+/** One row: banner and picture, name, place, goal, Runtime bar, honest signals, join button. */
 function blts_find_row_html( $r, $uid ) {
 	$t    = $r['team'];
 	$x    = blts_extras_for( $r['slug'] );
@@ -108,7 +126,7 @@ function blts_find_row_html( $r, $uid ) {
 	$lvl  = array( 'federal' => 'National', 'state' => 'State', 'county' => 'County', 'city' => 'City', 'school' => 'School' );
 	$ctrl = in_array( 'all', $r['rt']['controls'], true ) ? array_keys( blts_controls_catalog() ) : $r['rt']['controls'];
 	$h    = '<div class="blts-ft-row" data-name="' . esc_attr( strtolower( $t['name'] . ' ' . implode( ' ', (array) ( $t['topics'] ?? array() ) ) . ' ' . ( $t['goal'] ?? '' ) ) ) . '" data-level="' . esc_attr( $t['level'] ) . '" data-controls="' . esc_attr( implode( ' ', $ctrl ) ) . '">'
-		. '<h4><a href="' . esc_url( home_url( '/groups/' . $r['slug'] . '/' ) ) . '">' . esc_html( $t['name'] ) . '</a></h4>'
+		. blts_team_card_head( $r['gid'], $r['slug'], $t['name'] )
 		. '<p class="muted">' . esc_html( ( $lvl[ $t['level'] ] ?? ucfirst( $t['level'] ) ) . ( ! empty( $t['place'] ) ? ' · ' . $t['place'] : '' ) . ' · ' . $r['seats'] . ' of ' . $r['cap'] . ' seats' . ( $days ? ' · ' . $days : '' ) . ( $r['last'] ? ' · last team action ' . $r['last'] : ' · no team actions logged yet' ) ) . '</p>';
 	if ( ! empty( $t['goal'] ) ) {
 		$h .= '<p><b>Goal:</b> ' . esc_html( $t['goal'] ) . '</p>';
