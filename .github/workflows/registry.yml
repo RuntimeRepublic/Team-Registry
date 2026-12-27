@@ -6,6 +6,8 @@ on:
   push:
     branches: [main]
     paths: ['teams/**', 'members/**', 'seasons/**', '.github/registry/**', '.github/seasons/**']
+  issues:
+    types: [opened, edited, closed, reopened, deleted]
   discussion:
     types: [created, edited, closed, reopened, deleted]
   workflow_dispatch:
@@ -13,6 +15,8 @@ on:
 permissions:
   contents: write
   discussions: read
+  issues: read
+  pull-requests: read
 
 concurrency: registry
 
@@ -67,7 +71,14 @@ jobs:
             try { previous = JSON.parse(fs.readFileSync(path.join(root, R.OUT_PATH), 'utf8')).active_weeks; } catch (e) { core.warning('No earlier weeks: ' + e.message); }
             const active_weeks = W.activeWeeks({ items, members, previous, today });
 
-            const data = R.build({ root, activities, discussions, today, active_weeks });
+            // Work logged here as "WORK [team] kind: title" issues shows on each team's Log tab.
+            const L = require(`${root}/.github/registry/work.js`);
+            const catalog = JSON.parse(fs.readFileSync(path.join(root, 'seasons', 'activities.json'), 'utf8')).activities;
+            const cutoff = W.cutoffDay(today);
+            const issues = await github.paginate(github.rest.issues.listForRepo, { owner, repo, state: 'all', since: cutoff + 'T00:00:00Z', per_page: 100 });
+            const work = L.workFor({ issues, members, activities: catalog, day: W.day, cutoff });
+
+            const data = R.build({ root, activities, discussions, today, active_weeks, work });
             const P = require(`${root}/.github/seasons/plan.js`);
             const files = [
               [R.OUT_PATH, JSON.stringify(data, null, 2) + '\n', 'Registry: refresh team status feed'],
