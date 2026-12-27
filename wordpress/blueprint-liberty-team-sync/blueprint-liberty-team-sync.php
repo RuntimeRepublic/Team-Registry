@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Blueprint Liberty Team Sync
  * Description: National team registry. Reads the Team-Registry feed from GitHub (data/registry.json), creates each team's private BuddyPress group, and copies its members from GitHub. Shows onboarding, a GitHub work log and a county map by call sign to signed-in members; the public sees counts only. The site is read-only: the work happens in GitHub and AI.
- * Version: 0.25.0
+ * Version: 0.25.1
  * Author: Lean Office Pro LLC for Runtime Republic
  * Requires Plugins: buddypress
  * License: GPL-2.0-or-later
@@ -438,6 +438,26 @@ add_action( 'bp_signup_validate', function () {
 	$v = isset( $_POST[ 'field_' . $fid ] ) ? sanitize_text_field( wp_unslash( $_POST[ 'field_' . $fid ] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification -- BuddyPress checks the sign-up nonce
 	if ( '' === blts_zip5( $v ) ) {
 		buddypress()->signup->errors[ 'field_' . $fid ] = 'Enter your 5-digit ZIP code.';
+	}
+} );
+
+// Sign-up spam guard (0.25.1): a hidden box people never see and a timer. Bots fill every box
+// and submit in under a few seconds; people don't. No CAPTCHA, no outside service, nothing stored.
+add_action( 'bp_before_registration_submit_buttons', function () {
+	$t = (string) time();
+	echo '<div class="blts-hp" aria-hidden="true" style="position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden">'
+		. '<label for="blts_hp_site">Leave this box empty</label><input type="text" id="blts_hp_site" name="blts_hp_site" value="" tabindex="-1" autocomplete="off"></div>'
+		. '<input type="hidden" name="blts_hp_t" value="' . esc_attr( $t ) . '"><input type="hidden" name="blts_hp_s" value="' . esc_attr( wp_hash( 'blts_hp|' . $t ) ) . '">';
+} );
+add_action( 'bp_signup_validate', function () {
+	// phpcs:disable WordPress.Security.NonceVerification -- BuddyPress checks the sign-up nonce
+	$filled = isset( $_POST['blts_hp_site'] ) ? (string) wp_unslash( $_POST['blts_hp_site'] ) : '';
+	$t      = isset( $_POST['blts_hp_t'] ) ? (string) wp_unslash( $_POST['blts_hp_t'] ) : '';
+	$sig    = isset( $_POST['blts_hp_s'] ) ? (string) wp_unslash( $_POST['blts_hp_s'] ) : '';
+	// phpcs:enable
+	$good = '' !== $t && hash_equals( wp_hash( 'blts_hp|' . $t ), $sig );
+	if ( ! blts_hp_ok( $filled, $t, $good, time() ) ) {
+		buddypress()->signup->errors['signup_email'] = 'Sign-up was stopped as possible spam. Please wait a few seconds, then press the button again.';
 	}
 } );
 

@@ -161,4 +161,10 @@ check( 'dots: saved state matches a full count', blts_dot_now( $sv, $wk, '2027-0
 $a = blts_dot_now( $s0, array( '2027-01-04' ), '2027-01-18' );
 check( 'dots: late data for last week still counts', 'gold2' === ( function ( $d ) { return $d['kind'] . $d['level']; } )( blts_dot_now( $a['settled'], array( '2027-01-04', '2027-01-11' ), '2027-01-19' )['dot'] ) );
 check( 'weeks feed: bad entries dropped, missing feed is null', array( 'jhodges07' => array( '2026-12-21' ) ) === blts_clean_weeks( array( 'JHodges07' => array( '2026-12-21', '2026-12-22', '<x>', 5 ), 'bad login' => array() ) ) && null === blts_clean_weeks( null ) );
+// 0.25.1: sign-up spam guard
+check( 'hp: person after 10 s passes', blts_hp_ok( '', '1000', true, 1010 ) );
+check( 'hp: filled hidden box fails', ! blts_hp_ok( 'http://spam', '1000', true, 1010 ) );
+check( 'hp: too fast fails', ! blts_hp_ok( '', '1000', true, 1001 ) );
+check( 'hp: forged timestamp fails', ! blts_hp_ok( '', '1000', false, 1010 ) );
+check( 'hp: missing timestamp fails', ! blts_hp_ok( '', '', true, 1010 ) );
 exit( $fail ? 1 : 0 );
