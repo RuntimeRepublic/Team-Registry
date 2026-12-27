@@ -57,8 +57,10 @@ function blts_runtime_bar_html( $rt, $team_name = '' ) {
 
 function blts_find_css() {
 	return '<style>'
+		// The map's .blts svg rule (full width, dark box) must not reach these small marks.
+		. '.blts .blts-rbar svg,.blts .blts-mk{width:18px!important;height:18px!important;max-width:none;background:none!important;border-radius:0;display:inline-block;vertical-align:middle}'
 		. '.blts-rbar{display:flex;flex-wrap:wrap;gap:6px 14px;margin:8px 0 2px}'
-		. '.blts-rstage{display:inline-flex;align-items:center;gap:5px;font-size:13px}.blts-rstage em{font-style:normal;opacity:.75;font-size:11px}'
+		. '.blts-rstage{display:inline-flex;align-items:center;gap:5px;font-size:13px;white-space:nowrap}.blts-rstage em{font-style:normal;opacity:.75;font-size:11px}'
 		. '.blts-rstage svg{flex:none}.blts-rbill{margin:2px 0 0;font-size:12px}'
 		. '.blts-ft-row{border-top:1px solid rgba(255,255,255,.15);padding:12px 0}.blts-ft-row h4{margin:0 0 2px}'
 		. '.blts-ft-tags{font-size:11px;opacity:.8}.blts-ft-filter{border:1px dashed rgba(212,160,23,.6);border-radius:8px;padding:10px;margin:10px 0}'

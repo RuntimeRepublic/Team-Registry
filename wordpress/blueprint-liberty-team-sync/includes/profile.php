@@ -228,7 +228,7 @@ function blts_profile_css() {
 		. '.blts-finish{background:#0f1a30;border:2px solid #D4A017;border-radius:12px;padding:14px 16px;margin:14px 0;color:#e8edf7}'
 		. '.blts-finish h3{color:#D4A017;margin:0 0 4px}.blts-finish-n{margin:0 0 8px;font-weight:600}'
 		. '.blts-finish ol{list-style:none;margin:0;padding:0}.blts-finish li{padding:6px 0;border-top:1px solid #23355e}'
-		. '.blts-mark{display:inline-block;width:1.4em;text-align:center}.blts-mk{vertical-align:-3px}'
+		. '.blts-mark{display:inline-block;width:1.4em;text-align:center}.blts-mk{vertical-align:-3px;width:16px!important;height:16px!important;background:none!important;border-radius:0}'
 		. '.blts-next{margin:6px 0 4px 1.6em}.blts-next p{margin:0 0 6px;font-size:14px}'
 		. '.blts-btn{display:inline-block;background:#D4A017;color:#1B2A4A!important;font-weight:700;padding:6px 12px;border-radius:8px;text-decoration:none!important}'
 		. '.blts-stretch{margin:10px 0 0;font-size:14px}'
