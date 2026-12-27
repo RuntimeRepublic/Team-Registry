@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Blueprint Liberty Team Sync
  * Description: National team registry. Reads the Team-Registry feed from GitHub (data/registry.json), creates each team's private BuddyPress group, and copies its members from GitHub. Shows onboarding, a GitHub work log and a county map by call sign to signed-in members; the public sees counts only. The site is read-only: the work happens in GitHub and AI.
- * Version: 0.25.1
+ * Version: 0.25.2
  * Author: Lean Office Pro LLC for Runtime Republic
  * Requires Plugins: buddypress
  * License: GPL-2.0-or-later
@@ -440,6 +440,11 @@ add_action( 'bp_signup_validate', function () {
 		buddypress()->signup->errors[ 'field_' . $fid ] = 'Enter your 5-digit ZIP code.';
 	}
 } );
+
+// BuddyPress emails (account activation, invitations) go through wp_mail, so the site's
+// SMTP plugin (FluentSMTP) sends and logs them. Without this, BuddyPress uses its own mailer,
+// which skipped FluentSMTP: the activation email never arrived and never showed in the log.
+add_filter( 'bp_email_use_wp_mail', '__return_true' );
 
 // Sign-up spam guard (0.25.1): a hidden box people never see and a timer. Bots fill every box
 // and submit in under a few seconds; people don't. No CAPTCHA, no outside service, nothing stored.
