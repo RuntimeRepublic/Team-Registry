@@ -1003,7 +1003,7 @@ if ( ! function_exists( 'blts_plan_prompt' ) ) {
 				? 'to ' . $it['office'] . ', addressed to that office directly (not to someone else asking them to pass it on)'
 				: 'to an office I have not named yet. Before you write anything, ask me which office this letter goes to; do not pick one yourself';
 			return 'Write a one-page, one-issue letter from me, a constituent, ' . $to . '. The one issue: ' . $issue . '.'
-				. ( '' !== ( $it['card'] ?? '' ) ? ' It is Team America issue card ' . $it['card'] . '.' : '' )
+				. ( '' !== ( $it['card'] ?? '' ) ? ' It is Team America issue card ' . $it['card'] . '. Read the card\'s full wording at ' . blts_card_url( $it['card'] ) . ' and find its open issue (and issue number, for the footer) at ' . blts_card_issue_search( $it['card'] ) . '; if the card has no open issue yet, leave the footer\'s "This issue" line out instead of writing [n].' : '' )
 				. ( '' !== ( $it['due'] ?? '' ) ? ' Ask for a reply by ' . $it['due'] . '.' : '' )
 				. ' ' . $repos . ' and the letter rules at github.com/RuntimeRepublic/Team-America/tree/main/letters (AI-RULES.md). Check the office\'s name and mailing address on its official website. Use plain words and one clear ask, cite the controls the ask rests on, add the Team America footer, and sign it as an individual (not for an organization). Then, separately, list the official sources you used, the controls the ask rests on, and one line on what you checked, so I can show my work.';
 		}
@@ -1027,6 +1027,34 @@ if ( ! function_exists( 'blts_plan_prompt' ) ) {
 		return $it;
 	}
 
+	/** 0.33.3: where a card's wording lives, and where to find its open issue. */
+	function blts_card_url( $card ) {
+		return 'https://github.com/RuntimeRepublic/Team-America/blob/main/letters/CARDS-TO-OPEN.md#' . strtolower( (string) $card );
+	}
+	function blts_card_issue_search( $card ) {
+		return 'https://github.com/RuntimeRepublic/Team-America/issues?q=' . rawurlencode( 'is:issue is:open ' . $card . ' in:title' );
+	}
+
+	/** 0.33.3: the "Check before you print" prompt: the member pastes the letter back into their AI under this. */
+	function blts_plan_check_prompt( $it ) {
+		$office = '' !== ( $it['office'] ?? '' ) ? $it['office'] : 'the office this letter is meant for';
+		$lines  = array(
+			'Check the letter I paste below before I print and mail it. Do not rewrite it; check it.',
+			'Answer PASS if every check passes. Otherwise give a numbered list: what is wrong, and the exact fix.',
+			'1. It is addressed to ' . $office . ' directly, not to someone else asking them to pass it on.',
+			'2. It is about one issue only, with one clear ask' . ( '' !== ( $it['card'] ?? '' ) ? ', and that issue matches card ' . $it['card'] . ' (' . blts_card_url( $it['card'] ) . ')' : '' ) . '.',
+			'3. No placeholders or blanks are left: no [n], <n>, LTR-####, [Name], XX or empty brackets.',
+			'4. Open every link in the footer. Each one must load a real page. For "This issue", the issue must be open and its number must match. For "All letters to your office", a page that does not exist yet is OK only if this is the first letter to that office; say so.',
+			'5. The office name and mailing address match the office\'s official website today; give the link and the date you checked.',
+			'6. Every fact and number has a source, and the controls cited really say what the letter says they say (check them at github.com/RuntimeRepublic).',
+			'7. It is signed as an individual, not for an organization, and no phone number, email or account number appears in it. My return address is added by hand after printing.',
+			'8. It fits on one printed page at 11 or 12 point type.',
+			'9. Plain words: no jargon left unexplained for a staff reader.',
+			'Here is the letter:',
+		);
+		return implode( "\n", $lines );
+	}
+
 	/** The issue part of a letter line (the text after the office and its comma, dash or colon). */
 	function blts_plan_issue( $it ) {
 		$t = (string) ( $it['text'] ?? '' );
@@ -1039,7 +1067,7 @@ if ( ! function_exists( 'blts_plan_prompt' ) ) {
 	/** The steps for one kind of item, as a short checklist. */
 	function blts_plan_steps( $kind ) {
 		if ( 'letter' === $kind ) {
-			return array( 'Get the office\'s mailing address from its official website', 'Copy the starter prompt into your AI and let it write the letter', 'Check it: one issue, a clear ask, a source for every fact', 'Note your work: sources, controls, what you checked, which AI', 'Add your name and return address; print and sign', 'Photograph the signed letter and the sealed, stamped envelope', 'Mail it', 'Log this letter below, then tick it done' );
+			return array( 'Get the office\'s mailing address from its official website', 'Copy the starter prompt into your AI and let it write the letter', 'Run the Check before you print prompt in your AI; fix until it says PASS', 'Note your work: sources, controls, what you checked, which AI', 'Add your name and return address; print and sign', 'Photograph the signed letter and the sealed, stamped envelope', 'Mail it', 'Log this letter below, then tick it done' );
 		}
 		return array( 'Copy the starter prompt into your AI', 'Do the work it leads you through', 'Tick it done' );
 	}
