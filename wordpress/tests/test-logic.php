@@ -167,4 +167,20 @@ check( 'hp: filled hidden box fails', ! blts_hp_ok( 'http://spam', '1000', true,
 check( 'hp: too fast fails', ! blts_hp_ok( '', '1000', true, 1001 ) );
 check( 'hp: forged timestamp fails', ! blts_hp_ok( '', '1000', false, 1010 ) );
 check( 'hp: missing timestamp fails', ! blts_hp_ok( '', '', true, 1010 ) );
+// 0.26.0: debt clock and finish line
+$rows = array(
+	array( 'record_date' => '2026-12-23', 'tot_pub_debt_out_amt' => '40100000000000.00' ),
+	array( 'record_date' => '2026-12-22', 'tot_pub_debt_out_amt' => '<b>' ),
+	array( 'record_date' => '2026-12-13', 'tot_pub_debt_out_amt' => '40013600000000.00' ),
+);
+$est = blts_debt_estimate( $rows );
+check( 'debt: latest figure and date', $est && 40100000000000.0 === $est['amount'] && '2026-12-23' === $est['date'] );
+check( 'debt: rate per second across the records (86.4 billion over 10 days = 100,000 a second)', abs( $est['rate'] - 100000 ) < 0.01 );
+check( 'debt: estimate one hour after the end of the record day', abs( blts_debt_at( $est, $est['anchor'] + 3600 ) - 40100360000000.0 ) < 1 );
+check( 'debt: too little data gives nothing', null === blts_debt_estimate( array( $rows[0] ) ) && null === blts_debt_estimate( null ) );
+$f = blts_finish_steps( true, true, false, 0, false );
+check( 'finish: 3 of 5, next is GitHub, not finished', 3 === $f['done'] && 5 === $f['total'] && 'github' === $f['next'] && ! $f['finished'] );
+$f = blts_finish_steps( true, true, true, 3, true );
+check( 'finish: on a roster with 3 teams = finished and both stretch goals', $f['finished'] && 5 === $f['done'] && '' === $f['next'] && array( true, true ) === $f['stretch'] );
+check( 'finish: teams without a roster place are not stretch goals', array( false, false ) === blts_finish_steps( true, true, true, 2, false )['stretch'] );
 exit( $fail ? 1 : 0 );

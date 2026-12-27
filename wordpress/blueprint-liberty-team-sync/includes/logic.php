@@ -590,3 +590,76 @@ if ( ! function_exists( 'blts_hp_ok' ) ) {
 	}
 }
 
+if ( ! function_exists( 'blts_debt_estimate' ) ) {
+	/**
+	 * 0.26.0: the profile's debt clock. $rows are Treasury "Debt to the Penny" records, newest first:
+	 * list of array( 'record_date' => 'YYYY-MM-DD', 'tot_pub_debt_out_amt' => '40888775757971.12' ).
+	 * Returns the latest official figure, its date, the moment it applies to (end of that day, UTC)
+	 * and the average change per second across the records, or null if there is not enough data.
+	 */
+	function blts_debt_estimate( $rows ) {
+		$ok = array();
+		foreach ( (array) $rows as $r ) {
+			$d = (string) ( $r['record_date'] ?? '' );
+			$a = (string) ( $r['tot_pub_debt_out_amt'] ?? '' );
+			if ( preg_match( '/^\d{4}-\d{2}-\d{2}$/', $d ) && is_numeric( $a ) && (float) $a > 0 ) {
+				$ok[ $d ] = (float) $a;
+			}
+		}
+		if ( count( $ok ) < 2 ) {
+			return null;
+		}
+		krsort( $ok );
+		$dates  = array_keys( $ok );
+		$latest = $dates[0];
+		$oldest = $dates[ count( $dates ) - 1 ];
+		$secs   = strtotime( $latest . ' 00:00:00 UTC' ) - strtotime( $oldest . ' 00:00:00 UTC' );
+		if ( $secs <= 0 ) {
+			return null;
+		}
+		return array(
+			'amount' => $ok[ $latest ],
+			'date'   => $latest,
+			'anchor' => strtotime( $latest . ' 00:00:00 UTC' ) + 86400,
+			'rate'   => ( $ok[ $latest ] - $ok[ $oldest ] ) / $secs,
+		);
+	}
+
+	/** The estimate at Unix time $t. */
+	function blts_debt_at( $est, $t ) {
+		return $est['amount'] + $est['rate'] * ( $t - $est['anchor'] );
+	}
+
+	/**
+	 * 0.26.0: the profile finish line. Five steps; on one team roster is the finish, two more teams are stretch goals.
+	 * Returns array( 'steps' => list of array( key, label, done ), 'done' => n, 'total' => 5, 'finished' => bool,
+	 * 'next' => key of the first open step or '', 'stretch' => array( second team done, third team done ) ).
+	 */
+	function blts_finish_steps( $has_place, $has_callsign, $has_github, $team_count, $on_roster ) {
+		$steps = array(
+			array( 'account', 'Make your account', true ),
+			array( 'place', 'Add your ZIP code and County, State', (bool) $has_place ),
+			array( 'callsign', 'Pick your call sign', (bool) $has_callsign ),
+			array( 'github', 'Join GitHub and add your GitHub username', (bool) $has_github ),
+			array( 'team', 'Get on one team: the finish line', (bool) $on_roster ),
+		);
+		$done = 0;
+		$next = '';
+		foreach ( $steps as $s ) {
+			if ( $s[2] ) {
+				$done++;
+			} elseif ( '' === $next ) {
+				$next = $s[0];
+			}
+		}
+		$n = (int) $team_count;
+		return array(
+			'steps'    => $steps,
+			'done'     => $done,
+			'total'    => count( $steps ),
+			'finished' => (bool) $on_roster,
+			'next'     => $next,
+			'stretch'  => array( $on_roster && $n >= 2, $on_roster && $n >= 3 ),
+		);
+	}
+}
