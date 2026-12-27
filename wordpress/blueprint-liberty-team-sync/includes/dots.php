@@ -50,8 +50,9 @@ function blts_user_dot( $uid ) {
 	$saved = get_user_meta( (int) $uid, BLTS_DOT_META, true );
 	$weeks = blts_weeks_map();
 	$login = blts_linked_users()[ (int) $uid ] ?? '';
-	$state = is_array( $saved ) ? $saved : blts_dot_start( blts_today() );
-	return blts_dot_now( $state, null === $weeks ? null : (array) ( $weeks[ $login ] ?? array() ), blts_today() )['dot'];
+	$mine  = null === $weeks ? null : (array) ( $weeks[ $login ] ?? array() );
+	$state = is_array( $saved ) ? $saved : blts_dot_start_from( blts_today(), (array) $mine );
+	return blts_dot_now( $state, $mine, blts_today() )['dot'];
 }
 
 /** After each GitHub read: save settled levels. Someone who leaves every team starts over if they come back. */
@@ -60,12 +61,18 @@ function blts_update_dots() {
 	if ( null === $weeks ) {
 		return;
 	}
+	// 0.31.1: once, recount everyone from the 90-day feed (the first count started fresh on Dec 26).
+	if ( ! get_option( 'blts_dots_backfill_1' ) ) {
+		delete_metadata( 'user', 0, BLTS_DOT_META, '', true );
+		update_option( 'blts_dots_backfill_1', 1, false );
+	}
 	$linked = blts_linked_users();
 	$team   = blts_team_member_uids();
 	foreach ( $team as $uid ) {
 		$saved = get_user_meta( $uid, BLTS_DOT_META, true );
-		$state = is_array( $saved ) ? $saved : blts_dot_start( blts_today() );
-		$next  = blts_dot_now( $state, (array) ( $weeks[ $linked[ $uid ] ] ?? array() ), blts_today() )['settled'];
+		$mine  = (array) ( $weeks[ $linked[ $uid ] ?? '' ] ?? array() );
+		$state = is_array( $saved ) ? $saved : blts_dot_start_from( blts_today(), $mine );
+		$next  = blts_dot_now( $state, $mine, blts_today() )['settled'];
 		if ( $next !== $saved ) {
 			update_user_meta( $uid, BLTS_DOT_META, $next );
 		}

@@ -203,4 +203,8 @@ check( 'find: bar marks, Team America today', array( 1 => 'filled', 2 => 'outlin
 check( 'find: bar marks, one control', 'none' === blts_stage_marks( array( 'NBBF-05' ), array() )[1] && 'outline' === blts_stage_marks( array( 'NBBF-05' ), array() )[3] );
 check( 'find: who sees which teams', blts_team_fits( 'federal', 'United States', '' ) && blts_team_fits( 'state', 'Kansas', 'KS|sedgwick' ) && ! blts_team_fits( 'state', 'Kansas', 'HI|honolulu' ) && blts_team_fits( 'county', 'Sedgwick County, Kansas', 'KS|sedgwick' ) && ! blts_team_fits( 'county', 'Butler County, Kansas', 'KS|sedgwick' ) && ! blts_team_fits( 'state', 'Kansas', '' ) );
 check( 'find: Team America pinned, then national, state, county', blts_find_sort_key( 'team-america', 'federal', 'Team America' ) < blts_find_sort_key( 'x', 'federal', 'Aaa' ) && blts_find_sort_key( 'x', 'federal', 'Zed' ) < blts_find_sort_key( 'y', 'state', 'Aaa' ) && blts_find_sort_key( 'y', 'state', 'Zed' ) < blts_find_sort_key( 'z', 'county', 'Aaa' ) );
+$hist = array( '2026-11-09', '2026-11-16', '2026-11-23', '2026-11-30', '2026-12-07', '2026-12-14', '2026-12-21' );
+check( 'dots backfill: 7 weeks in a row in the feed = Level 7', 'gold7' === ( function ( $d ) { return $d['kind'] . $d['level']; } )( blts_dot_now( blts_dot_start_from( '2026-12-27', $hist ), $hist, '2026-12-27' )['dot'] ) );
+check( 'dots backfill: no work in the feed = blue start', blts_dot_start( '2026-12-27' ) === blts_dot_start_from( '2026-12-27', array() ) );
+check( 'dots backfill: weeks older than 90 days are ignored', '2026-12-14' === blts_dot_start_from( '2026-12-27', array( '2026-08-03', '2026-12-21' ) )['w'] );
 exit( $fail ? 1 : 0 );
