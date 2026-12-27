@@ -279,6 +279,7 @@ if ( ! defined( 'BLTS_LOGIC' ) ) {
 			}
 			$out['ideas'][] = array( 'title' => $str( $i['title'] ?? '', 120 ), 'url' => blts_safe_link( $i['url'] ?? '' ), 'login' => preg_match( '/^[A-Za-z0-9-]{1,39}$/', (string) ( $i['login'] ?? '' ) ) ? $i['login'] : null, 'votes' => (int) ( $i['votes'] ?? 0 ), 'replies' => (int) ( $i['replies'] ?? 0 ), 'date' => $date( $i['date'] ?? '' ) );
 		}
+		$out['runtime']   = blts_runtime_clean( $e );
 		$out['days_left'] = isset( $e['days_left'] ) && is_numeric( $e['days_left'] ) ? (int) $e['days_left'] : null;
 		$out['deadline']  = $date( $e['deadline'] ?? '' );
 		return $out;
@@ -744,3 +745,141 @@ if ( ! function_exists( 'blts_roster_file' ) ) {
 		return array( $name . '.md', '# ' . $callsign . "\nRole: member\nJoined: " . $date . "\n" );
 	}
 }
+
+if ( ! function_exists( 'blts_controls_catalog' ) ) {
+	/** 0.30.0 Find a team: every control document a team can work toward, in list order. code => array( framework, short name ). */
+	function blts_controls_catalog() {
+		return array(
+			'AGCL-000' => array( 'AGCL', '000 Scripture Chief' ),
+			'AGCL-00A' => array( 'AGCL', '00A Alpha, Authority and Expiration' ),
+			'AGCL-00B' => array( 'AGCL', '00B Bravo, Signal and Non-Interference' ),
+			'AGCL-00C' => array( 'AGCL', '00C Charlie, Property Rights and Pooling' ),
+			'AGCL-00D' => array( 'AGCL', '00D Delta, Exit and Disengagement' ),
+			'AGCL-00E' => array( 'AGCL', '00E Echo, Debt and Intergenerational Liability' ),
+			'AGCL-00F' => array( 'AGCL', '00F Foxtrot, Uncertainty and Black-Swan Stress' ),
+			'AGCL-00G' => array( 'AGCL', '00G Golf, Transparency and Public Ledger' ),
+			'AGCL-00H' => array( 'AGCL', '00H Hotel, Constitutional Compatibility' ),
+			'AGCL-00I' => array( 'AGCL', '00I India, Enforcement and Remedy' ),
+			'AGCL-00J' => array( 'AGCL', '00J Juliett, System Amendment and Version' ),
+			'AGCL-00K' => array( 'AGCL', '00K Kilo, Citizen Supremacy and Border Integrity' ),
+			'AGCL-00L' => array( 'AGCL', '00L Lima, Smoke Test and Citizen Trigger' ),
+			'AGCL-00M' => array( 'AGCL', '00M Mike, Lesser Magistrate and Interposition' ),
+			'NBBF-00'  => array( 'NBBF', '00 Control' ),
+			'NBBF-01'  => array( 'NBBF', '01 Node Ontology' ),
+			'NBBF-02'  => array( 'NBBF', '02 Definitions and Terms' ),
+			'NBBF-03'  => array( 'NBBF', '03 Republican Government Model' ),
+			'NBBF-04'  => array( 'NBBF', '04 System Structure Model' ),
+			'NBBF-05'  => array( 'NBBF', '05 Authority Review and Reauthorization' ),
+			'NBBF-06'  => array( 'NBBF', '06 Cost and Value Model' ),
+			'NBBF-07'  => array( 'NBBF', '07 Audit and Performance Standards' ),
+			'NBBF-08'  => array( 'NBBF', '08 Exit, Clawback and Recovery' ),
+			'NBBF-09'  => array( 'NBBF', '09 Legacy and Sealed Nodes' ),
+			'NBBF-10'  => array( 'NBBF', '10 Legislative Decision Interface' ),
+			'NBBF-11'  => array( 'NBBF', '11 Public Transparency API and Publishing' ),
+			'NBBF-12'  => array( 'NBBF', '12 Competitive Node Procurement' ),
+			'NBBF-13'  => array( 'NBBF', '13 Hermeneutical System' ),
+			'NBEF-00'  => array( 'NBEF', '00 NBEF Root Control' ),
+		);
+	}
+
+	/** The five Runtime stages and the controls behind each (Find-a-Team brainstorm, section 9). */
+	function blts_runtime_stage_list() {
+		return array(
+			1 => array( 'Tax once', array( 'AGCL-00C', 'AGCL-00H' ) ),
+			2 => array( 'Spend once', array( 'AGCL-00A', 'AGCL-00H' ) ),
+			3 => array( 'Answer every 4 months', array( 'AGCL-00A', 'NBBF-05', 'NBBF-07' ) ),
+			4 => array( 'Clawback', array( 'AGCL-00I', 'NBBF-08' ) ),
+			5 => array( 'See it all', array( 'AGCL-00G', 'NBBF-11' ) ),
+		);
+	}
+
+	/** Clean a team's Runtime fields from the registry feed. */
+	function blts_runtime_clean( $e ) {
+		$cat      = blts_controls_catalog();
+		$controls = array();
+		foreach ( (array) ( $e['controls'] ?? array() ) as $c ) {
+			$c = (string) $c;
+			if ( 'all' === $c ) {
+				$controls = array( 'all' );
+				break;
+			}
+			if ( isset( $cat[ $c ] ) && ! in_array( $c, $controls, true ) ) {
+				$controls[] = $c;
+			}
+		}
+		$stages = function ( $v ) {
+			$out = array();
+			foreach ( (array) $v as $n ) {
+				$n = (int) $n;
+				if ( $n >= 1 && $n <= 5 && ! in_array( $n, $out, true ) ) {
+					$out[] = $n;
+				}
+			}
+			sort( $out );
+			return $out;
+		};
+		$bills = array();
+		foreach ( array_slice( (array) ( $e['bills'] ?? array() ), 0, 6 ) as $b ) {
+			if ( is_array( $b ) && '' !== trim( (string) ( $b['id'] ?? '' ) ) ) {
+				$bills[] = array( 'id' => substr( trim( wp_strip_all_tags_safe( (string) $b['id'] ) ), 0, 40 ), 'stages' => $stages( $b['stages'] ?? array() ) );
+			}
+		}
+		$seats = isset( $e['seats'] ) && is_numeric( $e['seats'] ) && (int) $e['seats'] >= 1 && (int) $e['seats'] <= 50 ? (int) $e['seats'] : null;
+		return array(
+			'controls'    => $controls ? $controls : array( 'all' ),
+			'record'      => $stages( $e['record'] ?? array() ),
+			'bills'       => $bills,
+			'seats'       => $seats,
+			'not_covered' => substr( trim( preg_replace( '/\s+/', ' ', wp_strip_all_tags_safe( (string) ( $e['not_covered'] ?? '' ) ) ) ), 0, 160 ),
+		);
+	}
+
+	function blts_team_has_control( $controls, $code ) {
+		return in_array( 'all', (array) $controls, true ) || in_array( $code, (array) $controls, true );
+	}
+
+	/** Marks for the Runtime bar: stage => 'filled' (record shows work), 'outline' (supported) or 'none'. */
+	function blts_stage_marks( $controls, $record ) {
+		$out = array();
+		foreach ( blts_runtime_stage_list() as $n => $st ) {
+			$supports = false;
+			foreach ( $st[1] as $c ) {
+				$supports = $supports || blts_team_has_control( $controls, $c );
+			}
+			$out[ $n ] = in_array( $n, (array) $record, true ) ? 'filled' : ( $supports ? 'outline' : 'none' );
+		}
+		return $out;
+	}
+
+	/** State code (KS) from a place like "Kansas", "Sedgwick County, Kansas" or "Wichita, KS"; '' if none. */
+	function blts_place_state( $place ) {
+		$k = blts_county_key( ( false === strpos( (string) $place, ',' ) ? 'x, ' : '' ) . (string) $place );
+		return $k ? substr( $k, 0, strpos( $k, '|' ) ) : '';
+	}
+
+	/**
+	 * Does a team belong on this member's list? National teams always; state teams in the member's state;
+	 * county teams in the member's county; city and school teams in the member's state (county unknown for them).
+	 * $member_key: "KS|sedgwick" from the member's private County, State box, or ''.
+	 */
+	function blts_team_fits( $level, $place, $member_key ) {
+		if ( 'federal' === $level ) {
+			return true;
+		}
+		if ( '' === (string) $member_key ) {
+			return false;
+		}
+		$mst = substr( $member_key, 0, strpos( $member_key, '|' ) );
+		if ( 'county' === $level ) {
+			return blts_county_key( (string) $place ) === $member_key;
+		}
+		return blts_place_state( $place ) === $mst;
+	}
+
+	/** Sort key for Find a team: pinned team first, then level (national to local), then name. */
+	function blts_find_sort_key( $slug, $level, $name, $pinned = 'team-america' ) {
+		$order = array( 'federal' => 1, 'state' => 2, 'county' => 3, 'city' => 4, 'school' => 5 );
+		return ( $slug === $pinned ? '0' : (string) ( $order[ $level ] ?? 9 ) ) . '|' . strtolower( (string) $name );
+	}
+}
+

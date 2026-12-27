@@ -11,10 +11,16 @@
     "local-government"
   ],
   "goal": "Give every Kansas commerce and local government bill in the 2027 session a named watcher, a plain-English summary and a sourced check.",
-  "seasons": ["kansas-legislature"],
+  "seasons": [
+    "kansas-legislature"
+  ],
   "repo": "RuntimeRepublic/Kansas-Bill-Watch",
   "members_path": "members/commerce-local",
   "roster": "callsign",
   "activity_path": "data/activity/commerce-local.json",
-  "approved": "2026-12-26"
+  "approved": "2026-12-26",
+  "controls": [
+    "all"
+  ],
+  "record": []
 }

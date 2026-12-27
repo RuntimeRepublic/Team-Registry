@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Blueprint Liberty Team Sync
  * Description: National team registry. Reads the Team-Registry feed from GitHub (data/registry.json), creates each team's private BuddyPress group, and copies its members from GitHub. Shows onboarding, a GitHub work log and a county map by call sign to signed-in members; the public sees counts only. The site is read-only: the work happens in GitHub and AI.
- * Version: 0.29.0
+ * Version: 0.30.0
  * Author: Lean Office Pro LLC for Runtime Republic
  * Requires Plugins: buddypress
  * License: GPL-2.0-or-later
@@ -868,7 +868,7 @@ add_action( 'bp_before_group_home_content', function () {
 		. '<ol><li><b>Make your account</b> and pick your <b>call sign</b> at sign-up (the only name the site shows).</li>'
 		. '<li><b>Add your ZIP code and County, State</b> (Profile &gt; Edit).</li>'
 		. '<li><b>Make a free GitHub account</b> at <a href="https://github.com/signup">github.com/signup</a> with the same email you use here, and put your <b>GitHub username</b> in Profile &gt; Edit, under your ZIP code.</li>'
-		. '<li><b>Pick a team</b> from the <a href="' . esc_url( home_url( '/groups/' ) ) . '">Teams</a> menu, open its page, and click <b>Ask to join</b>. Asking pauses your 14 days.</li>'
+		. '<li><b>Pick a team</b> on your profile\'s <b>' . ( is_user_logged_in() ? '<a href="' . esc_url( blts_find_url( get_current_user_id() ) ) . '">Find a team</a>' : 'Find a team' ) . '</b> tab and click <b>Ask to join</b>. Asking pauses your 14 days.</li>'
 		. '<li><b>A team admin approves</b>, usually within 7 days. GitHub then emails you an invitation to the <b>RuntimeRepublic</b> organization: click <b>Join</b>.</li>'
 		. '<li>The team adds you to its roster, and within the hour the team\'s group opens for you. That\'s the finish line.</li></ol>'
 		. '<p><b>Sedgwick County, KS property owners:</b> My Map is open to you now as a free test. With Sedgwick County, KS in your County, State box, the <b>My Map</b> tab on your profile finds your home, shows who taxes your lot, and compares lots.</p>'
@@ -1967,3 +1967,4 @@ add_action( 'wp_footer', function () {
 // 0.26.0: profile layout (debt clock, icon bar, finish line, one column). Loaded last: it uses the constants above.
 require_once __DIR__ . "/includes/profile.php";
 require_once __DIR__ . "/includes/join.php";
+require_once __DIR__ . "/includes/findteam.php";

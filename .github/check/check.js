@@ -11,6 +11,8 @@ const MAX_PARAGRAPHS = 3;
 const MAX_WORDS = 250;
 const LOGIN = /^[a-z0-9](?:[a-z0-9-]{0,38})$/;
 const CALLSIGN = /^[A-Za-z0-9]{3,20}$/;
+// Control documents a team can work toward (AGCL 14, NBBF 14, NBEF root), or "all".
+const CONTROL = /^(all|AGCL-(000|00[A-M])|NBBF-(0[0-9]|1[0-3])|NBEF-00)$/;
 
 function storyProblems(text) {
   const paras = text.trim().split(/\n\s*\n/).filter((p) => p.trim());
@@ -33,6 +35,12 @@ function teamProblems(t, slug) {
   if (t.deadline && !DATE.test(t.deadline)) out.push('deadline must be YYYY-MM-DD.');
   if (t.status && !['on-track', 'needs-help', 'paused'].includes(t.status)) out.push('status must be "on-track", "needs-help" or "paused" (shown in the Teams menu).');
   if (t.roster && !['login', 'callsign'].includes(t.roster)) out.push('roster must be "login" (files named by GitHub username) or "callsign" (files named by call sign).');
+  const stages = (v) => Array.isArray(v) && v.every((n) => Number.isInteger(n) && n >= 1 && n <= 5);
+  if (t.controls !== undefined && (!Array.isArray(t.controls) || !t.controls.length || t.controls.some((c) => !CONTROL.test(c)))) out.push('controls: a list like ["all"] or ["AGCL-00C", "NBBF-05"] (AGCL-000, AGCL-00A to AGCL-00M, NBBF-00 to NBBF-13, NBEF-00).');
+  if (t.record !== undefined && !stages(t.record)) out.push('record: the Runtime stages the team has worked on, numbers 1 to 5 (1 Tax once, 2 Spend once, 3 Answer every 4 months, 4 Clawback, 5 See it all).');
+  if (t.bills !== undefined && (!Array.isArray(t.bills) || t.bills.some((b) => !b || !b.id || String(b.id).length > 40 || (b.stages !== undefined && !stages(b.stages))))) out.push('bills: a list like [{ "id": "H.R. 25", "stages": [1] }]; id up to 40 characters, stages 1 to 5.');
+  if (t.seats !== undefined && !(Number.isInteger(t.seats) && t.seats >= 1 && t.seats <= 50)) out.push('seats: the team\'s seat limit, a whole number from 1 to 50.');
+  if (t.not_covered !== undefined && (typeof t.not_covered !== 'string' || t.not_covered.length > 160)) out.push('not_covered: one honest line, 160 characters at most, on what the team\'s work doesn\'t fix.');
   return out;
 }
 
