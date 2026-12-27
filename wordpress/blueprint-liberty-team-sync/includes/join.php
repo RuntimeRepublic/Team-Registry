@@ -207,7 +207,11 @@ function blts_join_member_html( $team, $t, $gid, $uid ) {
 	return $h . '</div>';
 }
 
-/** Requests waiting on this team, for its admins and site admins. */
+/**
+ * Requests waiting on this team, for its admins and site admins.
+ * The GitHub new-file links use esc_attr, not esc_url: esc_url strips encoded line breaks (%0A), which ran
+ * the roster file's three lines into one (0.30.3).
+ */
 function blts_join_admin_html( $team, $t, $gid, $me ) {
 	if ( ! blts_join_can_answer( $me, $gid ) ) {
 		return '';
@@ -233,9 +237,9 @@ function blts_join_admin_html( $team, $t, $gid, $me ) {
 			list( $rf, $rt ) = blts_roster_file( (string) ( $t['roster'] ?? 'login' ), $cs, $login, $date );
 			$has_cs = isset( blts_callsign_map()[ strtolower( $login ) ] );
 			$rows .= '<span class="muted">Approved. Finish on GitHub (each link opens a filled-in page; click Commit, or Propose a pull request):</span><ol>'
-				. ( $has_cs ? '' : '<li><a href="' . esc_url( blts_gh_new_file_url( 'RuntimeRepublic/Team-Registry', 'members', $login . '.json', wp_json_encode( array( 'format' => 'member/1', 'login' => $login, 'callsign' => $cs, 'approved' => $date ), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ) . "\n" ) ) . '" target="_blank" rel="noopener">Add the call sign file in Team-Registry</a></li>' )
+				. ( $has_cs ? '' : '<li><a href="' . esc_attr( blts_gh_new_file_url( 'RuntimeRepublic/Team-Registry', 'members', $login . '.json', wp_json_encode( array( 'format' => 'member/1', 'login' => $login, 'callsign' => $cs, 'approved' => $date ), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ) . "\n" ) ) . '" target="_blank" rel="noopener">Add the call sign file in Team-Registry</a></li>' )
 				. '<li><a href="https://github.com/orgs/RuntimeRepublic/people" target="_blank" rel="noopener">Invite ' . esc_html( $login ) . ' to the RuntimeRepublic organization</a> (Invite member)</li>'
-				. '<li><a href="' . esc_url( blts_gh_new_file_url( (string) $t['repo'], (string) $t['members_path'], $rf, $rt ) ) . '" target="_blank" rel="noopener">Add ' . esc_html( $rf ) . ' to the team roster</a></li></ol>'
+				. '<li><a href="' . esc_attr( blts_gh_new_file_url( (string) $t['repo'], (string) $t['members_path'], $rf, $rt ) ) . '" target="_blank" rel="noopener">Add ' . esc_html( $rf ) . ' to the team roster</a></li></ol>'
 				. blts_join_form( $team, 'blts_join_answer', array( 'uid' => $uid, 'do' => 'clear' ), 'Done, remove from this list', 'plain' );
 		}
 		$rows .= '</li>';
