@@ -663,3 +663,10 @@ if ( ! function_exists( 'blts_debt_estimate' ) ) {
 		);
 	}
 }
+
+if ( ! function_exists( 'blts_toc_rule' ) ) {
+	/** 0.27.0: a post gets a Table of Contents only with at least 800 words and at least 4 section headings. */
+	function blts_toc_rule( $words, $headings ) {
+		return (int) $words >= 800 && (int) $headings >= 4;
+	}
+}
