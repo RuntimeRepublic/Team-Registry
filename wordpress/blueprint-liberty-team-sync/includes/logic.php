@@ -375,6 +375,24 @@ if ( ! defined( 'BLTS_LOGIC' ) ) {
 		return $out;
 	}
 
+	/** What is wrong with a call sign, in plain English; '' when the form is fine. Same rules as Team-Registry/members. */
+	function blts_callsign_problem( $cs ) {
+		$cs = (string) $cs;
+		if ( '' === $cs ) {
+			return 'Please pick a call sign.';
+		}
+		if ( ! preg_match( '/^[A-Za-z0-9]{3,20}$/', $cs ) ) {
+			return 'Use 3 to 20 letters and numbers, with no spaces or symbols.';
+		}
+		if ( ! preg_match( '/[A-Za-z]/', $cs ) ) {
+			return 'Use at least one letter.';
+		}
+		if ( preg_match( '/^(wp)?admin(istrator)?$|^(root|system|support|moderator|webmaster|teambot|blueprintliberty|runtimerepublic)$|^member\d*$/i', $cs ) ) {
+			return 'That call sign is reserved. Please pick another.';
+		}
+		return '';
+	}
+
 	/** 'team-member' when the login has a call sign AND is on a roster; otherwise 'member-at-large'. */
 	function blts_member_level( $login, $callsigns, $roster ) {
 		$login = strtolower( (string) $login );

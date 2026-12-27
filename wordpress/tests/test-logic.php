@@ -119,4 +119,9 @@ check( 'bbox: from path', blts_path_bbox( 'M1.5,2L4,-3.5L2,9Z' ) === array( 1.5,
 $sd = array( array( 'name' => 'Maize Unified School District 266' ), array( 'name' => 'Wichita Unified School District 259' ), array( 'name' => 'Wichita West' ) );
 check( 'match: by district number', 'Maize Unified School District 266' === blts_match_place( 'USD 266', $sd )['name'] );
 check( 'match: no number, plain name only', null === blts_match_place( 'Mai', $sd ) && 'Wichita West' === blts_match_place( 'wichita west', $sd )['name'] );
+// 0.24.0: call signs typed on the website
+check( 'call sign: good ones', '' === blts_callsign_problem( 'Falcon' ) && '' === blts_callsign_problem( 'Eagle27' ) );
+check( 'call sign: bad shape', '' !== blts_callsign_problem( '' ) && '' !== blts_callsign_problem( 'ab' ) && '' !== blts_callsign_problem( 'Jim Hodges' ) && '' !== blts_callsign_problem( 'a@b.com' ) && '' !== blts_callsign_problem( str_repeat( 'a', 21 ) ) );
+check( 'call sign: needs a letter', '' !== blts_callsign_problem( '12345' ) );
+check( 'call sign: reserved', '' !== blts_callsign_problem( 'WPadmin' ) && '' !== blts_callsign_problem( 'member1042' ) && '' === blts_callsign_problem( 'Admiral' ) );
 exit( $fail ? 1 : 0 );
