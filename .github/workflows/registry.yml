@@ -53,7 +53,21 @@ jobs:
               discussions = (await github.graphql(q, { owner, repo })).repository.discussions.nodes;
             } catch (e) { core.warning('Discussions not read: ' + e.message); }
 
-            const data = R.build({ root, activities, discussions, today });
+            // Weeks each approved member did team work, in every team repo and this one (feeds the member dots).
+            const W = require(`${root}/.github/registry/weeks.js`);
+            const members = R.readMembers(root);
+            const repos = new Set([`${owner}/${repo}`]);
+            for (const slug of fs.readdirSync(path.join(root, 'teams'))) {
+              const f = path.join(root, 'teams', slug, 'team.json');
+              if (fs.existsSync(f)) repos.add(JSON.parse(fs.readFileSync(f, 'utf8')).repo);
+            }
+            let items = discussions.map((d) => ({ login: d.author && d.author.login, at: d.createdAt }));
+            for (const full of repos) items = items.concat(await W.readRepo(github, full, W.cutoffDay(today) + 'T00:00:00Z', (m) => core.warning(m)));
+            let previous = null;
+            try { previous = JSON.parse(fs.readFileSync(path.join(root, R.OUT_PATH), 'utf8')).active_weeks; } catch (e) { core.warning('No earlier weeks: ' + e.message); }
+            const active_weeks = W.activeWeeks({ items, members, previous, today });
+
+            const data = R.build({ root, activities, discussions, today, active_weeks });
             const next = JSON.stringify(data, null, 2) + '\n';
             const strip = (s) => s.replace(/"updated": "[^"]*",?\n/g, '');
             for (let attempt = 1; attempt <= 4; attempt++) {

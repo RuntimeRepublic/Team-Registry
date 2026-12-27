@@ -375,6 +375,103 @@ if ( ! defined( 'BLTS_LOGIC' ) ) {
 		return $out;
 	}
 
+	/* ---------- Member dots (0.25.0) ----------
+	 * State: 'w' Monday of the last week counted, 'level', 'missed' weeks in a row, 'last' Monday of the last active
+	 * week (or the week they started). Weeks run Monday to Sunday.
+	 */
+
+	function blts_monday( $ymd ) {
+		$t = strtotime( $ymd . ' 00:00:00 UTC' );
+		return gmdate( 'Y-m-d', $t - ( (int) gmdate( 'N', $t ) - 1 ) * 86400 );
+	}
+
+	function blts_add_days( $ymd, $n ) {
+		return gmdate( 'Y-m-d', strtotime( $ymd . ' 00:00:00 UTC' ) + $n * 86400 );
+	}
+
+	/** A new team member: blue, with nothing counted before this week. */
+	function blts_dot_start( $today ) {
+		$m = blts_monday( $today );
+		return array( 'w' => blts_add_days( $m, -7 ), 'level' => 0, 'missed' => 0, 'last' => $m );
+	}
+
+	/** Count one week. */
+	function blts_dot_step( $s, $week, $active ) {
+		$s['w'] = $week;
+		if ( $active ) {
+			// After a miss, the first active week fills the ring back in at the same level; otherwise up one.
+			$s['level']  = ( $s['missed'] > 0 && $s['level'] > 0 ) ? $s['level'] : $s['level'] + 1;
+			$s['missed'] = 0;
+			$s['last']   = $week;
+			return $s;
+		}
+		$s['missed']++;
+		if ( 0 === $s['missed'] % 2 && $s['level'] > 0 ) {
+			$s['level']--;
+		}
+		if ( blts_dot_idle( $s, blts_add_days( $week, 7 ) ) >= 90 ) {
+			$s['level'] = 0; // gone from the map: a later return starts over
+		}
+		return $s;
+	}
+
+	/** Days since the end of the last active week. */
+	function blts_dot_idle( $s, $today ) {
+		return (int) floor( ( strtotime( $today . ' UTC' ) - strtotime( blts_add_days( $s['last'], 6 ) . ' UTC' ) ) / 86400 );
+	}
+
+	/**
+	 * Today's dot, and the state to save. The week in progress can only help: it counts once there is work in it, and is
+	 * never a miss until it is over. The latest finished week is recounted each time and saved a week later,
+	 * so late data from GitHub still counts. $weeks null = no data: nothing moves.
+	 */
+	function blts_dot_now( $s, $weeks, $today ) {
+		$now     = blts_monday( $today );
+		$settled = $s;
+		if ( null !== $weeks ) {
+			for ( $w = blts_add_days( $s['w'], 7 ); $w < $now; $w = blts_add_days( $w, 7 ) ) {
+				$s = blts_dot_step( $s, $w, in_array( $w, $weeks, true ) );
+				if ( $w < blts_add_days( $now, -7 ) ) {
+					$settled = $s;
+				}
+			}
+			if ( $s['w'] < $now && in_array( $now, $weeks, true ) ) {
+				$s = blts_dot_step( $s, $now, true );
+			}
+		}
+		$n   = (int) $s['level'];
+		$mis = (int) $s['missed'];
+		if ( blts_dot_idle( $s, $today ) >= 90 ) {
+			$dot = array( 'kind' => 'hidden', 'level' => 0, 'text' => 'Away 90 days or more (not on the map)' );
+		} elseif ( $mis >= 4 ) {
+			$dot = array( 'kind' => 'gray', 'level' => $n, 'text' => 'Quiet for ' . $mis . ' weeks' );
+		} elseif ( 0 === $n ) {
+			$dot = array( 'kind' => 'blue', 'level' => 0, 'text' => 'Team member' );
+		} elseif ( 1 === $mis % 2 ) {
+			$dot = array( 'kind' => 'ring', 'level' => $n, 'text' => 'Level ' . $n . ', missed ' . ( 1 === $mis ? 'a week' : $mis . ' weeks' ) );
+		} else {
+			$dot = array( 'kind' => 'gold', 'level' => $n, 'text' => 'Level ' . $n . ( $mis ? ', missed ' . $mis . ' weeks' : '' ) );
+		}
+		return array( 'dot' => $dot, 'settled' => $settled );
+	}
+
+	/** Clean the active weeks from the registry feed; null when the feed has none. */
+	function blts_clean_weeks( $m ) {
+		if ( ! is_array( $m ) ) {
+			return null;
+		}
+		$out = array();
+		foreach ( $m as $login => $weeks ) {
+			$login = strtolower( (string) $login );
+			if ( preg_match( '/^[a-z0-9](?:[a-z0-9-]{0,38})$/', $login ) && is_array( $weeks ) ) {
+				$out[ $login ] = array_values( array_filter( $weeks, function ( $w ) {
+					return is_string( $w ) && preg_match( '/^\d{4}-\d{2}-\d{2}$/', $w ) && blts_monday( $w ) === $w;
+				} ) );
+			}
+		}
+		return $out;
+	}
+
 	/** What is wrong with a call sign, in plain English; '' when the form is fine. Same rules as Team-Registry/members. */
 	function blts_callsign_problem( $cs ) {
 		$cs = (string) $cs;

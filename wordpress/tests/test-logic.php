@@ -124,4 +124,41 @@ check( 'call sign: good ones', '' === blts_callsign_problem( 'Falcon' ) && '' ==
 check( 'call sign: bad shape', '' !== blts_callsign_problem( '' ) && '' !== blts_callsign_problem( 'ab' ) && '' !== blts_callsign_problem( 'Jim Hodges' ) && '' !== blts_callsign_problem( 'a@b.com' ) && '' !== blts_callsign_problem( str_repeat( 'a', 21 ) ) );
 check( 'call sign: needs a letter', '' !== blts_callsign_problem( '12345' ) );
 check( 'call sign: reserved', '' !== blts_callsign_problem( 'WPadmin' ) && '' !== blts_callsign_problem( 'member1042' ) && '' === blts_callsign_problem( 'Admiral' ) );
+// 0.25.0: member dots, James's rules of 2026-12-26
+$run = function ( $pattern, $extra = 0 ) { // 'A' = active week, '.' = missed; returns kind+level after each finished week
+	$s   = blts_dot_start( '2027-01-04' ); // a Monday
+	$wk  = array();
+	$out = array();
+	foreach ( str_split( $pattern ) as $i => $c ) {
+		$m = blts_add_days( '2027-01-04', 7 * $i );
+		if ( 'A' === $c ) {
+			$wk[] = $m;
+		}
+		$d     = blts_dot_now( $s, $wk, blts_add_days( $m, 7 ) )['dot']; // looked at the Monday after
+		$out[] = $d['kind'] . $d['level'];
+	}
+	return implode( ' ', $out );
+};
+check( 'monday', '2026-12-21' === blts_monday( '2026-12-27' ) && '2026-12-28' === blts_monday( '2027-01-01' ) );
+check( 'dots: up one level a week, number keeps counting', 'gold1 gold2 gold3 gold4 gold5' === $run( 'AAAAA' ) );
+check( 'dots: ring, drop, ring, then gray at 4', 'gold1 gold2 gold3 ring3 gold2 ring2 gray1' === $run( 'AAA....' ) );
+check( 'dots: one miss, then back: ring fills in, next week goes up', 'gold1 gold2 ring2 gold2 gold3' === $run( 'AA.AA' ) );
+check( 'dots: two misses, then back at the lower level', 'gold1 gold2 gold3 ring3 gold2 gold2 gold3' === $run( 'AAA..AA' ) );
+check( 'dots: new member with no work stays blue, then gray', 'blue0 blue0 blue0 gray0' === $run( '....' ) );
+$long = explode( ' ', $run( 'AAAAAAAAAAAA' . str_repeat( '.', 15 ) . 'AA' ) );
+check( 'dots: gone after 90 days, back at gold 1', 'gold12' === $long[11] && 'gray' === substr( $long[23], 0, 4 ) && 'hidden0' === $long[25] && 'gold1' === $long[27] && 'gold2' === $long[28] );
+$s0 = blts_dot_start( '2027-01-04' );
+check( 'dots: this week counts as soon as there is work in it', 'gold1' === ( function ( $d ) { return $d['kind'] . $d['level']; } )( blts_dot_now( $s0, array( '2027-01-04' ), '2027-01-05' )['dot'] ) );
+check( 'dots: the week in progress is never a miss', 'gold' === blts_dot_now( $s0, array( '2027-01-04' ), '2027-01-17' )['dot']['kind'] );
+check( 'dots: no data from GitHub moves nothing', 'blue' === blts_dot_now( $s0, null, '2027-06-01' )['settled']['w'] || $s0 === blts_dot_now( $s0, null, '2027-02-01' )['settled'] );
+// Saving along the way gives the same answer as counting from the start, and late data for last week still counts.
+$sv = $s0;
+$wk = array( '2027-01-04', '2027-01-11', '2027-02-01' );
+for ( $d = '2027-01-04'; $d <= '2027-02-20'; $d = blts_add_days( $d, 1 ) ) {
+	$sv = blts_dot_now( $sv, $wk, $d )['settled'];
+}
+check( 'dots: saved state matches a full count', blts_dot_now( $sv, $wk, '2027-02-20' )['dot'] === blts_dot_now( $s0, $wk, '2027-02-20' )['dot'] );
+$a = blts_dot_now( $s0, array( '2027-01-04' ), '2027-01-18' );
+check( 'dots: late data for last week still counts', 'gold2' === ( function ( $d ) { return $d['kind'] . $d['level']; } )( blts_dot_now( $a['settled'], array( '2027-01-04', '2027-01-11' ), '2027-01-19' )['dot'] ) );
+check( 'weeks feed: bad entries dropped, missing feed is null', array( 'jhodges07' => array( '2026-12-21' ) ) === blts_clean_weeks( array( 'JHodges07' => array( '2026-12-21', '2026-12-22', '<x>', 5 ), 'bad login' => array() ) ) && null === blts_clean_weeks( null ) );
 exit( $fail ? 1 : 0 );

@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Blueprint Liberty Team Sync
  * Description: National team registry. Reads the Team-Registry feed from GitHub (data/registry.json), creates each team's private BuddyPress group, and copies its members from GitHub. Shows onboarding, a GitHub work log and a county map by call sign to signed-in members; the public sees counts only. The site is read-only: the work happens in GitHub and AI.
- * Version: 0.24.0
+ * Version: 0.25.0
  * Author: Lean Office Pro LLC for Runtime Republic
  * Requires Plugins: buddypress
  * License: GPL-2.0-or-later
@@ -14,6 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 require_once __DIR__ . '/includes/logic.php';
 require_once __DIR__ . '/includes/callsigns.php';
+require_once __DIR__ . '/includes/dots.php';
 require_once __DIR__ . '/includes/header.php';
 
 const BLTS_FIELD_NAME    = 'GitHub username';
@@ -231,6 +232,7 @@ add_action( 'upgrader_process_complete', function ( $up, $opts ) {
 }, 10, 2 );
 add_action( 'blts_after_update', function () {
 	blts_clear_caches();
+	blts_ensure_county_field();
 	blts_ensure_zip_field();
 	blts_run_sync();
 	if ( function_exists( 'sg_cachepress_purge_cache' ) ) {
@@ -275,6 +277,10 @@ function blts_load_registry( $fresh = false ) {
 	}
 	if ( isset( $data['members'] ) && is_array( $data['members'] ) ) { // older feeds have no members list: keep the saved call signs
 		$GLOBALS['blts_reg_members'] = blts_clean_callsigns( $data['members'] );
+	}
+	$weeks = blts_clean_weeks( $data['active_weeks'] ?? null );
+	if ( null !== $weeks ) {
+		update_option( BLTS_WEEKS_OPTION, $weeks, false );
 	}
 	$out = array();
 	foreach ( $data['teams'] as $entry ) {
@@ -352,7 +358,12 @@ function blts_linked_users() {
 
 /** Private "County, State" box in My Districts, for the county-level map. Created once. */
 function blts_ensure_county_field() {
-	if ( ! function_exists( 'xprofile_insert_field' ) || blts_field_id( BLTS_COUNTY_FIELD ) ) {
+	if ( ! function_exists( 'xprofile_insert_field' ) ) {
+		return;
+	}
+	$have = blts_field_id( BLTS_COUNTY_FIELD );
+	if ( $have ) {
+		blts_zip_on_signup( $have, 3 ); // 0.25.0: optional county box on the sign-up form, for the white-dot counts
 		return;
 	}
 	global $wpdb;
@@ -371,6 +382,7 @@ function blts_ensure_county_field() {
 	) );
 	if ( $fid ) {
 		bp_xprofile_update_field_meta( $fid, 'default_visibility', 'adminsonly' );
+		blts_zip_on_signup( $fid, 3 );
 		bp_xprofile_update_field_meta( $fid, 'allow_custom_visibility', 'disabled' );
 	}
 }
@@ -379,9 +391,9 @@ function blts_ensure_county_field() {
  * Put the ZIP box on the sign-up form (0.24.0). BuddyPress only shows fields that have a sign-up position;
  * without one the box was missing while the form still required a ZIP, so nobody could sign up.
  */
-function blts_zip_on_signup( $fid ) {
+function blts_zip_on_signup( $fid, $pos = 2 ) {
 	if ( function_exists( 'bp_xprofile_get_meta' ) && ! bp_xprofile_get_meta( $fid, 'field', 'signup_position' ) ) {
-		bp_xprofile_update_field_meta( $fid, 'signup_position', 2 );
+		bp_xprofile_update_field_meta( $fid, 'signup_position', $pos );
 		wp_cache_delete( 'signup_fields', 'bp_xprofile' );
 	}
 }
@@ -540,6 +552,7 @@ function blts_refresh_activity() {
 			groups_update_groupmeta( $gid, 'blts_activity', wp_json_encode( $a ) );
 		}
 	}
+	blts_update_dots();
 }
 
 /** Refresh one team's activity straight from the GitHub API (fresh, not the cached raw file). */
@@ -1015,15 +1028,34 @@ function blts_map_html( $logins, $names = true, $opts = array() ) {
 	$by_login = array_flip( blts_linked_users() );
 	$people   = array();
 	$uids     = array();
-	foreach ( array_unique( array_map( 'strtolower', $logins ) ) as $login ) {
-		if ( isset( $by_login[ $login ] ) ) {
-			$uid      = $by_login[ $login ];
-			$key      = blts_county_key( (string) xprofile_get_field_data( BLTS_COUNTY_FIELD, $uid ) );
-			$people[] = array( blts_who( $login ), $key );
-			$uids[]   = array( $uid, blts_who( $login ), $key );
+	$dots     = array(); // call sign => dot, for signed-in team members
+	$ids      = isset( $opts['uids'] ) ? array_map( 'intval', $opts['uids'] ) : array_values( array_intersect_key( $by_login, array_flip( array_map( 'strtolower', $logins ) ) ) );
+	foreach ( array_unique( $ids ) as $uid ) {
+		$dot = blts_user_dot( $uid );
+		if ( 'hidden' === $dot['kind'] ) {
+			continue; // 90 days away: off the map, still on the member list
+		}
+		$cs        = blts_label_callsign( $uid );
+		$cs        = '' !== $cs ? $cs : (string) get_userdata( $uid )->display_name;
+		$people[]  = array( $cs, blts_county_key( (string) xprofile_get_field_data( BLTS_COUNTY_FIELD, $uid ) ) );
+		$dots[ $cs ] = $dot;
+	}
+	$r     = blts_pins( $people, $map['counties'] );
+	$focus = ! empty( $opts['team'] ) ? blts_team_focus( $opts['team'], $map ) : null;
+	// White dots: website users not on a team, as a count per county. A team's map counts only its own place.
+	$white = array();
+	if ( ! empty( $opts['white'] ) ) {
+		$pinned = array_column( $r['pins'], 'key' );
+		foreach ( blts_white_counts() as $k => $n ) {
+			$here = ! $focus || ( 0 === strpos( $k, $focus['st'] . '|' ) && ( '' === $focus['county'] || $k === $focus['st'] . '|' . $focus['county'] ) );
+			if ( $here && isset( $map['counties'][ $k ] ) ) {
+				$white[ $k ] = $n;
+				if ( ! in_array( $k, $pinned, true ) ) {
+					$r['pins'][] = array( 'key' => $k, 'x' => $map['counties'][ $k ][0], 'y' => $map['counties'][ $k ][1], 'names' => array() );
+				}
+			}
 		}
 	}
-	$r = blts_pins( $people, $map['counties'] );
 
 	// States and counties that have members, for the State and County views.
 	$views = array();
@@ -1036,7 +1068,6 @@ function blts_map_html( $logins, $names = true, $opts = array() ) {
 		$views[ $st ]['counties'][ $county ] = array( 'name' => ucwords( $county ), 'bbox' => $map['county_shapes'][ $st ][ $county ]['bbox'] ?? array( $pin['x'] - 6, $pin['y'] - 6, $pin['x'] + 6, $pin['y'] + 6 ) );
 	}
 	// A team's map opens on the team's own place, even before anyone there is on the map.
-	$focus = ! empty( $opts['team'] ) ? blts_team_focus( $opts['team'], $map ) : null;
 	if ( $focus ) {
 		$fs = $focus['st'];
 		$fc = $focus['county'];
@@ -1102,9 +1133,28 @@ function blts_map_html( $logins, $names = true, $opts = array() ) {
 		list( $st, $county ) = explode( '|', $pin['key'] );
 		$label = ucwords( $county ) . ', ' . $st;
 		$n     = count( $pin['names'] );
-		$who   = $names ? implode( ', ', $pin['names'] ) : $n . ( 1 === $n ? ' member' : ' members' );
-		$svg  .= '<circle class="pin" data-r="' . (int) min( 14, 6 + $n ) . '" cx="' . (int) $pin['x'] . '" cy="' . (int) $pin['y'] . '" r="' . (int) min( 14, 6 + $n ) . '" fill="#D4A017" stroke="#0f1a30" stroke-width="2" vector-effect="non-scaling-stroke"><title>' . esc_html( $label . ': ' . $who ) . '</title></circle>';
-		$list .= '<li>' . esc_html( $label ) . ': ' . esc_html( $who ) . '</li>';
+		$say   = array(); // the list under the map says the same thing in words
+		$show  = array();
+		if ( $names ) {
+			foreach ( $pin['names'] as $cs ) {
+				$show[] = array( $dots[ $cs ], $cs . ': ' . $dots[ $cs ]['text'] );
+				$say[]  = $cs . ' (' . $dots[ $cs ]['text'] . ')';
+			}
+		} elseif ( $n ) {
+			$say[]  = $n . ( 1 === $n ? ' team member' : ' team members' );
+			$show[] = array( array( 'kind' => 'count', 'n' => $n ), end( $say ) );
+		}
+		$wn = $white[ $pin['key'] ] ?? 0;
+		if ( $wn ) {
+			$say[]  = $wn . ( 1 === $wn ? ' website user' : ' website users' ) . ' not on a team yet';
+			$show[] = array( array( 'kind' => 'white', 'n' => $wn ), end( $say ) );
+		}
+		foreach ( $show as &$sh ) {
+			$sh[1] = $label . '. ' . $sh[1];
+		}
+		unset( $sh );
+		$svg  .= blts_dot_cluster( $pin['x'], $pin['y'], $show );
+		$list .= '<li>' . esc_html( $label . ': ' . implode( ', ', $say ) ) . '</li>';
 	}
 	$svg .= '</svg>';
 
@@ -1138,7 +1188,12 @@ function blts_map_html( $logins, $names = true, $opts = array() ) {
 		. 'function fillC(){sC.innerHTML="<option value=\"\">All</option>";if(!sS.value){sC.disabled=true;return}sC.disabled=false;var c=V[sS.value].counties;Object.keys(c).sort().forEach(function(k){var o=document.createElement("option");o.value=k;o.textContent=c[k].name;sC.appendChild(o)})}'
 		. 'function box(b,pad){var w=b[2]-b[0],h=b[3]-b[1],p=Math.max(w,h)*pad;return [b[0]-p,b[1]-p,w+2*p,h+2*p]}'
 		. 'var cur=[0,0,975,610],base=cur,onTap=null,hm=null;'
-		. 'function setVB(v){cur=v;svg.setAttribute("viewBox",v.join(" "));var k=v[2]/975,dim=!!sD.value;svg.querySelectorAll(".pin").forEach(function(c){c.setAttribute("r",c.getAttribute("data-r")*k*(dim?0.55:1));c.style.display=v[2]<10?"none":"";c.setAttribute("fill-opacity",dim?0.7:1)});svg.querySelectorAll(".dlab").forEach(function(t){t.setAttribute("font-size",11*k)});if(typeof streets==="function")streets();if(typeof lots==="function")lots();if(hm){hm.setAttribute("r",6*k);hm.setAttribute("stroke-width",2.5*k)}if(typeof selDraw==="function")selDraw()}'
+		. 'function dots(){var px=cur[2]/(svg.getBoundingClientRect().width||975),z=sD.value?0.7:1,off=cur[2]<10,P=[].map.call(svg.querySelectorAll(".mdot"),function(g){var f=function(a){return parseFloat(g.getAttribute("data-"+a))};return {g:g,x:f("x")/px+f("dx")*z,y:f("y")/px+f("dy")*z}}),need=20*z;'
+		// Nudge touching dots apart, so neighbors in different counties do not cover each other.
+		. 'if(!off&&P.length<250)for(var t=0,mv=true;t<40&&mv;t++){mv=false;for(var i=0;i<P.length;i++)for(var j=i+1;j<P.length;j++){var dx=P[j].x-P[i].x,dy=P[j].y-P[i].y,d=Math.sqrt(dx*dx+dy*dy);if(d>=need-0.2)continue;if(d<0.01){dx=1;dy=0;d=1}var m=(need-Math.min(d,need))/2;P[i].x-=dx/d*m;P[i].y-=dy/d*m;P[j].x+=dx/d*m;P[j].y+=dy/d*m;mv=true}}'
+		. 'P.forEach(function(p){p.g.setAttribute("transform","translate("+p.x*px+" "+p.y*px+") scale("+z*px+")");p.g.style.display=off?"none":""})}'
+		. 'if(window.ResizeObserver)new ResizeObserver(function(){dots()}).observe(svg);'
+		. 'function setVB(v){cur=v;svg.setAttribute("viewBox",v.join(" "));var k=v[2]/975,dim=!!sD.value;dots();svg.querySelectorAll(".dlab").forEach(function(t){t.setAttribute("font-size",11*k)});if(typeof streets==="function")streets();if(typeof lots==="function")lots();if(hm){hm.setAttribute("r",6*k);hm.setAttribute("stroke-width",2.5*k)}if(typeof selDraw==="function")selDraw()}'
 		. 'function pt(cx,cy){var r=svg.getBoundingClientRect();return [cur[0]+(cx-r.left)/r.width*cur[2],cur[1]+(cy-r.top)/r.height*cur[3]]}'
 		. 'function zoomAt(f,p){var w=Math.min(975*1.5,Math.max(0.02,cur[2]*f)),h=w*cur[3]/cur[2];p=p||[cur[0]+cur[2]/2,cur[1]+cur[3]/2];setVB([p[0]-(p[0]-cur[0])*w/cur[2],p[1]-(p[1]-cur[1])*h/cur[3],w,h])}'
 		. 'bar.querySelector(".z-in").onclick=function(){zoomAt(0.6)};bar.querySelector(".z-out").onclick=function(){zoomAt(1/0.6)};bar.querySelector(".z-reset").onclick=function(){setVB(base)};'
@@ -1253,7 +1308,7 @@ function blts_map_html( $logins, $names = true, $opts = array() ) {
 	}
 	$spot = $tax_meta ? '<div class="spot" id="' . esc_attr( $id ) . '-spot"><p class="muted">Tip: click any spot in a county with taxing data (Sedgwick County, KS) to see every government taxing it and the total mills.</p></div>' : '';
 	$hmsg = $home_mode ? '<p class="muted" id="' . esc_attr( $id ) . '-home"></p><div id="' . esc_attr( $id ) . '-lotcard"></div>' : '';
-	return $bar . $hmsg . $svg . $lots_note . $spot . $js . ( $list ? '<ul>' . $list . '</ul>' : '' ) . $note;
+	return $bar . $hmsg . $svg . blts_dot_legend( $names, (bool) $white ) . $lots_note . $spot . $js . ( $list ? '<ul>' . $list . '</ul>' : '' ) . $note;
 }
 
 /**
@@ -1396,7 +1451,7 @@ function blts_team_page_html( $team, $teams ) {
 
 	$tabs = array(
 		'status'   => array( 'Status', blts_state_html( $x ) . blts_prompt_box( 'state.md', 'Update current and future state' ) ),
-		'members'  => array( 'Members', '<h4>Onboarding</h4>' . blts_onboarding_html( (array) ( $a['onboarding'] ?? array() ) ) . '<h4>Team map</h4>' . blts_map_html( blts_logins( $team ), true, array( 'team' => $team ) ) ),
+		'members'  => array( 'Members', blts_members_html( $team, (array) ( $a['onboarding'] ?? array() ) ) . '<h4>Team map</h4>' . blts_map_html( array(), blts_is_team_member( get_current_user_id() ) || current_user_can( 'manage_options' ), array( 'team' => $team, 'uids' => blts_group_team_uids( $team['slug'] ), 'white' => true ) ) ),
 		'action'   => array( 'Action', blts_events_html( blts_filter_events( $ev, array( 'action-card', 'letter-card', 'action-vote' ) ), 15 ) ),
 		'ideas'    => array( 'Ideas', blts_ideas_html( $x ) . blts_prompt_box( 'brainstorm.md', 'Start a brainstorm' ) ),
 		'news'     => array( 'News', blts_events_html( blts_filter_events( $ev, array( 'news' ) ), 15 ) . blts_prompt_box( 'news-item.md', 'Post a newspaper item' ) ),
@@ -1432,7 +1487,7 @@ function blts_team_page_html( $team, $teams ) {
 }
 
 function blts_page_css() {
-	return '<style>.blts .maptools .layers{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;width:100%;color:#e8edf7}.blts .maptools .layers b{color:#D4A017}.blts .cmpwrap{overflow-x:auto}.blts .cmpwrap table td,.blts .cmpwrap table th{white-space:nowrap}.blts .cmpwrap tr.tot td{border-top:2px solid #D4A017}.blts .lotcard{background:#0f1a30;border:1px solid #D4A017;border-radius:10px;padding:8px 12px;margin:6px 0;color:#e8edf7;font-size:14px}.blts .lotcard b{color:#D4A017;display:block}.blts .lotcard a{color:#D4A017;text-decoration:underline}.blts details.story{background:#0f1a30;border:1px solid #33497a;border-radius:10px;padding:8px 12px;margin:8px 0}.blts details.similar a{color:#D4A017;text-decoration:underline}.blts details.story summary{cursor:pointer;color:#D4A017;font-weight:bold}.blts .iconbar{display:flex;flex-wrap:wrap;gap:6px;background:#0f1a30;border:1px solid #33497a;border-radius:10px;padding:6px;margin-bottom:10px}.blts button.tab{background:transparent!important;color:#fff!important;border:0!important;box-shadow:none!important;border-radius:8px!important;padding:6px 12px!important;cursor:pointer;font-weight:bold!important}.blts button.tab.on{background:#D4A017!important;color:#0f1a30!important}.blts button.copy,.blts form button{background:#D4A017!important;color:#0f1a30!important;border:0!important;border-radius:8px!important;padding:5px 12px!important;font-weight:bold!important}.blts .prompt{background:#0f1a30;border:1px dashed #4a6396;border-radius:10px;padding:8px;margin:10px 0}.blts .prompt textarea{width:100%;background:#1b2a4a;color:#fff;border:1px solid #33497a;border-radius:6px;font-size:12px;padding:6px;margin:4px 0}.blts .copy{background:#D4A017;color:#0f1a30;border:0;border-radius:6px;padding:4px 10px;font-weight:bold;cursor:pointer}.blts .chart .row{margin:8px 0}.blts .chart .lbl{font-weight:bold}.blts .chart .track{background:#D4A017;border-radius:6px;height:16px;overflow:hidden;opacity:.9}.blts .chart .fill{background:#22365e;height:100%;border-right:2px solid #fff}.blts .chart .nums{font-size:12px;color:#cfd8ea}.blts .flow{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:8px 0}.blts .flab{font-weight:bold;color:#D4A017;min-width:110px}.blts .step{border-radius:6px;padding:3px 8px;font-size:12px}.blts .step.current{background:#22365e;border:1px solid #4a6396}.blts .step.future{background:#D4A017;color:#0f1a30}.blts .arr{color:#a9b8d6}.blts .maptools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:#0f1a30;border:1px solid #33497a;border-radius:10px;padding:6px;margin-bottom:8px}.blts .maptools label{font-size:12px;color:#a9b8d6;display:flex;flex-direction:column;gap:2px}.blts .maptools select{background:#1b2a4a!important;color:#fff!important;border:1px solid #33497a!important;border-radius:6px!important;padding:4px!important;min-width:140px}.blts .maptools select[disabled]{opacity:.5}.blts .maptools .zoom{display:flex;gap:4px;margin-left:auto;align-self:flex-end}.blts .maptools .zoom button{background:#22365e!important;color:#fff!important;border:1px solid #4a6396!important;min-width:34px}.blts svg[id^=bltsmap]{touch-action:pan-y;user-select:none}.blts .maptools .homebar{display:flex;flex-wrap:wrap;gap:4px;align-items:center;width:100%}.blts .maptools .homebar .h-addr{flex:1;min-width:200px;background:#1b2a4a!important;color:#fff!important;border:1px solid #33497a!important;border-radius:6px!important;padding:6px!important}.blts .maptools .homebar .h-list{display:flex;flex-direction:column;gap:4px;width:100%}.blts .maptools .homebar button[disabled]{opacity:.5}.blts .maptools .homebar button{background:#22365e!important;color:#fff!important;border:1px solid #4a6396!important}.blts .maptools .chk{flex-direction:row;align-items:center;gap:4px;align-self:flex-end;color:#fff;font-size:13px}</style>';
+	return '<style>.blts svg.doti{width:22px;height:22px;background:none;border-radius:0;vertical-align:middle;display:inline-block}.blts .dotkey{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:#e8edf7;margin:8px 0}.blts .dotkey span{white-space:nowrap}.blts .maptools .layers{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;width:100%;color:#e8edf7}.blts .maptools .layers b{color:#D4A017}.blts .cmpwrap{overflow-x:auto}.blts .cmpwrap table td,.blts .cmpwrap table th{white-space:nowrap}.blts .cmpwrap tr.tot td{border-top:2px solid #D4A017}.blts .lotcard{background:#0f1a30;border:1px solid #D4A017;border-radius:10px;padding:8px 12px;margin:6px 0;color:#e8edf7;font-size:14px}.blts .lotcard b{color:#D4A017;display:block}.blts .lotcard a{color:#D4A017;text-decoration:underline}.blts details.story{background:#0f1a30;border:1px solid #33497a;border-radius:10px;padding:8px 12px;margin:8px 0}.blts details.similar a{color:#D4A017;text-decoration:underline}.blts details.story summary{cursor:pointer;color:#D4A017;font-weight:bold}.blts .iconbar{display:flex;flex-wrap:wrap;gap:6px;background:#0f1a30;border:1px solid #33497a;border-radius:10px;padding:6px;margin-bottom:10px}.blts button.tab{background:transparent!important;color:#fff!important;border:0!important;box-shadow:none!important;border-radius:8px!important;padding:6px 12px!important;cursor:pointer;font-weight:bold!important}.blts button.tab.on{background:#D4A017!important;color:#0f1a30!important}.blts button.copy,.blts form button{background:#D4A017!important;color:#0f1a30!important;border:0!important;border-radius:8px!important;padding:5px 12px!important;font-weight:bold!important}.blts .prompt{background:#0f1a30;border:1px dashed #4a6396;border-radius:10px;padding:8px;margin:10px 0}.blts .prompt textarea{width:100%;background:#1b2a4a;color:#fff;border:1px solid #33497a;border-radius:6px;font-size:12px;padding:6px;margin:4px 0}.blts .copy{background:#D4A017;color:#0f1a30;border:0;border-radius:6px;padding:4px 10px;font-weight:bold;cursor:pointer}.blts .chart .row{margin:8px 0}.blts .chart .lbl{font-weight:bold}.blts .chart .track{background:#D4A017;border-radius:6px;height:16px;overflow:hidden;opacity:.9}.blts .chart .fill{background:#22365e;height:100%;border-right:2px solid #fff}.blts .chart .nums{font-size:12px;color:#cfd8ea}.blts .flow{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:8px 0}.blts .flab{font-weight:bold;color:#D4A017;min-width:110px}.blts .step{border-radius:6px;padding:3px 8px;font-size:12px}.blts .step.current{background:#22365e;border:1px solid #4a6396}.blts .step.future{background:#D4A017;color:#0f1a30}.blts .arr{color:#a9b8d6}.blts .maptools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:#0f1a30;border:1px solid #33497a;border-radius:10px;padding:6px;margin-bottom:8px}.blts .maptools label{font-size:12px;color:#a9b8d6;display:flex;flex-direction:column;gap:2px}.blts .maptools select{background:#1b2a4a!important;color:#fff!important;border:1px solid #33497a!important;border-radius:6px!important;padding:4px!important;min-width:140px}.blts .maptools select[disabled]{opacity:.5}.blts .maptools .zoom{display:flex;gap:4px;margin-left:auto;align-self:flex-end}.blts .maptools .zoom button{background:#22365e!important;color:#fff!important;border:1px solid #4a6396!important;min-width:34px}.blts svg[id^=bltsmap]{touch-action:pan-y;user-select:none}.blts .maptools .homebar{display:flex;flex-wrap:wrap;gap:4px;align-items:center;width:100%}.blts .maptools .homebar .h-addr{flex:1;min-width:200px;background:#1b2a4a!important;color:#fff!important;border:1px solid #33497a!important;border-radius:6px!important;padding:6px!important}.blts .maptools .homebar .h-list{display:flex;flex-direction:column;gap:4px;width:100%}.blts .maptools .homebar button[disabled]{opacity:.5}.blts .maptools .homebar button{background:#22365e!important;color:#fff!important;border:1px solid #4a6396!important}.blts .maptools .chk{flex-direction:row;align-items:center;gap:4px;align-self:flex-end;color:#fff;font-size:13px}</style>';
 }
 
 /** [blts_registry]: the national team registry. */
@@ -1443,7 +1498,6 @@ add_shortcode( 'blts_registry', function () {
 	if ( ! $full ) {
 		$h .= '<p class="muted">Team members see call signs, onboarding and activity. Everyone else sees counts only. <a href="' . esc_url( home_url( '/groups/' . BLTS_MAL_SLUG . '/' ) ) . '">How to join a team</a>.</p>';
 	}
-	$all_logins = array();
 	foreach ( $teams as $team ) {
 		$x  = blts_extras_for( $team['slug'] );
 		$h .= '<div class="card">' . substr( blts_team_html( $team, false ), strlen( '<div class="card">' ) );
@@ -1452,9 +1506,8 @@ add_shortcode( 'blts_registry', function () {
 			$h .= '<p><a href="' . esc_url( home_url( '/groups/' . $team['slug'] . '/' ) ) . '">Open the team page</a> (team members)</p>';
 		}
 		$h         .= '</div>';
-		$all_logins = array_merge( $all_logins, blts_logins( $team ) );
 	}
-	$h .= '<div class="card"><h3>Members by county</h3>' . blts_map_html( $all_logins, $full ) . '</div>';
+	$h .= '<div class="card"><h3>Members by county</h3>' . blts_map_html( array(), $full, array( 'uids' => blts_team_member_uids(), 'white' => true ) ) . '</div>';
 	return $h . '</div>';
 } );
 
@@ -1781,24 +1834,20 @@ add_action( 'bp_setup_nav', function () {
 
 function blts_my_map_content() {
 	$uid   = get_current_user_id();
-	$mine  = blts_linked_users()[ $uid ] ?? '';
-	$teams = blts_teams();
-	// Focus on the member's own teams: their teammates (county level only), or everyone if not on a team yet.
-	$logins = array();
-	foreach ( $teams as $t ) {
-		$l = array_map( 'strtolower', blts_logins( $t ) );
-		if ( $mine && in_array( $mine, $l, true ) ) {
-			$logins = array_merge( $logins, $l );
-		}
-	}
-	if ( ! $logins ) {
-		foreach ( $teams as $t ) {
-			$logins = array_merge( $logins, blts_logins( $t ) );
+	// Team members see their own teammates by call sign; members at large see counts only.
+	$team = blts_is_team_member( $uid );
+	$ids  = array();
+	if ( $team ) {
+		foreach ( blts_teams() as $t ) {
+			$g = blts_group_team_uids( $t['slug'] );
+			if ( in_array( (int) $uid, $g, true ) ) {
+				$ids = array_merge( $ids, $g );
+			}
 		}
 	}
 	echo blts_css() . blts_page_css() . '<div class="blts"><div class="card"><h3>My Map</h3>' // phpcs:ignore WordPress.Security.EscapeOutput -- built from escaped parts.
 		. '<p class="muted">Only you see this page.' . ( BLTS_ADDRESS_FIND ? ' Type your street address and press Find: with the ZIP code from your profile it is looked up with the U.S. Census Bureau Geocoder, the map moves there, and you can tap to fine-tune before pressing Save. The address itself is never stored.' : ' Press Set my home, zoom in, and tap your house.' ) . ' Your home point is saved in this browser only; the website never receives it. If you want the map to open on your neighborhood on your other devices, tick the box: the site then keeps only a rough 1 km square, never your house. Teammates show at county level only.</p>'
-		. blts_map_html( $logins, true, array( 'home' => true, 'cell' => blts_home_cell( $uid ) ) ) // phpcs:ignore WordPress.Security.EscapeOutput
+		. blts_map_html( array(), $team, array( 'home' => true, 'cell' => blts_home_cell( $uid ), 'uids' => $ids ? array_unique( $ids ) : blts_team_member_uids() ) ) // phpcs:ignore WordPress.Security.EscapeOutput
 		. '</div></div>';
 }
 

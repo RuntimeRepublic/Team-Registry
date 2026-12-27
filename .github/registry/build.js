@@ -62,14 +62,14 @@ function readMembers(root) {
   return out;
 }
 
-function build({ root, activities, discussions, today }) {
+function build({ root, activities, discussions, today, active_weeks }) {
   const slugs = fs.readdirSync(path.join(root, 'teams')).filter((s) => fs.statSync(path.join(root, 'teams', s)).isDirectory()).sort();
   const teams = [];
   for (const slug of slugs) {
     const f = readTeamFolder(root, slug);
     if (f) teams.push(buildEntry(f, activities[slug] || null, discussions, today));
   }
-  return { format: 'registry/1', updated: today, teams, members: readMembers(root), rule: 'GitHub usernames, approved call signs (members/) and public links only; no personal data. The website shows call signs to signed-in team members only. Built automatically; do not edit by hand.' };
+  return { format: 'registry/1', updated: today, teams, members: readMembers(root), active_weeks: active_weeks || null, rule: 'GitHub usernames, approved call signs (members/), the weeks each approved member did team work, and public links only; no personal data. The website shows call signs to signed-in team members only. Built automatically; do not edit by hand.' };
 }
 
 module.exports = { OUT_PATH, build, readMembers, buildEntry, ideasFor, upcoming, daysLeft, readTeamFolder };
