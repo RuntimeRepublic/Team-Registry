@@ -87,7 +87,9 @@ function blts_me_item() {
 		array( 'title' => 'My profile (' . $u->display_name . ')', 'url' => $base ),
 		array( 'title' => 'My Map', 'url' => $base . 'my-map/' ),
 		array( 'title' => 'My Districts', 'url' => $base . 'profile/edit/group/2/' ),
+		array( 'title' => 'Find a team', 'url' => $base . 'find-a-team/' ),
 		array( 'title' => 'Invite someone', 'url' => $base . 'invitations/send-invites/' ),
+		array( 'title' => 'Settings: password and email', 'url' => $base . 'settings/' ), // 0.31.3 (James): straight to the Settings tab
 		array( 'title' => 'Log out', 'url' => wp_logout_url( home_url( '/' ) ) ),
 	) ) );
 }
