@@ -30,6 +30,20 @@ add_filter( 'generate_sidebar_layout', function ( $layout ) {
 	return blts_is_bp_page() ? 'no-sidebar' : $layout;
 } );
 
+// 0.26.1: the site's Elementor page template has its own right-hand column (Table of Contents, newsletter box),
+// so the theme setting alone left it showing. On BuddyPress pages, hide every column beside the one holding
+// BuddyPress and let that one fill the row.
+add_action( 'wp_head', function () {
+	if ( ! blts_is_bp_page() ) {
+		return;
+	}
+	echo '<style id="blts-onecol">'
+		. '.e-con-inner:has(#buddypress)>.e-con:not(:has(#buddypress)),.e-con:has(>.e-con #buddypress)>.e-con:not(:has(#buddypress)),.elementor-section:has(#buddypress) .elementor-column:not(:has(#buddypress)){display:none!important}'
+		. '.e-con-inner:has(#buddypress)>.e-con:has(#buddypress),.e-con:has(>.e-con #buddypress)>.e-con:has(#buddypress){--width:100%!important;width:100%!important;max-width:100%!important;flex-basis:100%!important}'
+		. '.elementor-section:has(#buddypress) .elementor-column:has(#buddypress){width:100%!important}'
+		. '</style>';
+} );
+
 /* ---------- Debt clock ---------- */
 
 /** Fetch Treasury's Debt to the Penny records and keep the estimate. Runs from cron, never on a page view. */
@@ -52,6 +66,14 @@ function blts_refresh_debt( $force = false ) {
 	return $est;
 }
 add_action( BLTS_HOURLY_HOOK, 'blts_refresh_debt' );
+// 0.26.1: no figure yet (new install, or cron hasn't run): try from an admin page, at most once an hour.
+add_action( 'admin_init', function () {
+	$saved = get_option( BLTS_DEBT_OPTION, array() );
+	if ( ( ! is_array( $saved ) || empty( $saved['amount'] ) ) && ! get_transient( 'blts_debt_try' ) ) {
+		set_transient( 'blts_debt_try', 1, HOUR_IN_SECONDS );
+		blts_refresh_debt( true );
+	}
+} );
 add_action( 'blts_after_update', function () {
 	blts_refresh_debt( true );
 } );
@@ -184,8 +206,11 @@ add_action( 'bp_before_member_home_content', function () {
 	?>
 	<script>
 	(function () {
-		var top = document.getElementById('blts-ptop'), wrap = document.querySelector('#buddypress .bp-wrap');
-		if (top && wrap) { wrap.parentNode.insertBefore(top, wrap); }
+		function place() {
+			var top = document.getElementById('blts-ptop'), wrap = document.querySelector('#buddypress .bp-wrap');
+			if (top && wrap) { wrap.parentNode.insertBefore(top, wrap); }
+		}
+		if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', place); } else { place(); }
 		var el = document.getElementById('blts-debt');
 		if (!el) { return; }
 		var a = parseFloat(el.dataset.a), r = parseFloat(el.dataset.r), t = parseInt(el.dataset.t, 10), n = el.querySelector('.blts-debt-n');
