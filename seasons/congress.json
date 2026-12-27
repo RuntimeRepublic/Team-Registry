@@ -1,0 +1,11 @@
+{
+  "format": "season/1",
+  "id": "congress",
+  "name": "U.S. Congress",
+  "checked": "2026-12-26",
+  "sources": ["https://www.congress.gov/"],
+  "seasons": [
+    { "id": "holiday", "name": "Holiday weeks", "from": "2026-12-21", "to": "2027-01-03", "pace": "rest", "verified": true, "counts": [], "note": "Nothing is required. The 120th Congress begins January 3." },
+    { "id": "in-session", "name": "In session", "from": "2027-01-04", "to": "2027-12-26", "pace": "weekly", "verified": false, "recheck": "2027-07-26", "counts": ["bill-card", "hearing", "scorecard", "reading", "lesson"], "note": "Congress works most of the year with short breaks. Recess dates are not in here yet; a team can set a recess week as a rest week or a home-visit week." }
+  ]
+}

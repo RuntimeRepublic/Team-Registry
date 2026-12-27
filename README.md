@@ -29,6 +29,9 @@ Every job has a one-line prompt. Paste it into your AI (Claude, ChatGPT or Grok;
 | Start a brainstorm | [prompts/brainstorm.md](prompts/brainstorm.md) |
 | Post a newspaper item | [prompts/news-item.md](prompts/news-item.md) |
 | Update current and future state | [prompts/state.md](prompts/state.md) |
+| See what counts this week and log it | [prompts/my-week.md](prompts/my-week.md) |
+| Set your team's weeks | [prompts/set-weeks.md](prompts/set-weeks.md) |
+| Add or update a government's seasons | [prompts/add-season.md](prompts/add-season.md) |
 | Propose a new team | [prompts/new-team.md](prompts/new-team.md) |
 
 ## What's in this repo
@@ -39,6 +42,9 @@ Every job has a one-line prompt. Paste it into your AI (Claude, ChatGPT or Grok;
 | `teams/<slug>/story.md` | Our Story: why the team formed, 3 paragraphs at most (about 250 words) |
 | `teams/<slug>/calendar.json` | Team dates |
 | `teams/<slug>/state.json` | Current and future state measures |
+| `teams/<slug>/weeks.json` | Weeks the team set for itself (optional) |
+| `seasons/` | What counts, and how often, by government and time of year. See [seasons/README.md](seasons/README.md) |
+| `data/week-plan/<slug>.json` | Each team's next 13 weeks, built from the two rows above |
 | `prompts/` | Breadcrumb prompts for members' AIs |
 | `.github/check/` | The checker that runs on every pull request |
 

@@ -5,7 +5,7 @@ on:
     - cron: '7 * * * *'   # hourly
   push:
     branches: [main]
-    paths: ['teams/**', 'members/**', '.github/registry/**']
+    paths: ['teams/**', 'members/**', 'seasons/**', '.github/registry/**', '.github/seasons/**']
   discussion:
     types: [created, edited, closed, reopened, deleted]
   workflow_dispatch:
@@ -68,21 +68,26 @@ jobs:
             const active_weeks = W.activeWeeks({ items, members, previous, today });
 
             const data = R.build({ root, activities, discussions, today, active_weeks });
-            const next = JSON.stringify(data, null, 2) + '\n';
+            const P = require(`${root}/.github/seasons/plan.js`);
+            const files = [
+              [R.OUT_PATH, JSON.stringify(data, null, 2) + '\n', 'Registry: refresh team status feed'],
+              ...P.build({ root, today }).map((p) => [`${P.OUT_DIR}/${p.slug}.json`, P.text(p), `Registry: refresh the week plan for ${p.slug}`])
+            ];
             const strip = (s) => s.replace(/"updated": "[^"]*",?\n/g, '');
-            for (let attempt = 1; attempt <= 4; attempt++) {
-              let sha, current = '';
-              try {
-                const got = (await github.rest.repos.getContent({ owner, repo, path: R.OUT_PATH, ref: 'main' })).data;
-                sha = got.sha; current = Buffer.from(got.content, 'base64').toString('utf8');
-              } catch (e) { if (e.status !== 404) throw e; }
-              if (current && strip(current) === strip(next)) { core.info('No change.'); return; }
-              try {
-                await github.rest.repos.createOrUpdateFileContents({ owner, repo, path: R.OUT_PATH, branch: 'main', sha,
-                  message: 'Registry: refresh team status feed', content: Buffer.from(next, 'utf8').toString('base64') });
-                core.info('Updated ' + R.OUT_PATH); return;
-              } catch (e) {
-                if (e.status !== 409 && e.status !== 422) throw e;
-                await new Promise((res) => setTimeout(res, 1500 * attempt));
+            for (const [file, next, message] of files) {
+              for (let attempt = 1; ; attempt++) {
+                let sha, current = '';
+                try {
+                  const got = (await github.rest.repos.getContent({ owner, repo, path: file, ref: 'main' })).data;
+                  sha = got.sha; current = Buffer.from(got.content, 'base64').toString('utf8');
+                } catch (e) { if (e.status !== 404) throw e; }
+                if (current && strip(current) === strip(next)) { core.info('No change: ' + file); break; }
+                try {
+                  await github.rest.repos.createOrUpdateFileContents({ owner, repo, path: file, branch: 'main', sha, message, content: Buffer.from(next, 'utf8').toString('base64') });
+                  core.info('Updated ' + file); break;
+                } catch (e) {
+                  if ((e.status !== 409 && e.status !== 422) || attempt >= 4) throw e;
+                  await new Promise((res) => setTimeout(res, 1500 * attempt));
+                }
               }
             }

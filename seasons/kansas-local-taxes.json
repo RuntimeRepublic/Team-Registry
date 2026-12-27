@@ -1,0 +1,19 @@
+{
+  "format": "season/1",
+  "id": "kansas-local-taxes",
+  "name": "Kansas county, city and school taxes",
+  "checked": "2026-12-26",
+  "sources": [
+    "https://ksrevenue.gov/pvdproptaxcal.html",
+    "https://www.ksrevisor.gov/statutes/chapters/ch79/079_029_0088.html"
+  ],
+  "seasons": [
+    { "id": "holiday", "name": "Holiday weeks", "from": "2026-12-21", "to": "2027-01-03", "pace": "rest", "verified": true, "counts": [], "note": "Nothing is required." },
+    { "id": "study", "name": "Study season", "from": "2027-01-04", "to": "2027-02-21", "pace": "monthly", "verified": true, "counts": ["budget-read", "reading", "lesson", "records-request", "idea"], "note": "Read last year's audit and budget before the new values arrive." },
+    { "id": "values", "name": "Value notices and appeals", "from": "2027-02-22", "to": "2027-04-11", "pace": "weekly", "verified": true, "counts": ["budget-read", "hearing", "lesson"], "note": "Counties mail real estate value notices by March 1 (K.S.A. 79-1460). Each owner's appeal deadline is on the notice." },
+    { "id": "spring", "name": "Between values and rates", "from": "2027-04-12", "to": "2027-06-13", "pace": "monthly", "verified": true, "counts": ["budget-read", "reading", "lesson", "records-request", "idea", "hearing"], "note": "Budgets are being drafted. Learn where the money went." },
+    { "id": "rates", "name": "Tax rates set", "from": "2027-06-14", "to": "2027-08-15", "pace": "weekly", "verified": true, "counts": ["rate-check", "budget-read", "hearing", "testimony"], "note": "Revenue-neutral rates are due June 15. Governments that want to go over them must say so by July 20 (K.S.A. 79-2988)." },
+    { "id": "hearings", "name": "Budget and tax hearings", "from": "2027-08-16", "to": "2027-10-03", "pace": "weekly", "verified": true, "counts": ["hearing", "testimony", "rate-check", "scorecard"], "note": "Hearings to go over the revenue-neutral rate run August 20 to September 20. Tax levies are certified by October 1 (K.S.A. 79-2988)." },
+    { "id": "after", "name": "After the levies", "from": "2027-10-04", "to": "2027-12-26", "pace": "monthly", "verified": true, "counts": ["scorecard", "budget-read", "reading", "lesson", "idea", "voter-info"], "note": "City and school offices are elected in odd-numbered years. Score the budget votes from the record." }
+  ]
+}
