@@ -576,9 +576,11 @@
     }
   ],
   "members": {
+    "NewGuy-RR": "NewGuy",
     "jhodges07": "Longbow"
   },
   "active_weeks": {
+    "NewGuy-RR": [],
     "jhodges07": [
       "2026-11-09",
       "2026-11-16",
