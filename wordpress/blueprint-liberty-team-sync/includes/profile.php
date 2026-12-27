@@ -175,6 +175,13 @@ function blts_icon_bar_html( $uid ) {
 	return $h . '</nav>';
 }
 
+/** A drawn mark: a gold check in a circle when done, a hollow circle when not. Never a color emoji. */
+function blts_mark( $done ) {
+	return $done
+		? '<svg class="blts-mk" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="#D4A017"/><path d="M4.5 8.3l2.3 2.3 4.7-4.9" fill="none" stroke="#1B2A4A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+		: '<svg class="blts-mk" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="#e8edf7" stroke-width="1.5"/></svg>';
+}
+
 function blts_finish_html( $uid ) {
 	$f    = blts_finish_for( $uid );
 	$edit = blts_user_url( $uid ) . 'profile/edit/';
@@ -184,10 +191,10 @@ function blts_finish_html( $uid ) {
 		'github'   => array( 'Create a free GitHub account', 'https://github.com/signup', 'Use the same email you use here. Then put your GitHub username in Profile > Edit > My Districts > GitHub username.' ),
 		'team'     => array( 'How to join a team', home_url( '/groups/' . BLTS_MAL_SLUG . '/' ), 'A team admin approves you, and GitHub emails your invitation to the Runtime Republic organization.' ),
 	);
-	$h  = '<section id="blts-finish" class="blts-finish"><h3>' . ( $f['finished'] ? '✔ You crossed the finish line' : 'Your finish line: join a team' ) . '</h3>';
+	$h  = '<section id="blts-finish" class="blts-finish"><h3>' . ( $f['finished'] ? blts_mark( true ) . ' You crossed the finish line' : 'Your finish line: join a team' ) . '</h3>';
 	$h .= '<p class="blts-finish-n">' . (int) $f['done'] . ' of ' . (int) $f['total'] . ' steps done</p><ol>';
 	foreach ( $f['steps'] as $s ) {
-		$h .= '<li class="' . ( $s[2] ? 'is-done' : 'is-open' ) . '"><span class="blts-mark" aria-hidden="true">' . ( $s[2] ? '✔' : '○' ) . '</span> ' . esc_html( $s[1] ) . ( $s[2] ? ' <span class="screen-reader-text">(done)</span>' : '' );
+		$h .= '<li class="' . ( $s[2] ? 'is-done' : 'is-open' ) . '"><span class="blts-mark" aria-hidden="true">' . ( $s[2] ? blts_mark( true ) : blts_mark( false ) ) . '</span> ' . esc_html( $s[1] ) . ( $s[2] ? ' <span class="screen-reader-text">(done)</span>' : '' );
 		if ( $s[0] === $f['next'] && isset( $help[ $s[0] ] ) ) {
 			$x  = $help[ $s[0] ];
 			$h .= '<div class="blts-next"><p>' . esc_html( $x[2] ) . '</p><a class="blts-btn" href="' . esc_url( $x[1] ) . '">' . esc_html( $x[0] ) . '</a></div>';
@@ -195,8 +202,8 @@ function blts_finish_html( $uid ) {
 		$h .= '</li>';
 	}
 	$h .= '</ol><p class="blts-stretch"><b>Stretch goals:</b> '
-		. '<span>' . ( $f['stretch'][0] ? '✔' : '○' ) . ' ✦ a second team</span> · '
-		. '<span>' . ( $f['stretch'][1] ? '✔' : '○' ) . ' ✦✦ a third team</span></p></section>';
+		. '<span>' . blts_mark( $f['stretch'][0] ) . ' a second team</span> · '
+		. '<span>' . blts_mark( $f['stretch'][1] ) . ' a third team</span></p></section>';
 	return $h;
 }
 
@@ -212,7 +219,7 @@ function blts_profile_css() {
 		. '.blts-finish{background:#0f1a30;border:2px solid #D4A017;border-radius:12px;padding:14px 16px;margin:14px 0;color:#e8edf7}'
 		. '.blts-finish h3{color:#D4A017;margin:0 0 4px}.blts-finish-n{margin:0 0 8px;font-weight:600}'
 		. '.blts-finish ol{list-style:none;margin:0;padding:0}.blts-finish li{padding:6px 0;border-top:1px solid #23355e}'
-		. '.blts-mark{display:inline-block;width:1.4em;text-align:center;font-weight:700}.is-done .blts-mark{color:#D4A017}'
+		. '.blts-mark{display:inline-block;width:1.4em;text-align:center}.blts-mk{vertical-align:-3px}'
 		. '.blts-next{margin:6px 0 4px 1.6em}.blts-next p{margin:0 0 6px;font-size:14px}'
 		. '.blts-btn{display:inline-block;background:#D4A017;color:#1B2A4A!important;font-weight:700;padding:6px 12px;border-radius:8px;text-decoration:none!important}'
 		. '.blts-stretch{margin:10px 0 0;font-size:14px}'
@@ -253,4 +260,33 @@ add_action( 'bp_after_member_home_content', function () {
 		return;
 	}
 	echo blts_finish_html( get_current_user_id() ); // phpcs:ignore WordPress.Security.EscapeOutput -- built from escaped parts.
+} );
+
+/* ---------- Members' home (0.28.0, James 2026-12-27) ---------- */
+
+// Everyone, admins included, lands on their profile after signing in, unless they were on their way to a page.
+add_filter( 'login_redirect', function ( $redirect_to, $requested, $user ) {
+	if ( ! ( $user instanceof WP_User ) || ! function_exists( 'bp_core_get_user_domain' ) ) {
+		return $redirect_to;
+	}
+	return blts_login_target( $requested, admin_url(), blts_user_url( $user->ID ) );
+}, 20, 3 );
+
+// Members never see the WordPress back office: anyone who can't write posts goes to their profile.
+// Password and email changes use the profile's Settings tab. Background requests are left alone.
+add_action( 'admin_init', function () {
+	if ( current_user_can( 'edit_posts' ) || wp_doing_ajax() || wp_doing_cron() || ! is_user_logged_in() ) {
+		return;
+	}
+	$page = basename( (string) ( $_SERVER['SCRIPT_NAME'] ?? '' ) );
+	if ( in_array( $page, array( 'admin-ajax.php', 'admin-post.php', 'async-upload.php' ), true ) ) {
+		return;
+	}
+	wp_safe_redirect( blts_user_url( get_current_user_id() ) );
+	exit;
+} );
+
+// The black WordPress toolbar is for admins and editors; members use the site header's Me menu.
+add_filter( 'show_admin_bar', function ( $show ) {
+	return current_user_can( 'edit_posts' ) ? $show : false;
 } );

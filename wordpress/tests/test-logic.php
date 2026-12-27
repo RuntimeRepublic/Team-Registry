@@ -184,4 +184,7 @@ $f = blts_finish_steps( true, true, true, 3, true );
 check( 'finish: on a roster with 3 teams = finished and both stretch goals', $f['finished'] && 5 === $f['done'] && '' === $f['next'] && array( true, true ) === $f['stretch'] );
 check( 'finish: teams without a roster place are not stretch goals', array( false, false ) === blts_finish_steps( true, true, true, 2, false )['stretch'] );
 check( 'toc: 800 words and 4 headings', blts_toc_rule( 800, 4 ) && ! blts_toc_rule( 799, 10 ) && ! blts_toc_rule( 2400, 3 ) );
+$ad = 'https://example.com/wp-admin/'; $pr = 'https://example.com/members/newguy/';
+check( 'login: no target or the dashboard goes to the profile', $pr === blts_login_target( '', $ad, $pr ) && $pr === blts_login_target( $ad, $ad, $pr ) && $pr === blts_login_target( 'https://example.com/wp-admin', $ad, $pr ) );
+check( 'login: a page they were on the way to is kept', 'https://example.com/groups/team-kansas/' === blts_login_target( 'https://example.com/groups/team-kansas/', $ad, $pr ) );
 exit( $fail ? 1 : 0 );
