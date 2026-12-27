@@ -899,3 +899,11 @@ if ( ! function_exists( 'blts_controls_catalog' ) ) {
 	}
 }
 
+if ( ! function_exists( 'blts_dot_number' ) ) {
+	/** 0.31.2 (James 2026-12-27, A): the number inside a dot stops at "9+" so it always fits; the words keep the real level. */
+	function blts_dot_number( $level ) {
+		$n = (int) $level;
+		return $n > 9 ? '9+' : (string) $n;
+	}
+}
+
