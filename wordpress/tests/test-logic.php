@@ -215,6 +215,13 @@ check( 'plan: counts leave out dropped items', array( 1, 1 ) === blts_plan_count
 $pd = blts_plan_parse( "- [ ] Letter: Sen. Moran, LTR-0001 Audit the Social Security liability | due=2027-01-31 | https://github.com/x", '2026-12-28' )['2026-12-27'][0];
 check( 'plan: office, card, due and link read from one line', 'Sen. Moran' === $pd['office'] && 'LTR-0001' === $pd['card'] && '2027-01-31' === $pd['due'] && 'https://github.com/x' === $pd['link'] && 'Sen. Moran, LTR-0001 Audit the Social Security liability' === $pd['text'] );
 $pp = blts_plan_prompt( $pd );
-check( 'plan: letter prompt is filled in', false !== strpos( $pp, 'to Sen. Moran.' ) && false !== strpos( $pp, 'The one issue: LTR-0001 Audit the Social Security liability.' ) && false !== strpos( $pp, 'card LTR-0001' ) && false !== strpos( $pp, 'reply by 2027-01-31' ) && false !== strpos( $pp, 'AI-RULES.md' ) );
+check( 'plan: letter prompt is filled in', false !== strpos( $pp, 'to Sen. Moran, addressed' ) && false !== strpos( $pp, 'The one issue: LTR-0001 Audit the Social Security liability.' ) && false !== strpos( $pp, 'card LTR-0001' ) && false !== strpos( $pp, 'reply by 2027-01-31' ) && false !== strpos( $pp, 'AI-RULES.md' ) );
 check( 'plan: 8 steps for a letter, 3 for others', 8 === count( blts_plan_steps( 'letter' ) ) && 3 === count( blts_plan_steps( 'team' ) ) );
+foreach ( array( 'President Trump — LTR-0006 Enforce the NBBF', 'President Trump - LTR-0006 Enforce the NBBF', 'President Trump: LTR-0006 Enforce the NBBF', 'President Trump, LTR-0006 Enforce the NBBF' ) as $ln ) {
+	$pi = blts_plan_parse( '- [ ] Letter: ' . $ln, '2026-12-28' )['2026-12-27'][0];
+	check( 'plan: office read before dash/colon/comma: ' . $ln, 'President Trump' === $pi['office'] && 'LTR-0006 Enforce the NBBF' === blts_plan_issue( $pi ) );
+}
+$pn = blts_plan_parse( '- [ ] Letter: LTR-0006 Enforce the NBBF by the end of January', '2026-12-28' )['2026-12-27'][0];
+check( 'plan: no office -> prompt asks, never picks', '' === $pn['office'] && false !== strpos( blts_plan_prompt( $pn ), 'ask me which office' ) && false === strpos( blts_plan_prompt( $pn ), 'elected official' ) );
+check( 'plan: office prompt says address it directly', false !== strpos( blts_plan_prompt( $pi ), 'to President Trump, addressed to that office directly' ) );
 exit( $fail ? 1 : 0 );

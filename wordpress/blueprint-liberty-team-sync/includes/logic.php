@@ -968,8 +968,9 @@ if ( ! function_exists( 'blts_week_sunday' ) ) {
 			$body = substr( preg_replace( '/\s+/', ' ', wp_strip_all_tags_safe( $body ) ), 0, 200 );
 			if ( '' !== $body ) {
 				// For letters, read the office (before the first comma) and an LTR card number from the text when not given.
-				if ( 'letter' === $kind && '' === $extra['office'] && false !== strpos( $body, ',' ) ) {
-					$extra['office'] = trim( substr( $body, 0, strpos( $body, ',' ) ) );
+				// 0.33.1: the office is the part before the first comma, dash or colon (", " " - " " – " " — " ": ").
+				if ( 'letter' === $kind && '' === $extra['office'] && preg_match( '/^(.{2,60}?)\s*(?:,|\s[-–—]\s|:)\s*/u', $body, $om ) && ! preg_match( '/^LTR-\d{4}$/', trim( $om[1] ) ) ) {
+					$extra['office'] = trim( $om[1] );
 				}
 				if ( '' === $extra['card'] && preg_match( '/\bLTR-\d{4}\b/', $body, $cm ) ) {
 					$extra['card'] = $cm[0];
@@ -1004,14 +1005,25 @@ if ( ! function_exists( 'blts_plan_prompt' ) ) {
 	function blts_plan_prompt( $it ) {
 		$repos = 'Read the AGCL, NBBF and NBEF control documents at github.com/RuntimeRepublic';
 		if ( 'letter' === ( $it['kind'] ?? '' ) ) {
-			$office = '' !== ( $it['office'] ?? '' ) ? $it['office'] : 'my elected official';
-			$issue  = trim( preg_replace( '/^' . preg_quote( (string) ( $it['office'] ?? '' ), '/' ) . '\s*,\s*/', '', (string) $it['text'] ) );
-			return 'Write a one-page, one-issue letter from me, a constituent, to ' . $office . '. The one issue: ' . $issue . '.'
+			$issue  = blts_plan_issue( $it );
+			$to     = '' !== ( $it['office'] ?? '' )
+				? 'to ' . $it['office'] . ', addressed to that office directly (not to someone else asking them to pass it on)'
+				: 'to an office I have not named yet. Before you write anything, ask me which office this letter goes to; do not pick one yourself';
+			return 'Write a one-page, one-issue letter from me, a constituent, ' . $to . '. The one issue: ' . $issue . '.'
 				. ( '' !== ( $it['card'] ?? '' ) ? ' It is Team America issue card ' . $it['card'] . '.' : '' )
 				. ( '' !== ( $it['due'] ?? '' ) ? ' Ask for a reply by ' . $it['due'] . '.' : '' )
 				. ' ' . $repos . ' and the letter rules at github.com/RuntimeRepublic/Team-America/tree/main/letters (AI-RULES.md). Check the office\'s name and mailing address on its official website. Use plain words and one clear ask, cite the controls the ask rests on, add the Team America footer, and sign it as an individual (not for an organization). Then, separately, list the official sources you used, the controls the ask rests on, and one line on what you checked, so I can show my work.';
 		}
 		return 'Help me do this this week to defend liberty or increase my spending power: ' . (string) $it['text'] . '. ' . $repos . ' where they apply. Lead me one step at a time, and tell me when it is done.';
+	}
+
+	/** The issue part of a letter line (the text after the office and its comma, dash or colon). */
+	function blts_plan_issue( $it ) {
+		$t = (string) ( $it['text'] ?? '' );
+		if ( '' !== ( $it['office'] ?? '' ) ) {
+			$t = preg_replace( '/^' . preg_quote( (string) $it['office'], '/' ) . '\s*(?:,|\s[-–—]\s|:)\s*/u', '', $t );
+		}
+		return trim( $t );
 	}
 
 	/** The steps for one kind of item, as a short checklist. */
