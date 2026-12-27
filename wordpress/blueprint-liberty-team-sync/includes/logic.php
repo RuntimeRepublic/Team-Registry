@@ -577,3 +577,16 @@ if ( ! function_exists( 'blts_status_label' ) ) {
 	}
 }
 
+if ( ! function_exists( 'blts_hp_ok' ) ) {
+	/**
+	 * Sign-up spam guard: true when the hidden box is empty, the form's timestamp is genuine
+	 * ($signed_ok) and at least 3 seconds passed since the form was shown.
+	 */
+	function blts_hp_ok( $filled, $t, $signed_ok, $now, $min_seconds = 3 ) {
+		if ( '' !== trim( (string) $filled ) || ! $signed_ok || ! ctype_digit( (string) $t ) ) {
+			return false;
+		}
+		return ( (int) $now - (int) $t ) >= $min_seconds;
+	}
+}
+
