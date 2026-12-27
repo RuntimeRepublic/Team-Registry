@@ -576,11 +576,10 @@
     }
   ],
   "members": {
-    "NewGuy-RR": "NewGuy",
-    "jhodges07": "Longbow"
+    "jhodges07": "Longbow",
+    "newguy-rr": "NewGuy"
   },
   "active_weeks": {
-    "NewGuy-RR": [],
     "jhodges07": [
       "2026-11-09",
       "2026-11-16",
@@ -589,7 +588,8 @@
       "2026-12-07",
       "2026-12-14",
       "2026-12-21"
-    ]
+    ],
+    "newguy-rr": []
   },
   "rule": "GitHub usernames, approved call signs (members/), the weeks each approved member did team work, and public links only; no personal data. The website shows call signs to signed-in team members only. Built automatically; do not edit by hand."
 }
