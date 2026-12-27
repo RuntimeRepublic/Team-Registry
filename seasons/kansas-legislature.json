@@ -1,0 +1,17 @@
+{
+  "format": "season/1",
+  "id": "kansas-legislature",
+  "name": "Kansas Legislature",
+  "checked": "2026-12-26",
+  "sources": [
+    "https://www.kslegislature.gov/li/b2025_26/chamber/calendars/",
+    "https://www.kslegislature.gov/static/docs/deadlines.69ad1c734669.pdf",
+    "https://ksrevisor.gov/kanconst/093_002_0008.html"
+  ],
+  "seasons": [
+    { "id": "holiday", "name": "Holiday weeks", "from": "2026-12-21", "to": "2027-01-03", "pace": "rest", "verified": true, "counts": [], "note": "Nothing is required." },
+    { "id": "get-ready", "name": "Get ready", "from": "2027-01-04", "to": "2027-01-10", "pace": "weekly", "verified": true, "counts": ["bill-card", "reading", "lesson", "idea"], "note": "Learn your committee, its members and its hearing time." },
+    { "id": "in-session", "name": "In session", "from": "2027-01-11", "to": "2027-05-07", "pace": "weekly", "verified": false, "recheck": "2027-03-29", "counts": ["bill-card", "hearing", "testimony"], "note": "Opening day is official. The end date is an estimate: the Legislature had not published a 2027 calendar when this was checked. The 2026 regular session's first adjournment was planned for March 27." },
+    { "id": "interim", "name": "Between sessions", "from": "2027-05-08", "to": "2028-01-02", "pace": "monthly", "verified": false, "counts": ["hearing", "scorecard", "idea", "reading", "lesson", "budget-read", "records-request"], "note": "Interim committees, scorecards and bill ideas for the next session. Bills left from 2027 carry over to 2028." }
+  ]
+}

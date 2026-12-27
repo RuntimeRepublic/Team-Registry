@@ -2,6 +2,7 @@
 // Checks every team folder on each pull request. Plain Node, no packages.
 const fs = require('fs');
 const path = require('path');
+const { checkSeasons } = require('../seasons/plan.js');
 
 const SLUG = /^[a-z0-9](?:[a-z0-9-]{0,48}[a-z0-9])?$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -147,7 +148,7 @@ function checkAll(root) {
       else if (k) seen[k] = f;
     }
   }
-  return problems;
+  return problems.concat(checkSeasons(root));
 }
 
 module.exports = { parsePost, postProblems, memberProblems, storyProblems, teamProblems, calendarProblems, stateProblems, checkAll };
