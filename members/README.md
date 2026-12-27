@@ -18,4 +18,8 @@ Each Runtime Republic member has one file here: `members/<github-username>.json`
 - **Public:** this repo is public, so a call sign here is linked to the member's GitHub username for anyone to see. The website still shows call signs only to signed-in team members.
 - **Team member on the website** = a call sign here **and** a place on at least one team roster (the team repo's `members/` folder). Everyone else on the website is a Member at large.
 
+## Member dots
+
+`data/registry.json` lists the weeks (by their Monday) in which each approved member did team work on GitHub in the last 90 days: a card or issue, a comment (votes, second checks), a pull request, a merged change or a Discussion. It holds no counts, times or titles. The website turns those weeks into the dot signed-in team members see on the map.
+
 To start, paste the line in [prompts/join-a-team.md](../prompts/join-a-team.md) into your AI.

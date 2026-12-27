@@ -1,0 +1,216 @@
+<?php
+/**
+ * Member dots on the map (0.25.0). The rules are in logic.php (blts_dot_*).
+ *
+ * White = website users not on a team, as a count per county. Blue = team member. Gold = weeks in a row with team work
+ * on GitHub, brighter up to 3, with the number inside. A ring = one missed week. A hollow gray ring = 4 or more
+ * missed weeks. After 90 days without team work the dot leaves the map. Only signed-in team members see status.
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+const BLTS_WEEKS_OPTION = 'blts_active_weeks'; // login => Mondays of the weeks with team work, last 90 days
+const BLTS_DOT_META     = 'blts_dot';          // a member's settled level
+
+/** User IDs of everyone who is a team member right now (call sign on GitHub and a place on a roster). */
+function blts_team_member_uids() {
+	$map    = blts_callsign_map();
+	$roster = (array) get_option( BLTS_ROSTER_OPTION, array() );
+	$out    = array();
+	foreach ( blts_linked_users() as $uid => $login ) {
+		if ( blts_member_level( $login, $map, $roster ) === 'team-member' ) {
+			$out[] = (int) $uid;
+		}
+	}
+	return $out;
+}
+
+/** Team members in one team's website group. */
+function blts_group_team_uids( $slug ) {
+	$gid = function_exists( 'groups_get_id' ) ? (int) groups_get_id( $slug ) : 0;
+	return $gid ? array_values( array_filter( blts_team_member_uids(), function ( $uid ) use ( $gid ) {
+		return (bool) groups_is_user_member( $uid, $gid );
+	} ) ) : array();
+}
+
+function blts_today() {
+	return current_time( 'Y-m-d' );
+}
+
+/** login => Mondays, or null when GitHub has not published any weeks yet (then nobody's level moves). */
+function blts_weeks_map() {
+	$w = get_option( BLTS_WEEKS_OPTION, null );
+	return is_array( $w ) ? $w : null;
+}
+
+/** One member's dot today. */
+function blts_user_dot( $uid ) {
+	$saved = get_user_meta( (int) $uid, BLTS_DOT_META, true );
+	$weeks = blts_weeks_map();
+	$login = blts_linked_users()[ (int) $uid ] ?? '';
+	$state = is_array( $saved ) ? $saved : blts_dot_start( blts_today() );
+	return blts_dot_now( $state, null === $weeks ? null : (array) ( $weeks[ $login ] ?? array() ), blts_today() )['dot'];
+}
+
+/** After each GitHub read: save settled levels. Someone who leaves every team starts over if they come back. */
+function blts_update_dots() {
+	$weeks = blts_weeks_map();
+	if ( null === $weeks ) {
+		return;
+	}
+	$linked = blts_linked_users();
+	$team   = blts_team_member_uids();
+	foreach ( $team as $uid ) {
+		$saved = get_user_meta( $uid, BLTS_DOT_META, true );
+		$state = is_array( $saved ) ? $saved : blts_dot_start( blts_today() );
+		$next  = blts_dot_now( $state, (array) ( $weeks[ $linked[ $uid ] ] ?? array() ), blts_today() )['settled'];
+		if ( $next !== $saved ) {
+			update_user_meta( $uid, BLTS_DOT_META, $next );
+		}
+	}
+	foreach ( get_users( array( 'meta_key' => BLTS_DOT_META, 'fields' => 'ID', 'number' => 2000 ) ) as $uid ) { // phpcs:ignore WordPress.DB.SlowDBQuery
+		if ( ! in_array( (int) $uid, $team, true ) ) {
+			delete_user_meta( (int) $uid, BLTS_DOT_META );
+		}
+	}
+}
+
+/** County key => number of website users with a call sign who are not on a team. Counts only. Cached 10 minutes. */
+function blts_white_counts() {
+	$c = get_transient( 'blts_white' );
+	if ( is_array( $c ) ) {
+		return $c;
+	}
+	$c    = array();
+	$team = blts_team_member_uids();
+	foreach ( get_users( array( 'fields' => 'ID', 'number' => 5000 ) ) as $uid ) {
+		$uid = (int) $uid;
+		if ( in_array( $uid, $team, true ) || '' === blts_label_callsign( $uid ) ) {
+			continue;
+		}
+		$k = blts_county_key( (string) xprofile_get_field_data( BLTS_COUNTY_FIELD, $uid ) );
+		if ( $k ) {
+			$c[ $k ] = ( $c[ $k ] ?? 0 ) + 1;
+		}
+	}
+	set_transient( 'blts_white', $c, 10 * MINUTE_IN_SECONDS );
+	return $c;
+}
+
+/** The shape of one dot, centered on 0,0, in screen pixels. */
+function blts_dot_shape( $dot ) {
+	$gold = array( 1 => '#A8740C', 2 => '#DDA91E', 3 => '#FFE88A' );
+	$text = function ( $t, $fill ) {
+		$t = (string) $t;
+		return '' === $t ? '' : '<text y="' . ( strlen( $t ) > 2 ? '3' : '4' ) . '" text-anchor="middle" font-size="' . ( strlen( $t ) > 2 ? 8 : 11 ) . '" font-weight="700" font-family="sans-serif" fill="' . $fill . '">' . esc_html( $t ) . '</text>';
+	};
+	switch ( $dot['kind'] ) {
+		case 'white':
+			return '<circle r="9" fill="#FFFFFF" stroke="#0f1a30" stroke-width="1.5"/>' . $text( $dot['n'] > 1 ? '×' . $dot['n'] : '', '#0f1a30' );
+		case 'count': // the public's view of team members
+			return '<circle r="9" fill="#D4A017" stroke="#0f1a30" stroke-width="1.5"/>' . $text( $dot['n'] > 1 ? '×' . $dot['n'] : '', '#0f1a30' );
+		case 'more':
+			return '<circle r="9" fill="#33497a" stroke="#0f1a30" stroke-width="1.5"/>' . $text( '+' . $dot['n'], '#ffffff' );
+		case 'gray':
+			return '<circle r="7.5" fill="#0f1a30" stroke="#9FB0CC" stroke-width="3"/>';
+		case 'blue':
+			return '<circle r="9" fill="#4DA3FF" stroke="#0f1a30" stroke-width="1.5"/>';
+	}
+	$c = $gold[ min( 3, max( 1, (int) $dot['level'] ) ) ];
+	if ( 'ring' === $dot['kind'] ) {
+		return '<circle r="8" fill="#0f1a30" stroke="' . $c . '" stroke-width="3"/>' . $text( $dot['level'], '#ffffff' );
+	}
+	return '<circle r="9" fill="' . $c . '" stroke="#0f1a30" stroke-width="1.5"/>' . $text( $dot['level'], 1 === (int) $dot['level'] ? '#ffffff' : '#0f1a30' );
+}
+
+/** Dots for one county, fanned out around its center. $dots: list of array( dot, tooltip ). */
+function blts_dot_cluster( $x, $y, $dots ) {
+	$max = 30;
+	if ( count( $dots ) > $max ) {
+		$over = count( $dots ) - $max + 1;
+		$dots = array_merge( array_slice( $dots, 0, $max - 1 ), array( array( array( 'kind' => 'more', 'n' => $over ), $over . ' more here' ) ) );
+	}
+	$h = '';
+	foreach ( array_values( $dots ) as $i => $d ) {
+		$a  = $i * 2.39996;
+		$r  = $i ? 13 * sqrt( $i ) + 6 : 0;
+		$h .= '<g class="mdot" data-x="' . (float) $x . '" data-y="' . (float) $y . '" data-dx="' . round( $r * cos( $a ), 1 ) . '" data-dy="' . round( $r * sin( $a ), 1 ) . '" transform="translate(' . (float) $x . ' ' . (float) $y . ')"><title>' . esc_html( $d[1] ) . '</title>' . blts_dot_shape( $d[0] ) . '</g>';
+	}
+	return $h;
+}
+
+function blts_dot_icon( $dot ) {
+	return '<svg class="doti" viewBox="-11 -11 22 22" aria-hidden="true">' . blts_dot_shape( $dot ) . '</svg>';
+}
+
+function blts_dot_legend( $status, $white ) {
+	$k = array();
+	if ( $white ) {
+		$k[] = array( array( 'kind' => 'white', 'n' => 1 ), 'Website users not on a team yet (count)' );
+	}
+	if ( $status ) {
+		$k[] = array( array( 'kind' => 'blue' ), 'Team member' );
+		$k[] = array( array( 'kind' => 'gold', 'level' => 1 ), '1 week in a row' );
+		$k[] = array( array( 'kind' => 'gold', 'level' => 2 ), '2 weeks' );
+		$k[] = array( array( 'kind' => 'gold', 'level' => 3 ), '3 or more' );
+		$k[] = array( array( 'kind' => 'ring', 'level' => 2 ), 'Missed a week' );
+		$k[] = array( array( 'kind' => 'gray' ), 'Quiet 4 weeks or more' );
+	} else {
+		$k[] = array( array( 'kind' => 'count', 'n' => 1 ), 'Team members (count)' );
+	}
+	$h = '<p class="dotkey">';
+	foreach ( $k as $r ) {
+		$h .= '<span>' . blts_dot_icon( $r[0] ) . ' ' . esc_html( $r[1] ) . '</span>';
+	}
+	return $h . '</p>';
+}
+
+/** Members tab: everyone in the website group, with their status and any onboarding steps from GitHub. */
+function blts_members_html( $team, $rows ) {
+	$linked = blts_linked_users();
+	$steps  = array();
+	foreach ( (array) $rows as $r ) {
+		$steps[ strtolower( (string) ( $r['login'] ?? '' ) ) ] = $r;
+	}
+	$list = array();
+	foreach ( blts_group_team_uids( $team['slug'] ) as $uid ) {
+		$list[ strtolower( blts_label_callsign( $uid ) ) ] = $uid;
+	}
+	ksort( $list );
+	$h = $list ? '<table class="mtable"><tr><th>Call sign</th><th>Status</th><th>Onboarding</th></tr>' : '<p class="muted">No members yet.</p>';
+	foreach ( $list as $uid ) {
+		$dot   = blts_user_dot( $uid );
+		$login = $linked[ $uid ] ?? '';
+		$r     = $steps[ $login ] ?? null;
+		unset( $steps[ $login ] );
+		$total = (int) ( $r['total'] ?? 0 );
+		$done  = (int) ( $r['done'] ?? 0 );
+		$ob    = $total ? ( $done < $total ? $done . ' of ' . $total . '. Next: ' . (string) ( $r['next'] ?? '' ) : 'Done' ) : 'No checklist';
+		$h    .= '<tr><td>' . esc_html( blts_label_callsign( $uid ) ) . '</td><td>' . ( 'hidden' === $dot['kind'] ? '' : blts_dot_icon( $dot ) . ' ' ) . esc_html( $dot['text'] ) . '</td><td>' . esc_html( $ob ) . '</td></tr>';
+	}
+	$h .= $list ? '</table>' : '';
+	$n  = count( $steps );
+	return $h . ( $n ? '<p class="muted">' . $n . ( 1 === $n ? ' person' : ' people' ) . ' on the GitHub roster not set up as a team member on the site yet.</p>' : '' );
+}
+
+/* ---------- County box on the sign-up form (optional) ---------- */
+
+add_filter( 'bp_get_the_profile_field_description', function ( $d ) {
+	return bp_get_the_profile_field_name() === BLTS_COUNTY_FIELD
+		? 'Optional. Your county and state, for example: Sedgwick County, KS. Team maps count website users by county, with no names. Once you join a team, signed-in team members see your call sign on the map, by county only. Your profile never shows it.' : $d;
+}, 20 );
+
+add_action( 'bp_signup_validate', function () {
+	$fid = blts_field_id( BLTS_COUNTY_FIELD );
+	$v   = $fid && isset( $_POST[ 'field_' . $fid ] ) && is_string( $_POST[ 'field_' . $fid ] ) ? trim( sanitize_text_field( wp_unslash( $_POST[ 'field_' . $fid ] ) ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification -- BuddyPress checks the sign-up nonce
+	if ( '' === $v ) {
+		return;
+	}
+	$k   = blts_county_key( $v );
+	$map = $k ? json_decode( (string) file_get_contents( dirname( __DIR__ ) . '/assets/us-map.json' ), true ) : null;
+	if ( ! $k || ( is_array( $map ) && ! isset( $map['counties'][ $k ] ) ) ) {
+		buddypress()->signup->errors[ 'field_' . $fid ] = 'We could not find that county. Write it like: Sedgwick County, KS. Or leave it blank.';
+	}
+} );
