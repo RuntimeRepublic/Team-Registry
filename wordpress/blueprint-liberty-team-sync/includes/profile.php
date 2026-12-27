@@ -1,0 +1,207 @@
+<?php
+/**
+ * 0.26.0 member profile layout (James, 2026-12-27; claude/Profile-Page-Brainstorm.md):
+ * - one full-width column (no sidebar) on member, group, register and activate pages;
+ * - a thin national debt clock under the profile image box, labeled as an estimate;
+ * - an icon bar on the member's own profile: Train, Help, Alerts, Next step;
+ * - the finish line at the bottom: five steps, on one team = finish, two more teams = stretch goals.
+ * The debt figure is fetched by the server (hourly check, refreshed twice a day); the visitor's browser calls no one.
+ */
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+const BLTS_DEBT_OPTION = 'blts_debt';
+const BLTS_DEBT_SOURCE = 'https://fiscaldata.treasury.gov/datasets/debt-to-the-penny/debt-to-the-penny';
+const BLTS_DEBT_API    = 'https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v2/accounting/od/debt_to_penny?fields=record_date,tot_pub_debt_out_amt&sort=-record_date&page%5Bsize%5D=60';
+
+/** Member, group, register and activate pages. */
+function blts_is_bp_page() {
+	if ( ! function_exists( 'bp_is_user' ) ) {
+		return false;
+	}
+	return bp_is_user() || ( function_exists( 'bp_is_group' ) && bp_is_group() )
+		|| ( function_exists( 'bp_is_register_page' ) && bp_is_register_page() )
+		|| ( function_exists( 'bp_is_activation_page' ) && bp_is_activation_page() );
+}
+
+// One column on those pages: the GeneratePress "no sidebar" layout (no Table of Contents, no newsletter box).
+add_filter( 'generate_sidebar_layout', function ( $layout ) {
+	return blts_is_bp_page() ? 'no-sidebar' : $layout;
+} );
+
+/* ---------- Debt clock ---------- */
+
+/** Fetch Treasury's Debt to the Penny records and keep the estimate. Runs from cron, never on a page view. */
+function blts_refresh_debt( $force = false ) {
+	$saved = get_option( BLTS_DEBT_OPTION, array() );
+	if ( ! $force && is_array( $saved ) && ( time() - (int) ( $saved['fetched'] ?? 0 ) ) < 12 * HOUR_IN_SECONDS ) {
+		return $saved;
+	}
+	$res = wp_remote_get( BLTS_DEBT_API, array( 'timeout' => 10 ) );
+	if ( is_wp_error( $res ) || 200 !== (int) wp_remote_retrieve_response_code( $res ) ) {
+		return $saved; // keep the last good figure
+	}
+	$body = json_decode( (string) wp_remote_retrieve_body( $res ), true );
+	$est  = blts_debt_estimate( $body['data'] ?? null );
+	if ( ! $est ) {
+		return $saved;
+	}
+	$est['fetched'] = time();
+	update_option( BLTS_DEBT_OPTION, $est, false );
+	return $est;
+}
+add_action( BLTS_HOURLY_HOOK, 'blts_refresh_debt' );
+add_action( 'blts_after_update', function () {
+	blts_refresh_debt( true );
+} );
+
+function blts_debt_clock_html() {
+	$est = get_option( BLTS_DEBT_OPTION, array() );
+	if ( ! is_array( $est ) || empty( $est['amount'] ) ) {
+		return '';
+	}
+	$now  = blts_debt_at( $est, time() );
+	$date = gmdate( 'M j', strtotime( $est['date'] . ' 00:00:00 UTC' ) );
+	return '<div id="blts-debt" class="blts-debt" data-a="' . esc_attr( sprintf( '%.2f', $est['amount'] ) ) . '" data-r="' . esc_attr( sprintf( '%.4f', $est['rate'] ) ) . '" data-t="' . esc_attr( (int) $est['anchor'] ) . '">'
+		. '<span class="blts-debt-l">U.S. national debt</span> '
+		. '<span class="blts-debt-n" aria-live="off">$' . esc_html( number_format( $now, 0 ) ) . '</span> '
+		. '<a class="blts-debt-s" href="' . esc_url( BLTS_DEBT_SOURCE ) . '" target="_blank" rel="noopener">estimate · Treasury, ' . esc_html( $date ) . '</a></div>';
+}
+
+/* ---------- Icon bar and finish line ---------- */
+
+function blts_user_url( $uid ) {
+	if ( function_exists( 'bp_members_get_user_url' ) ) {
+		return trailingslashit( bp_members_get_user_url( $uid ) );
+	}
+	return trailingslashit( bp_core_get_user_domain( $uid ) );
+}
+
+function blts_profile_field( $name, $uid ) {
+	return function_exists( 'xprofile_get_field_data' ) ? trim( wp_strip_all_tags( (string) xprofile_get_field_data( $name, $uid ) ) ) : '';
+}
+
+/** How many Runtime Republic team groups the member is in. */
+function blts_team_count( $uid ) {
+	$n = 0;
+	foreach ( array_keys( blts_teams() ) as $slug ) {
+		$gid = (int) groups_get_id( $slug );
+		if ( $gid && groups_is_user_member( $uid, $gid ) ) {
+			$n++;
+		}
+	}
+	return $n;
+}
+
+function blts_finish_for( $uid ) {
+	$place = '' !== blts_profile_field( BLTS_ZIP_FIELD, $uid ) && '' !== blts_profile_field( BLTS_COUNTY_FIELD, $uid );
+	return blts_finish_steps(
+		$place,
+		'' !== blts_label_callsign( $uid ),
+		'' !== blts_profile_field( BLTS_FIELD_NAME, $uid ),
+		blts_team_count( $uid ),
+		blts_is_team_member( $uid )
+	);
+}
+
+function blts_icon_bar_html( $uid ) {
+	$more  = array(
+		'train' => '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5M22 9v6"/>',
+		'help'  => '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01"/>',
+		'bell'  => '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/>',
+		'next'  => '<path d="M5 21V4m0 0h11l-2 4 2 4H5"/><path d="M15 17l3 3 3-3"/>',
+	);
+	$svg   = function ( $k ) use ( $more ) {
+		return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . $more[ $k ] . '</svg>';
+	};
+	$count = function_exists( 'bp_notifications_get_unread_notification_count' ) ? (int) bp_notifications_get_unread_notification_count( $uid ) : 0;
+	$items = array(
+		array( 'train', 'Train', home_url( '/how-to-train-your-ai/' ), '' ),
+		array( 'help', 'Help', home_url( '/groups/' . BLTS_MAL_SLUG . '/' ), '' ),
+		array( 'bell', 'Alerts', blts_user_url( $uid ) . 'notifications/', $count ? '<span class="blts-badge" aria-label="' . esc_attr( $count . ' new' ) . '">' . (int) $count . '</span>' : '' ),
+		array( 'next', 'Next step', '#blts-finish', '' ),
+	);
+	$h = '<nav class="blts-ibar" aria-label="Member tools">';
+	foreach ( $items as $it ) {
+		$h .= '<a href="' . esc_url( $it[2] ) . '">' . $svg( $it[0] ) . $it[3] . '<span>' . esc_html( $it[1] ) . '</span></a>';
+	}
+	return $h . '</nav>';
+}
+
+function blts_finish_html( $uid ) {
+	$f    = blts_finish_for( $uid );
+	$edit = blts_user_url( $uid ) . 'profile/edit/';
+	$help = array(
+		'place'    => array( 'Add them now', $edit, 'Profile > Edit: ZIP code (Base) and County, State (My Districts).' ),
+		'callsign' => array( 'Ask an admin', home_url( '/groups/' . BLTS_MAL_SLUG . '/' ), 'Your call sign is the only name the site shows.' ),
+		'github'   => array( 'Create a free GitHub account', 'https://github.com/signup', 'Use the same email you use here. Then put your GitHub username in Profile > Edit > My Districts > GitHub username.' ),
+		'team'     => array( 'How to join a team', home_url( '/groups/' . BLTS_MAL_SLUG . '/' ), 'A team admin approves you, and GitHub emails your invitation to the Runtime Republic organization.' ),
+	);
+	$h  = '<section id="blts-finish" class="blts-finish"><h3>' . ( $f['finished'] ? '✔ You crossed the finish line' : 'Your finish line: join a team' ) . '</h3>';
+	$h .= '<p class="blts-finish-n">' . (int) $f['done'] . ' of ' . (int) $f['total'] . ' steps done</p><ol>';
+	foreach ( $f['steps'] as $s ) {
+		$h .= '<li class="' . ( $s[2] ? 'is-done' : 'is-open' ) . '"><span class="blts-mark" aria-hidden="true">' . ( $s[2] ? '✔' : '○' ) . '</span> ' . esc_html( $s[1] ) . ( $s[2] ? ' <span class="screen-reader-text">(done)</span>' : '' );
+		if ( $s[0] === $f['next'] && isset( $help[ $s[0] ] ) ) {
+			$x  = $help[ $s[0] ];
+			$h .= '<div class="blts-next"><p>' . esc_html( $x[2] ) . '</p><a class="blts-btn" href="' . esc_url( $x[1] ) . '">' . esc_html( $x[0] ) . '</a></div>';
+		}
+		$h .= '</li>';
+	}
+	$h .= '</ol><p class="blts-stretch"><b>Stretch goals:</b> '
+		. '<span>' . ( $f['stretch'][0] ? '✔' : '○' ) . ' ✦ a second team</span> · '
+		. '<span>' . ( $f['stretch'][1] ? '✔' : '○' ) . ' ✦✦ a third team</span></p></section>';
+	return $h;
+}
+
+function blts_profile_css() {
+	return '<style id="blts-profile-css">'
+		. '.blts-debt{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:.5em;background:#0f1a30;border:1px solid #33497a;border-radius:8px;padding:4px 10px;margin:10px 0;line-height:1.3;font-size:13px;color:#e8edf7}'
+		. '.blts-debt-n{color:#D4A017;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.02em}'
+		. '.blts-debt-s{color:#b8c4dc!important;font-size:11px;text-decoration:underline}'
+		. '.blts-ibar{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:#1B2A4A;border-radius:10px;padding:6px;margin:0 0 10px}'
+		. '.blts-ibar a{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:8px;color:#fff!important;text-decoration:none!important;font-size:12px}'
+		. '.blts-ibar a:hover,.blts-ibar a:focus{background:#D4A017;color:#1B2A4A!important}'
+		. '.blts-badge{position:absolute;top:2px;right:calc(50% - 22px);min-width:18px;padding:0 4px;border-radius:9px;background:#fff;color:#1B2A4A;font-size:11px;font-weight:700;line-height:18px;text-align:center;border:1px solid #1B2A4A}'
+		. '.blts-finish{background:#0f1a30;border:2px solid #D4A017;border-radius:12px;padding:14px 16px;margin:14px 0;color:#e8edf7}'
+		. '.blts-finish h3{color:#D4A017;margin:0 0 4px}.blts-finish-n{margin:0 0 8px;font-weight:600}'
+		. '.blts-finish ol{list-style:none;margin:0;padding:0}.blts-finish li{padding:6px 0;border-top:1px solid #23355e}'
+		. '.blts-mark{display:inline-block;width:1.4em;text-align:center;font-weight:700}.is-done .blts-mark{color:#D4A017}'
+		. '.blts-next{margin:6px 0 4px 1.6em}.blts-next p{margin:0 0 6px;font-size:14px}'
+		. '.blts-btn{display:inline-block;background:#D4A017;color:#1B2A4A!important;font-weight:700;padding:6px 12px;border-radius:8px;text-decoration:none!important}'
+		. '.blts-stretch{margin:10px 0 0;font-size:14px}'
+		. '</style>';
+}
+
+// Top of the profile: debt clock (everyone), then the icon bar (own profile only). Moved under the image box.
+add_action( 'bp_before_member_home_content', function () {
+	$own = function_exists( 'bp_is_my_profile' ) && bp_is_my_profile();
+	$h   = blts_debt_clock_html() . ( $own ? blts_icon_bar_html( get_current_user_id() ) : '' );
+	if ( '' === $h ) {
+		return;
+	}
+	echo blts_profile_css() . '<div id="blts-ptop">' . $h . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput -- built from escaped parts.
+	?>
+	<script>
+	(function () {
+		var top = document.getElementById('blts-ptop'), wrap = document.querySelector('#buddypress .bp-wrap');
+		if (top && wrap) { wrap.parentNode.insertBefore(top, wrap); }
+		var el = document.getElementById('blts-debt');
+		if (!el) { return; }
+		var a = parseFloat(el.dataset.a), r = parseFloat(el.dataset.r), t = parseInt(el.dataset.t, 10), n = el.querySelector('.blts-debt-n');
+		var slow = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+		function draw() { n.textContent = '$' + Math.round(a + r * (Date.now() / 1000 - t)).toLocaleString('en-US'); }
+		draw();
+		setInterval(draw, slow ? 60000 : 1000);
+	})();
+	</script>
+	<?php
+} );
+
+// Bottom of the member's own profile: the finish line.
+add_action( 'bp_after_member_home_content', function () {
+	if ( ! function_exists( 'bp_is_my_profile' ) || ! bp_is_my_profile() ) {
+		return;
+	}
+	echo blts_finish_html( get_current_user_id() ); // phpcs:ignore WordPress.Security.EscapeOutput -- built from escaped parts.
+} );
