@@ -106,4 +106,17 @@ check( 'tree: national teams A to Z', array_column( $tree[0]['teams'], 'name' ) 
 check( 'tree: a state with only a county team still shows', array() === $tree[3]['teams'] );
 check( 'status: shape plus word', blts_status_label( 'needs-help' ) === '▲ needs help' && blts_status_label( 'nope' ) === '' );
 check( 'team: bad status dropped', blts_valid_team( array( 'slug' => 'team-kansas', 'name' => 'Team Kansas', 'repo' => 'RuntimeRepublic/Kansas-Property-Tax', 'level' => 'state', 'status' => 'great' ) )['status'] === '' );
+// 0.23.0: a team's map opens on the team's own place
+$pp = function ( $level, $place ) {
+	return blts_place_parts( array( 'level' => $level, 'place' => $place ) );
+};
+check( 'place: state', $pp( 'state', 'Kansas' ) === array( 'st' => 'KS', 'county' => '', 'name' => '' ) );
+check( 'place: county', $pp( 'county', 'Sedgwick County, Kansas' ) === array( 'st' => 'KS', 'county' => 'sedgwick', 'name' => '' ) );
+check( 'place: city with county', $pp( 'city', 'Wichita, Sedgwick County, KS' ) === array( 'st' => 'KS', 'county' => 'sedgwick', 'name' => 'Wichita' ) );
+check( 'place: school without county', $pp( 'school', 'Maize USD 266, Kansas' ) === array( 'st' => 'KS', 'county' => '', 'name' => 'Maize USD 266' ) );
+check( 'place: national and unreadable open on the nation', null === $pp( 'federal', 'United States' ) && null === $pp( 'state', 'Narnia' ) && null === $pp( 'county', '' ) );
+check( 'bbox: from path', blts_path_bbox( 'M1.5,2L4,-3.5L2,9Z' ) === array( 1.5, -3.5, 4.0, 9.0 ) && null === blts_path_bbox( '' ) );
+$sd = array( array( 'name' => 'Maize Unified School District 266' ), array( 'name' => 'Wichita Unified School District 259' ), array( 'name' => 'Wichita West' ) );
+check( 'match: by district number', 'Maize Unified School District 266' === blts_match_place( 'USD 266', $sd )['name'] );
+check( 'match: no number, plain name only', null === blts_match_place( 'Mai', $sd ) && 'Wichita West' === blts_match_place( 'wichita west', $sd )['name'] );
 exit( $fail ? 1 : 0 );
