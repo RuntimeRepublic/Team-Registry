@@ -165,12 +165,16 @@ function blts_icon_bar_html( $uid ) {
 	$items = array(
 		array( 'train', 'Train', home_url( '/how-to-train-your-ai/' ), '' ),
 		array( 'help', 'Help', home_url( '/groups/' . BLTS_MAL_SLUG . '/' ), '' ),
-		array( 'bell', 'Alerts', blts_user_url( $uid ) . 'notifications/', $count ? '<span class="blts-badge" aria-label="' . esc_attr( $count . ' new' ) . '">' . (int) $count . '</span>' : '' ),
+		( function_exists( 'bp_is_active' ) && bp_is_active( 'notifications' ) )
+			? array( 'bell', 'Alerts', blts_user_url( $uid ) . 'notifications/', $count ? '<span class="blts-badge" aria-label="' . esc_attr( $count . ' new' ) . '">' . (int) $count . '</span>' : '' )
+			: array( 'bell', 'Alerts off', '', '' ),
 		array( 'next', 'Next step', '#blts-finish', '' ),
 	);
 	$h = '<nav class="blts-ibar" aria-label="Member tools">';
 	foreach ( $items as $it ) {
-		$h .= '<a href="' . esc_url( $it[2] ) . '">' . $svg( $it[0] ) . $it[3] . '<span>' . esc_html( $it[1] ) . '</span></a>';
+		$h .= '' === $it[2]
+			? '<span class="blts-off" aria-disabled="true">' . $svg( $it[0] ) . '<span>' . esc_html( $it[1] ) . '</span></span>'
+			: '<a href="' . esc_url( $it[2] ) . '">' . $svg( $it[0] ) . $it[3] . '<span>' . esc_html( $it[1] ) . '</span></a>';
 	}
 	return $h . '</nav>';
 }
@@ -188,7 +192,7 @@ function blts_finish_html( $uid ) {
 	$help = array(
 		'place'    => array( 'Add them now', $edit, 'Profile > Edit: ZIP code (Base) and County, State (My Districts).' ),
 		'callsign' => array( 'Ask an admin', home_url( '/groups/' . BLTS_MAL_SLUG . '/' ), 'Your call sign is the only name the site shows.' ),
-		'github'   => array( 'Create a free GitHub account', 'https://github.com/signup', 'Use the same email you use here. Then put your GitHub username in Profile > Edit > My Districts > GitHub username.' ),
+		'github'   => array( 'Create a free GitHub account', 'https://github.com/signup', 'Use the same email you use here. Then put your GitHub username in Profile > Edit, right under your ZIP code.' ),
 		'team'     => array( 'How to join a team', home_url( '/groups/' . BLTS_MAL_SLUG . '/' ), 'A team admin approves you, and GitHub emails your invitation to the Runtime Republic organization.' ),
 	);
 	$h  = '<section id="blts-finish" class="blts-finish"><h3>' . ( $f['finished'] ? blts_mark( true ) . ' You crossed the finish line' : 'Your finish line: join a team' ) . '</h3>';
@@ -208,6 +212,7 @@ function blts_finish_html( $uid ) {
 }
 
 function blts_profile_css() {
+	// .blts-off: a tool that is switched off shows dimmed, not as a link to a missing page.
 	return '<style id="blts-profile-css">'
 		. '.blts-debt{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:.5em;background:#0f1a30;border:1px solid #33497a;border-radius:8px;padding:4px 10px;margin:10px 0;line-height:1.3;font-size:13px;color:#e8edf7}'
 		. '.blts-debt-n{color:#D4A017;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.02em}'
@@ -215,6 +220,7 @@ function blts_profile_css() {
 		. '.blts-ibar{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:#1B2A4A;border-radius:10px;padding:6px;margin:0 0 10px}'
 		. '.blts-ibar a{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:8px;color:#fff!important;text-decoration:none!important;font-size:12px}'
 		. '.blts-ibar a:hover,.blts-ibar a:focus{background:#D4A017;color:#1B2A4A!important}'
+		. '.blts-ibar .blts-off{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;color:#fff;opacity:.45;font-size:12px;text-decoration:line-through}'
 		. '.blts-badge{position:absolute;top:2px;right:calc(50% - 22px);min-width:18px;padding:0 4px;border-radius:9px;background:#fff;color:#1B2A4A;font-size:11px;font-weight:700;line-height:18px;text-align:center;border:1px solid #1B2A4A}'
 		. '.blts-finish{background:#0f1a30;border:2px solid #D4A017;border-radius:12px;padding:14px 16px;margin:14px 0;color:#e8edf7}'
 		. '.blts-finish h3{color:#D4A017;margin:0 0 4px}.blts-finish-n{margin:0 0 8px;font-weight:600}'
