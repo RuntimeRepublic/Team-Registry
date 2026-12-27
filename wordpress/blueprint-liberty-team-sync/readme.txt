@@ -82,6 +82,7 @@ Install: Plugins > Add New > Upload Plugin > choose blueprint-liberty-team-sync.
 
 0.18.1: Tax tables end with: This data was pulled from the best available online sources and may not match county records.
 
+0.23.0: Team maps open on the team's own place (state, county, city or school district), outlined in gold, instead of the whole country; pick All under State / province to see the nation. A city or district without a boundary on file opens on its county, then its state. Similar teams is now a closed list of links.
 0.22.2: Clicking a tab in a group or profile menu (Home, Invite, Manage, and the tabs under Manage) keeps the menu in view instead of jumping to the top of the page.
 0.22.1: Seats filled now counts the members synced into the team's group (it read only the team's onboarding list, so new teams showed 0). The Join button follows the sign-up setting: Create an Account when "Anyone can register" is on, otherwise the email-list page.
 0.22.0: New Teams menu, built from the team registry. Teams are nested by place (United States, then each state, then its counties), each with its member count and status (shape plus word: on track, needs help, paused). Signed-in members see My teams first; everyone else sees Start here: Members at Large and Join a team. Footer row: All teams, Team Registry, Start a county team. Teams set their status with a status line in team.json.

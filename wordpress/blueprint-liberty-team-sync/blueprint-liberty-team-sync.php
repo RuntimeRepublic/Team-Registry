@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Blueprint Liberty Team Sync
  * Description: National team registry. Reads the Team-Registry feed from GitHub (data/registry.json), creates each team's private BuddyPress group, and copies its members from GitHub. Shows onboarding, a GitHub work log and a county map by call sign to signed-in members; the public sees counts only. The site is read-only: the work happens in GitHub and AI.
- * Version: 0.22.2
+ * Version: 0.23.0
  * Author: Lean Office Pro LLC for Runtime Republic
  * Requires Plugins: buddypress
  * License: GPL-2.0-or-later
@@ -948,6 +948,34 @@ function blts_onboarding_html( $rows ) {
 	return $h . '</table>';
 }
 
+/**
+ * The place a team's map opens on (0.23.0): state, county, city or school district.
+ * Without a boundary for the city or district, it opens on the county, then the state.
+ */
+function blts_team_focus( $team, $map ) {
+	$p = blts_place_parts( $team );
+	if ( ! $p || empty( $map['states'][ $p['st'] ] ) ) {
+		return null;
+	}
+	$st    = $p['st'];
+	$cs    = $p['county'] ? ( $map['county_shapes'][ $st ][ $p['county'] ] ?? null ) : null;
+	$shape = $cs ? $cs : $map['states'][ $st ];
+	if ( $p['name'] ) {
+		$features = array();
+		if ( 'school' === $team['level'] ) {
+			$features = blts_districts( $st )['layers']['unsd']['features'] ?? array();
+		} elseif ( $cs ) {
+			$features = blts_taxing( $st . '-' . preg_replace( '/[^a-z0-9]+/', '-', $p['county'] ) )['shapes']['layers']['city']['features'] ?? array();
+		}
+		$f    = blts_match_place( $p['name'], $features );
+		$bbox = $f && preg_match( '/^[MLZ0-9.,\-]+$/', (string) ( $f['d'] ?? '' ) ) ? blts_path_bbox( $f['d'] ) : null;
+		if ( $bbox ) {
+			$shape = array( 'd' => $f['d'], 'bbox' => $bbox );
+		}
+	}
+	return array( 'st' => $st, 'county' => $cs ? $p['county'] : '', 'd' => $shape['d'], 'box' => $shape['bbox'] );
+}
+
 /** County map. $logins: GitHub logins to place. $names: show call signs (signed-in members); otherwise counts only. */
 function blts_map_html( $logins, $names = true, $opts = array() ) {
 	$home_mode = ! empty( $opts['home'] );
@@ -983,6 +1011,18 @@ function blts_map_html( $logins, $names = true, $opts = array() ) {
 		}
 		$views[ $st ]['n'] += count( $pin['names'] );
 		$views[ $st ]['counties'][ $county ] = array( 'name' => ucwords( $county ), 'bbox' => $map['county_shapes'][ $st ][ $county ]['bbox'] ?? array( $pin['x'] - 6, $pin['y'] - 6, $pin['x'] + 6, $pin['y'] + 6 ) );
+	}
+	// A team's map opens on the team's own place, even before anyone there is on the map.
+	$focus = ! empty( $opts['team'] ) ? blts_team_focus( $opts['team'], $map ) : null;
+	if ( $focus ) {
+		$fs = $focus['st'];
+		$fc = $focus['county'];
+		if ( ! isset( $views[ $fs ] ) ) {
+			$views[ $fs ] = array( 'name' => $map['states'][ $fs ]['name'], 'bbox' => $map['states'][ $fs ]['bbox'], 'counties' => array(), 'n' => 0 );
+		}
+		if ( $fc && ! isset( $views[ $fs ]['counties'][ $fc ] ) ) {
+			$views[ $fs ]['counties'][ $fc ] = array( 'name' => ucwords( $fc ), 'bbox' => $map['county_shapes'][ $fs ][ $fc ]['bbox'] );
+		}
 	}
 	uasort( $views, function ( $a, $b ) {
 		return $b['n'] - $a['n'];
@@ -1031,6 +1071,9 @@ function blts_map_html( $logins, $names = true, $opts = array() ) {
 		}
 	}
 	$svg .= '<g class="layers"></g><g class="lots"></g><g class="streets"></g>';
+	if ( $focus ) {
+		$svg .= '<path class="place" d="' . esc_attr( $focus['d'] ) . '" fill="none" stroke="#D4A017" stroke-width="2.5" pointer-events="none" vector-effect="non-scaling-stroke"/>';
+	}
 	$list = '';
 	foreach ( $r['pins'] as $pin ) {
 		list( $st, $county ) = explode( '|', $pin['key'] );
@@ -1047,7 +1090,7 @@ function blts_map_html( $logins, $names = true, $opts = array() ) {
 	$bar .= '<label>Country <select class="pick-nat"><option value="US">United States</option></select></label>';
 	$bar .= '<label>State / province <select class="pick-st"><option value="">All</option>';
 	foreach ( $views as $st => $v ) {
-		$bar .= '<option value="' . esc_attr( $st ) . '">' . esc_html( $v['name'] . ' (' . $v['n'] . ')' ) . '</option>';
+		$bar .= '<option value="' . esc_attr( $st ) . '">' . esc_html( $v['name'] . ( $v['n'] ? ' (' . $v['n'] . ')' : '' ) ) . '</option>';
 	}
 	$bar .= '</select></label><label>County / parish <select class="pick-cty" disabled><option value="">All</option></select></label>';
 	$bar .= '<label>Districts <select class="pick-dl" disabled><option value="">None</option></select></label>';
@@ -1064,7 +1107,7 @@ function blts_map_html( $logins, $names = true, $opts = array() ) {
 	$bar .= '<span class="zoom"><button type="button" class="tab z-in" aria-label="Zoom in">+</button><button type="button" class="tab z-out" aria-label="Zoom out">−</button><button type="button" class="tab z-reset">Reset</button></span></div>';
 	$data = wp_json_encode( $views );
 	$dl   = wp_json_encode( (object) $has_layers );
-	$js   = '<script>(function(){var V=' . $data . ',svg=document.getElementById("' . $id . '"),bar=document.querySelector("[data-map=' . $id . ']");if(!svg||!bar)return;'
+	$js   = '<script>(function(){var V=' . $data . ',F=' . wp_json_encode( $focus ? array( 'st' => $focus['st'], 'c' => $focus['county'], 'box' => $focus['box'] ) : null ) . ',svg=document.getElementById("' . $id . '"),bar=document.querySelector("[data-map=' . $id . ']");if(!svg||!bar)return;'
 		. 'var LOTS=' . wp_json_encode( (object) $lots_meta ) . ',STR=' . wp_json_encode( (object) $streets_meta ) . ',API=' . wp_json_encode( esc_url_raw( rest_url( 'blts/v1/layer' ) ) ) . ',NONCE=' . wp_json_encode( is_user_logged_in() ? wp_create_nonce( 'wp_rest' ) : '' ) . ',TX=' . wp_json_encode( (object) $tax_meta ) . ',D=' . $dl . ',sS=bar.querySelector(".pick-st"),sC=bar.querySelector(".pick-cty"),sN=bar.querySelector(".pick-nat"),sD=bar.querySelector(".pick-dl");'
 		. 'function fillD(){var keep=sD.value;sD.innerHTML="<option value=\\"\\">None</option>";var L=sS.value?(D[sS.value]||{}):null,T=sS.value?(TX[sS.value]||{}):{};if(!L||(!Object.keys(L).length&&!Object.keys(T).length)){sD.disabled=true;return}sD.disabled=false;Object.keys(L).forEach(function(k){var o=document.createElement("option");o.value=k;o.textContent=L[k];sD.appendChild(o)});'
 		. 'Object.keys(T).forEach(function(c){if(sC.value&&sC.value!==c)return;Object.keys(T[c].layers).forEach(function(k){var o=document.createElement("option");o.value="tx|"+c+"|"+k;o.textContent="Taxing: "+T[c].layers[k]+" ("+c.replace(/\\b\\w/g,function(m){return m.toUpperCase()})+")";sD.appendChild(o)})});'
@@ -1136,11 +1179,11 @@ function blts_map_html( $logins, $names = true, $opts = array() ) {
 		. 'if(ltBox)ltBox.onchange=function(){lots();if(typeof saveLayers==="function")saveLayers()};'
 		. 'function need(){if(!sS.value||!sD.value)return null;if(sD.value.indexOf("tx|")===0)return "kind=tax&st="+sS.value+"&county="+encodeURIComponent(sD.value.split("|")[1]);return "kind=dist&st="+sS.value+"&layer="+sD.value}'
 		. 'function show(){var q=need();if(q&&LOADED[q]!==true){load(q,show)}var vb=[0,0,975,610];svg.querySelectorAll(".cty,.dl").forEach(function(g){g.style.display="none"});'
-		. 'if(sS.value){var s=V[sS.value],g=svg.querySelector(".cty[data-st="+sS.value+"]");if(g)g.style.display="";vb=sC.value?box(s.counties[sC.value].bbox,0.6):box(s.bbox,0.08)}'
+		. 'if(sS.value){var s=V[sS.value],g=svg.querySelector(".cty[data-st="+sS.value+"]");if(g)g.style.display="";vb=sC.value?box(s.counties[sC.value].bbox,0.6):box(s.bbox,0.08);if(F&&F.st===sS.value&&F.c===sC.value)vb=box(F.box,0.08)}'
 		. 'svg.querySelectorAll(".txl").forEach(function(g){g.style.visibility="hidden"});'
 		. 'if(sS.value&&sD.value){if(sD.value.indexOf("tx|")===0){var q=sD.value.split("|"),gt=svg.querySelector(".tx[data-key=\\""+sS.value+"|"+q[1]+"\\"] .txl[data-layer="+q[2]+"]");if(gt)gt.style.visibility="visible";if(!sC.value&&V[sS.value].counties[q[1]]){vb=box(V[sS.value].counties[q[1]].bbox,0.15)}}else{var gd=svg.querySelector(".dl[data-st="+sS.value+"][data-layer="+sD.value+"]");if(gd)gd.style.display=""}}'
 		. 'base=vb;setVB(vb);if(typeof txApply==="function")txApply()}'
-		. 'sN.onchange=function(){sS.value="";fillC();fillD();show()};sS.onchange=function(){fillC();fillD();show()};sC.onchange=function(){fillD();show()};sD.onchange=show;fillC();fillD();show()})();</script>';
+		. 'sN.onchange=function(){sS.value="";fillC();fillD();show()};sS.onchange=function(){fillC();fillD();show()};sC.onchange=function(){fillD();show()};sD.onchange=show;if(F)sS.value=F.st;fillC();if(F&&F.c)sC.value=F.c;fillD();show()})();</script>';
 	if ( $home_mode ) {
 		$js = substr( $js, 0, -strlen( '})();</script>' ) );
 		$js .= ';var HK="blts_home_v1",home=null,CELL=' . wp_json_encode( $opts['cell'] ?? null ) . ',HAPI=' . wp_json_encode( esc_url_raw( rest_url( 'blts/v1/home-cell' ) ) ) . ',HN=' . wp_json_encode( wp_create_nonce( 'wp_rest' ) ) . ';'
@@ -1330,7 +1373,7 @@ function blts_team_page_html( $team, $teams ) {
 
 	$tabs = array(
 		'status'   => array( 'Status', blts_state_html( $x ) . blts_prompt_box( 'state.md', 'Update current and future state' ) ),
-		'members'  => array( 'Members', '<h4>Onboarding</h4>' . blts_onboarding_html( (array) ( $a['onboarding'] ?? array() ) ) . '<h4>Team map</h4>' . blts_map_html( blts_logins( $team ) ) ),
+		'members'  => array( 'Members', '<h4>Onboarding</h4>' . blts_onboarding_html( (array) ( $a['onboarding'] ?? array() ) ) . '<h4>Team map</h4>' . blts_map_html( blts_logins( $team ), true, array( 'team' => $team ) ) ),
 		'action'   => array( 'Action', blts_events_html( blts_filter_events( $ev, array( 'action-card', 'letter-card', 'action-vote' ) ), 15 ) ),
 		'ideas'    => array( 'Ideas', blts_ideas_html( $x ) . blts_prompt_box( 'brainstorm.md', 'Start a brainstorm' ) ),
 		'news'     => array( 'News', blts_events_html( blts_filter_events( $ev, array( 'news' ) ), 15 ) . blts_prompt_box( 'news-item.md', 'Post a newspaper item' ) ),
@@ -1354,16 +1397,19 @@ function blts_team_page_html( $team, $teams ) {
 
 	$similar = blts_similar_slugs( $team, array_values( $teams ) );
 	if ( $similar ) {
-		$h .= '<h3>Similar teams</h3>';
+		$h .= '<details class="story similar"><summary>Similar teams (' . count( $similar ) . ')</summary><p class="muted">Teams that share a topic or a place with this one. Check their work before starting something new, so two teams don\'t do the same job.</p><ul>';
 		foreach ( $similar as $s ) {
-			$h .= blts_team_html( $teams[ $s ], true, 5 );
+			$o  = $teams[ $s ];
+			$h .= '<li><a href="' . esc_url( home_url( '/groups/' . $o['slug'] . '/' ) ) . '">' . esc_html( $o['name'] ) . '</a>' . ( $o['place'] ? ' · ' . esc_html( $o['place'] ) : '' )
+				. ' · <a href="' . esc_url( 'https://github.com/' . $o['repo'] ) . '" target="_blank" rel="noopener">See its work on GitHub</a></li>';
 		}
+		$h .= '</ul></details>';
 	}
 	return $h;
 }
 
 function blts_page_css() {
-	return '<style>.blts .maptools .layers{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;width:100%;color:#e8edf7}.blts .maptools .layers b{color:#D4A017}.blts .cmpwrap{overflow-x:auto}.blts .cmpwrap table td,.blts .cmpwrap table th{white-space:nowrap}.blts .cmpwrap tr.tot td{border-top:2px solid #D4A017}.blts .lotcard{background:#0f1a30;border:1px solid #D4A017;border-radius:10px;padding:8px 12px;margin:6px 0;color:#e8edf7;font-size:14px}.blts .lotcard b{color:#D4A017;display:block}.blts .lotcard a{color:#D4A017;text-decoration:underline}.blts details.story{background:#0f1a30;border:1px solid #33497a;border-radius:10px;padding:8px 12px;margin:8px 0}.blts details.story summary{cursor:pointer;color:#D4A017;font-weight:bold}.blts .iconbar{display:flex;flex-wrap:wrap;gap:6px;background:#0f1a30;border:1px solid #33497a;border-radius:10px;padding:6px;margin-bottom:10px}.blts button.tab{background:transparent!important;color:#fff!important;border:0!important;box-shadow:none!important;border-radius:8px!important;padding:6px 12px!important;cursor:pointer;font-weight:bold!important}.blts button.tab.on{background:#D4A017!important;color:#0f1a30!important}.blts button.copy,.blts form button{background:#D4A017!important;color:#0f1a30!important;border:0!important;border-radius:8px!important;padding:5px 12px!important;font-weight:bold!important}.blts .prompt{background:#0f1a30;border:1px dashed #4a6396;border-radius:10px;padding:8px;margin:10px 0}.blts .prompt textarea{width:100%;background:#1b2a4a;color:#fff;border:1px solid #33497a;border-radius:6px;font-size:12px;padding:6px;margin:4px 0}.blts .copy{background:#D4A017;color:#0f1a30;border:0;border-radius:6px;padding:4px 10px;font-weight:bold;cursor:pointer}.blts .chart .row{margin:8px 0}.blts .chart .lbl{font-weight:bold}.blts .chart .track{background:#D4A017;border-radius:6px;height:16px;overflow:hidden;opacity:.9}.blts .chart .fill{background:#22365e;height:100%;border-right:2px solid #fff}.blts .chart .nums{font-size:12px;color:#cfd8ea}.blts .flow{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:8px 0}.blts .flab{font-weight:bold;color:#D4A017;min-width:110px}.blts .step{border-radius:6px;padding:3px 8px;font-size:12px}.blts .step.current{background:#22365e;border:1px solid #4a6396}.blts .step.future{background:#D4A017;color:#0f1a30}.blts .arr{color:#a9b8d6}.blts .maptools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:#0f1a30;border:1px solid #33497a;border-radius:10px;padding:6px;margin-bottom:8px}.blts .maptools label{font-size:12px;color:#a9b8d6;display:flex;flex-direction:column;gap:2px}.blts .maptools select{background:#1b2a4a!important;color:#fff!important;border:1px solid #33497a!important;border-radius:6px!important;padding:4px!important;min-width:140px}.blts .maptools select[disabled]{opacity:.5}.blts .maptools .zoom{display:flex;gap:4px;margin-left:auto;align-self:flex-end}.blts .maptools .zoom button{background:#22365e!important;color:#fff!important;border:1px solid #4a6396!important;min-width:34px}.blts svg[id^=bltsmap]{touch-action:pan-y;user-select:none}.blts .maptools .homebar{display:flex;flex-wrap:wrap;gap:4px;align-items:center;width:100%}.blts .maptools .homebar .h-addr{flex:1;min-width:200px;background:#1b2a4a!important;color:#fff!important;border:1px solid #33497a!important;border-radius:6px!important;padding:6px!important}.blts .maptools .homebar .h-list{display:flex;flex-direction:column;gap:4px;width:100%}.blts .maptools .homebar button[disabled]{opacity:.5}.blts .maptools .homebar button{background:#22365e!important;color:#fff!important;border:1px solid #4a6396!important}.blts .maptools .chk{flex-direction:row;align-items:center;gap:4px;align-self:flex-end;color:#fff;font-size:13px}</style>';
+	return '<style>.blts .maptools .layers{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;width:100%;color:#e8edf7}.blts .maptools .layers b{color:#D4A017}.blts .cmpwrap{overflow-x:auto}.blts .cmpwrap table td,.blts .cmpwrap table th{white-space:nowrap}.blts .cmpwrap tr.tot td{border-top:2px solid #D4A017}.blts .lotcard{background:#0f1a30;border:1px solid #D4A017;border-radius:10px;padding:8px 12px;margin:6px 0;color:#e8edf7;font-size:14px}.blts .lotcard b{color:#D4A017;display:block}.blts .lotcard a{color:#D4A017;text-decoration:underline}.blts details.story{background:#0f1a30;border:1px solid #33497a;border-radius:10px;padding:8px 12px;margin:8px 0}.blts details.similar a{color:#D4A017;text-decoration:underline}.blts details.story summary{cursor:pointer;color:#D4A017;font-weight:bold}.blts .iconbar{display:flex;flex-wrap:wrap;gap:6px;background:#0f1a30;border:1px solid #33497a;border-radius:10px;padding:6px;margin-bottom:10px}.blts button.tab{background:transparent!important;color:#fff!important;border:0!important;box-shadow:none!important;border-radius:8px!important;padding:6px 12px!important;cursor:pointer;font-weight:bold!important}.blts button.tab.on{background:#D4A017!important;color:#0f1a30!important}.blts button.copy,.blts form button{background:#D4A017!important;color:#0f1a30!important;border:0!important;border-radius:8px!important;padding:5px 12px!important;font-weight:bold!important}.blts .prompt{background:#0f1a30;border:1px dashed #4a6396;border-radius:10px;padding:8px;margin:10px 0}.blts .prompt textarea{width:100%;background:#1b2a4a;color:#fff;border:1px solid #33497a;border-radius:6px;font-size:12px;padding:6px;margin:4px 0}.blts .copy{background:#D4A017;color:#0f1a30;border:0;border-radius:6px;padding:4px 10px;font-weight:bold;cursor:pointer}.blts .chart .row{margin:8px 0}.blts .chart .lbl{font-weight:bold}.blts .chart .track{background:#D4A017;border-radius:6px;height:16px;overflow:hidden;opacity:.9}.blts .chart .fill{background:#22365e;height:100%;border-right:2px solid #fff}.blts .chart .nums{font-size:12px;color:#cfd8ea}.blts .flow{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:8px 0}.blts .flab{font-weight:bold;color:#D4A017;min-width:110px}.blts .step{border-radius:6px;padding:3px 8px;font-size:12px}.blts .step.current{background:#22365e;border:1px solid #4a6396}.blts .step.future{background:#D4A017;color:#0f1a30}.blts .arr{color:#a9b8d6}.blts .maptools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:#0f1a30;border:1px solid #33497a;border-radius:10px;padding:6px;margin-bottom:8px}.blts .maptools label{font-size:12px;color:#a9b8d6;display:flex;flex-direction:column;gap:2px}.blts .maptools select{background:#1b2a4a!important;color:#fff!important;border:1px solid #33497a!important;border-radius:6px!important;padding:4px!important;min-width:140px}.blts .maptools select[disabled]{opacity:.5}.blts .maptools .zoom{display:flex;gap:4px;margin-left:auto;align-self:flex-end}.blts .maptools .zoom button{background:#22365e!important;color:#fff!important;border:1px solid #4a6396!important;min-width:34px}.blts svg[id^=bltsmap]{touch-action:pan-y;user-select:none}.blts .maptools .homebar{display:flex;flex-wrap:wrap;gap:4px;align-items:center;width:100%}.blts .maptools .homebar .h-addr{flex:1;min-width:200px;background:#1b2a4a!important;color:#fff!important;border:1px solid #33497a!important;border-radius:6px!important;padding:6px!important}.blts .maptools .homebar .h-list{display:flex;flex-direction:column;gap:4px;width:100%}.blts .maptools .homebar button[disabled]{opacity:.5}.blts .maptools .homebar button{background:#22365e!important;color:#fff!important;border:1px solid #4a6396!important}.blts .maptools .chk{flex-direction:row;align-items:center;gap:4px;align-self:flex-end;color:#fff;font-size:13px}</style>';
 }
 
 /** [blts_registry]: the national team registry. */

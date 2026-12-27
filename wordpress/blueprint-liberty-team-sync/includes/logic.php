@@ -103,6 +103,64 @@ if ( ! defined( 'BLTS_LOGIC' ) ) {
 		);
 	}
 
+	/**
+	 * Where a team's map should open, from its level and place (0.23.0).
+	 * state: "Kansas" · county: "Sedgwick County, Kansas" · city or school: "Wichita, Sedgwick County, Kansas"
+	 * (the county is optional). Returns array( st, county, name ), or null for national teams and unreadable places.
+	 */
+	function blts_place_parts( $team ) {
+		$level = (string) ( $team['level'] ?? '' );
+		$parts = array_values( array_filter( array_map( 'trim', explode( ',', (string) ( $team['place'] ?? '' ) ) ), 'strlen' ) );
+		if ( 'federal' === $level || ! $parts ) {
+			return null;
+		}
+		$state = end( $parts );
+		$key   = blts_county_key( 'x, ' . $state );
+		if ( ! $key ) {
+			return null;
+		}
+		$st     = substr( $key, 0, 2 );
+		$county = '';
+		if ( 'county' === $level && count( $parts ) > 1 ) {
+			$county = $parts[0];
+		} elseif ( in_array( $level, array( 'city', 'school' ), true ) && count( $parts ) > 2 ) {
+			$county = $parts[ count( $parts ) - 2 ];
+		}
+		$ck = $county ? blts_county_key( $county . ', ' . $state ) : null;
+		return array(
+			'st'     => $st,
+			'county' => $ck ? substr( $ck, 3 ) : '',
+			'name'   => in_array( $level, array( 'city', 'school' ), true ) && count( $parts ) > 1 ? $parts[0] : '',
+		);
+	}
+
+	/** Bounding box of a path made of absolute M/L points, or null. */
+	function blts_path_bbox( $d ) {
+		if ( ! preg_match_all( '/(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/', (string) $d, $m ) ) {
+			return null;
+		}
+		$x = array_map( 'floatval', $m[1] );
+		$y = array_map( 'floatval', $m[2] );
+		return array( min( $x ), min( $y ), max( $x ), max( $y ) );
+	}
+
+	/** The one boundary whose name matches a city or school district: by district number first, then by plain name. */
+	function blts_match_place( $name, $features ) {
+		$plain = function ( $n ) {
+			$n = preg_replace( '/\b(unified|public|independent|school|schools|district|usd|isd|city of|no)\b|[^a-z ]/', ' ', strtolower( $n ) );
+			return trim( preg_replace( '/\s+/', ' ', $n ) );
+		};
+		$num  = preg_match( '/(\d+)\s*$/', $name, $m ) ? (int) $m[1] : 0;
+		$hits = array();
+		foreach ( (array) $features as $f ) {
+			$fn = (string) ( $f['name'] ?? '' );
+			if ( $num ? ( preg_match( '/(\d+)\s*$/', $fn, $m ) && (int) $m[1] === $num ) : ( '' !== $plain( $name ) && $plain( $fn ) === $plain( $name ) ) ) {
+				$hits[] = $f;
+			}
+		}
+		return 1 === count( $hits ) ? $hits[0] : null;
+	}
+
 	/** Slugs of teams similar to $team: a shared topic tag, or the same level and place. */
 	function blts_similar_slugs( $team, $all ) {
 		$out = array();
