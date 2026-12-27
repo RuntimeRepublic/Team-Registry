@@ -207,4 +207,5 @@ $hist = array( '2026-11-09', '2026-11-16', '2026-11-23', '2026-11-30', '2026-12-
 check( 'dots backfill: 7 weeks in a row in the feed = Level 7', 'gold7' === ( function ( $d ) { return $d['kind'] . $d['level']; } )( blts_dot_now( blts_dot_start_from( '2026-12-27', $hist ), $hist, '2026-12-27' )['dot'] ) );
 check( 'dots backfill: no work in the feed = blue start', blts_dot_start( '2026-12-27' ) === blts_dot_start_from( '2026-12-27', array() ) );
 check( 'dots backfill: weeks older than 90 days are ignored', '2026-12-14' === blts_dot_start_from( '2026-12-27', array( '2026-08-03', '2026-12-21' ) )['w'] );
+check( 'dots: number inside stops at 9+', '7' === blts_dot_number( 7 ) && '9' === blts_dot_number( 9 ) && '9+' === blts_dot_number( 12 ) );
 exit( $fail ? 1 : 0 );

@@ -127,9 +127,9 @@ function blts_dot_shape( $dot ) {
 	}
 	$c = $gold[ min( 3, max( 1, (int) $dot['level'] ) ) ];
 	if ( 'ring' === $dot['kind'] ) {
-		return '<circle r="8" fill="#0f1a30" stroke="' . $c . '" stroke-width="3"/>' . $text( $dot['level'], '#ffffff' );
+		return '<circle r="8" fill="#0f1a30" stroke="' . $c . '" stroke-width="3"/>' . $text( blts_dot_number( $dot['level'] ), '#ffffff' );
 	}
-	return '<circle r="9" fill="' . $c . '" stroke="#0f1a30" stroke-width="1.5"/>' . $text( $dot['level'], 1 === (int) $dot['level'] ? '#ffffff' : '#0f1a30' );
+	return '<circle r="9" fill="' . $c . '" stroke="#0f1a30" stroke-width="1.5"/>' . $text( blts_dot_number( $dot['level'] ), 1 === (int) $dot['level'] ? '#ffffff' : '#0f1a30' );
 }
 
 /** Dots for one county, fanned out around its center. $dots: list of array( dot, tooltip ). */
