@@ -171,7 +171,7 @@ function blts_icon_bar_html( $uid ) {
 			: array( 'bell', 'Alerts off', '', '' ),
 		blts_needs_github( $uid )
 			? array( 'github', 'Add GitHub', blts_github_edit_url( $uid ), '<span class="blts-badge" aria-label="1 step">1</span>' )
-			: array( 'next', 'Next step', '#blts-finish', '' ),
+			: blts_next_step_item( $uid ),
 	);
 	$h = '<nav class="blts-ibar" aria-label="Member tools">';
 	foreach ( $items as $it ) {
@@ -196,7 +196,7 @@ function blts_finish_html( $uid ) {
 		'place'    => array( 'Add them now', $edit, 'Profile > Edit: ZIP code (Base) and County, State (My Districts).' ),
 		'callsign' => array( 'Ask an admin', home_url( '/groups/' . BLTS_MAL_SLUG . '/' ), 'Your call sign is the only name the site shows.' ),
 		'github'   => array( 'Create a free GitHub account', 'https://github.com/signup', 'Use the same email you use here. Then put your GitHub username in Profile > Edit, right under your ZIP code.' ),
-		'team'     => array( 'How to join a team', home_url( '/groups/' . BLTS_MAL_SLUG . '/' ), 'A team admin approves you, and GitHub emails your invitation to the Runtime Republic organization.' ),
+		'team'     => blts_team_step_help( $uid ),
 	);
 	$h  = '<section id="blts-finish" class="blts-finish"><h3>' . ( $f['finished'] ? blts_mark( true ) . ' You crossed the finish line' : 'Your finish line: join a team' ) . '</h3>';
 	$h .= '<p class="blts-finish-n">' . (int) $f['done'] . ' of ' . (int) $f['total'] . ' steps done</p><ol>';
@@ -405,4 +405,45 @@ add_filter( 'xprofile_data_value_before_save', function ( $value, $id, $reserial
 	}
 	return $login; // GitHub not answering: save the tidied name anyway.
 }, 10, 4 );
+
+/* ---------- Next step after GitHub: joining a team (0.29.0) ---------- */
+
+/** Next step icon: "How to join" until a request is sent, then "Request sent", then the finish line. */
+function blts_next_step_item( $uid ) {
+	$f = blts_finish_for( $uid );
+	if ( 'team' === $f['next'] && function_exists( 'blts_join_open_for' ) ) {
+		$open = blts_join_open_for( $uid );
+		if ( $open ) {
+			return array( 'next', 'Request sent', home_url( '/groups/' . $open['team'] . '/#blts-join' ), '' );
+		}
+		return array( 'next', 'Join a team', home_url( '/groups/' . BLTS_MAL_SLUG . '/#blts-howjoin' ), '' );
+	}
+	return array( 'next', 'Next step', '#blts-finish', '' );
+}
+
+function blts_team_step_help( $uid ) {
+	$open = function_exists( 'blts_join_open_for' ) ? blts_join_open_for( $uid ) : null;
+	if ( $open ) {
+		$t = blts_teams()[ $open['team'] ] ?? array( 'name' => $open['team'] );
+		return array( 'See your request', home_url( '/groups/' . $open['team'] . '/#blts-join' ), 'Request sent to ' . $t['name'] . ' on ' . wp_date( 'M j', (int) $open['t'] ) . '. A team admin answers within 7 days; your 14 days are paused.' );
+	}
+	return array( 'How to join a team', home_url( '/groups/' . BLTS_MAL_SLUG . '/#blts-howjoin' ), 'Pick a team from the Teams menu and click Ask to join. A team admin approves, and GitHub emails your invitation to the RuntimeRepublic organization.' );
+}
+
+// Site admins (Longbow): requests that waited more than 7 days show on the admin's own profile.
+add_action( 'bp_after_member_home_content', function () {
+	if ( ! function_exists( 'bp_is_my_profile' ) || ! bp_is_my_profile() || ! current_user_can( 'manage_options' ) || ! function_exists( 'blts_join_late' ) ) {
+		return;
+	}
+	$late = blts_join_late();
+	if ( ! $late ) {
+		return;
+	}
+	$h = '<section class="blts-finish"><h3>Requests waiting over 7 days (' . count( $late ) . ')</h3><ul>';
+	foreach ( $late as $r ) {
+		$t  = blts_teams()[ $r['team'] ] ?? array( 'name' => $r['team'] );
+		$h .= '<li><a href="' . esc_url( home_url( '/groups/' . $r['team'] . '/#blts-requests' ) ) . '">' . esc_html( blts_label_callsign( (int) $r['uid'] ) . ' → ' . $t['name'] ) . '</a>, asked ' . esc_html( wp_date( 'M j', (int) $r['t'] ) ) . '</li>';
+	}
+	echo $h . '</ul></section>'; // phpcs:ignore WordPress.Security.EscapeOutput -- built from escaped parts.
+}, 20 );
 

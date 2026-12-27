@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Blueprint Liberty Team Sync
  * Description: National team registry. Reads the Team-Registry feed from GitHub (data/registry.json), creates each team's private BuddyPress group, and copies its members from GitHub. Shows onboarding, a GitHub work log and a county map by call sign to signed-in members; the public sees counts only. The site is read-only: the work happens in GitHub and AI.
- * Version: 0.28.2
+ * Version: 0.29.0
  * Author: Lean Office Pro LLC for Runtime Republic
  * Requires Plugins: buddypress
  * License: GPL-2.0-or-later
@@ -862,13 +862,17 @@ add_action( 'bp_before_group_home_content', function () {
 		return;
 	}
 	$team = is_user_logged_in() && blts_is_team_member( get_current_user_id() );
-	echo blts_css() . blts_page_css() . '<div class="blts"><div class="card"><h3>Join a team</h3>' // phpcs:ignore WordPress.Security.EscapeOutput -- built from escaped parts.
+	echo blts_css() . blts_page_css() . '<div class="blts"><div class="card" id="blts-howjoin"><h3>How to join a team</h3>' // phpcs:ignore WordPress.Security.EscapeOutput -- built from escaped parts.
 		. ( $team ? '<p class="muted">You are a Team member. Thank you! This guide is for new members.</p>' : '' )
-		. '<p><b>Sedgwick County, KS property owners:</b> My Map is open to you now as a free test. Put <b>Sedgwick County, KS</b> in <b>Me &gt; My Districts &gt; County, State</b>, add your ZIP code, and the <b>My Map</b> tab appears on your profile: find your home, see who taxes your lot, and compare lots.</p>'
-		. '<p>Members at large read the site and get the newsletter. <b>Team members</b> also get call signs on the team map and their team\'s group. You become a Team member when you have both:</p>'
-		. '<ol><li><b>A call sign</b>, approved in <a href="https://github.com/RuntimeRepublic/Team-Registry/tree/main/members">Team-Registry/members</a> (3 to 20 letters and digits, not your real name).</li>'
-		. '<li><b>A place on a team roster</b>, by invitation from an active team member.</li></ol>'
-		. '<p>Then put your GitHub username in <b>Me &gt; Profile &gt; Edit &gt; GitHub username</b>. The site upgrades you within the hour.</p>'
+		. '<p>Everyone starts here as a <b>member at large</b>. You have <b>14 days</b> to join a team. Your profile\'s finish line shows each step:</p>'
+		. '<ol><li><b>Make your account</b> and pick your <b>call sign</b> at sign-up (the only name the site shows).</li>'
+		. '<li><b>Add your ZIP code and County, State</b> (Profile &gt; Edit).</li>'
+		. '<li><b>Make a free GitHub account</b> at <a href="https://github.com/signup">github.com/signup</a> with the same email you use here, and put your <b>GitHub username</b> in Profile &gt; Edit, under your ZIP code.</li>'
+		. '<li><b>Pick a team</b> from the <a href="' . esc_url( home_url( '/groups/' ) ) . '">Teams</a> menu, open its page, and click <b>Ask to join</b>. Asking pauses your 14 days.</li>'
+		. '<li><b>A team admin approves</b>, usually within 7 days. GitHub then emails you an invitation to the <b>RuntimeRepublic</b> organization: click <b>Join</b>.</li>'
+		. '<li>The team adds you to its roster, and within the hour the team\'s group opens for you. That\'s the finish line.</li></ol>'
+		. '<p><b>Sedgwick County, KS property owners:</b> My Map is open to you now as a free test. With Sedgwick County, KS in your County, State box, the <b>My Map</b> tab on your profile finds your home, shows who taxes your lot, and compares lots.</p>'
+		. '<p class="muted">Want your AI to walk you through it? Paste the line below into Claude, ChatGPT or Grok.</p>'
 		. blts_prompt_box( 'join-a-team.md', 'Join a team, step by step' )
 		. '</div></div>';
 } );
@@ -1962,3 +1966,4 @@ add_action( 'wp_footer', function () {
 
 // 0.26.0: profile layout (debt clock, icon bar, finish line, one column). Loaded last: it uses the constants above.
 require_once __DIR__ . "/includes/profile.php";
+require_once __DIR__ . "/includes/join.php";
