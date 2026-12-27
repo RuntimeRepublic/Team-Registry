@@ -177,6 +177,7 @@ function blts_plan_html( $uid ) {
  * this item, the steps for its kind, the link, and Log this letter (opens the log form already filled in).
  */
 function blts_plan_do_panel( $it, $wk, $now, $kinds ) {
+	$it    = blts_plan_fill( $it ); // saved items from before 0.33.0 have no office field
 	$kind  = $kinds[ $it['kind'] ] ?? 'Other';
 	$week  = $wk === $now ? 'This week' : 'Week of ' . blts_plan_week_label( $wk );
 	$label = '' !== ( $it['office'] ?? '' ) ? $it['office'] . ( '' !== ( $it['card'] ?? '' ) ? ' (' . $it['card'] . ')' : '' ) : $it['text'];
