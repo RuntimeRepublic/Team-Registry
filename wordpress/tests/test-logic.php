@@ -187,4 +187,6 @@ check( 'toc: 800 words and 4 headings', blts_toc_rule( 800, 4 ) && ! blts_toc_ru
 $ad = 'https://example.com/wp-admin/'; $pr = 'https://example.com/members/newguy/';
 check( 'login: no target or the dashboard goes to the profile', $pr === blts_login_target( '', $ad, $pr ) && $pr === blts_login_target( $ad, $ad, $pr ) && $pr === blts_login_target( 'https://example.com/wp-admin', $ad, $pr ) );
 check( 'login: a page they were on the way to is kept', 'https://example.com/groups/team-kansas/' === blts_login_target( 'https://example.com/groups/team-kansas/', $ad, $pr ) );
+check( 'github login: plain, @ and profile link are tidied', 'NewGuy-RR' === blts_github_login( ' NewGuy-RR ' ) && 'NewGuy-RR' === blts_github_login( '@NewGuy-RR' ) && 'NewGuy-RR' === blts_github_login( 'https://github.com/NewGuy-RR/' ) );
+check( 'github login: emails, spaces, double hyphens and too long are refused', '' === blts_github_login( 'rr_tester@blueprintliberty.com' ) && '' === blts_github_login( 'New Guy' ) && '' === blts_github_login( 'new--guy' ) && '' === blts_github_login( '-newguy' ) && '' === blts_github_login( str_repeat( 'a', 40 ) ) );
 exit( $fail ? 1 : 0 );

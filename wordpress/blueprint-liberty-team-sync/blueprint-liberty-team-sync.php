@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Blueprint Liberty Team Sync
  * Description: National team registry. Reads the Team-Registry feed from GitHub (data/registry.json), creates each team's private BuddyPress group, and copies its members from GitHub. Shows onboarding, a GitHub work log and a county map by call sign to signed-in members; the public sees counts only. The site is read-only: the work happens in GitHub and AI.
- * Version: 0.28.1
+ * Version: 0.28.2
  * Author: Lean Office Pro LLC for Runtime Republic
  * Requires Plugins: buddypress
  * License: GPL-2.0-or-later
@@ -386,6 +386,30 @@ function blts_ensure_county_field() {
 		bp_xprofile_update_field_meta( $fid, 'allow_custom_visibility', 'disabled' );
 	}
 }
+
+/**
+ * 0.28.2 (James 2026-12-27): the GitHub username box lives in Base, right under ZIP code, not buried at
+ * the end of My Districts. Moves the existing field once; fields are found by name, so nothing else changes.
+ */
+function blts_github_to_base() {
+	if ( ! function_exists( 'buddypress' ) || ! bp_is_active( 'xprofile' ) || get_option( 'blts_github_base' ) ) {
+		return;
+	}
+	$fid = blts_field_id( BLTS_FIELD_NAME );
+	if ( ! $fid ) {
+		return;
+	}
+	global $wpdb;
+	$bp   = buddypress();
+	$base = function_exists( 'bp_xprofile_base_group_id' ) ? (int) bp_xprofile_base_group_id() : 1;
+	$zip  = blts_field_id( BLTS_ZIP_FIELD );
+	$ord  = $zip ? (int) $wpdb->get_var( $wpdb->prepare( "SELECT field_order FROM {$bp->profile->table_name_fields} WHERE id = %d", $zip ) ) + 1 : 99;
+	$wpdb->update( $bp->profile->table_name_fields, array( 'group_id' => $base, 'field_order' => $ord ), array( 'id' => $fid ), array( '%d', '%d' ), array( '%d' ) );
+	wp_cache_flush_group( 'bp_xprofile' );
+	update_option( 'blts_github_base', 1, false );
+}
+add_action( 'admin_init', 'blts_github_to_base' );
+add_action( 'blts_after_update', 'blts_github_to_base' );
 
 /**
  * Put the ZIP box on the sign-up form (0.24.0). BuddyPress only shows fields that have a sign-up position;
@@ -844,7 +868,7 @@ add_action( 'bp_before_group_home_content', function () {
 		. '<p>Members at large read the site and get the newsletter. <b>Team members</b> also get call signs on the team map and their team\'s group. You become a Team member when you have both:</p>'
 		. '<ol><li><b>A call sign</b>, approved in <a href="https://github.com/RuntimeRepublic/Team-Registry/tree/main/members">Team-Registry/members</a> (3 to 20 letters and digits, not your real name).</li>'
 		. '<li><b>A place on a team roster</b>, by invitation from an active team member.</li></ol>'
-		. '<p>Then put your GitHub username in <b>Me &gt; My Districts &gt; GitHub username</b>. The site upgrades you within the hour.</p>'
+		. '<p>Then put your GitHub username in <b>Me &gt; Profile &gt; Edit &gt; GitHub username</b>. The site upgrades you within the hour.</p>'
 		. blts_prompt_box( 'join-a-team.md', 'Join a team, step by step' )
 		. '</div></div>';
 } );
@@ -1884,8 +1908,8 @@ function blts_default_invite_message() {
 	$msg = "Here's your invitation to BlueprintLiberty.com, the home of our Runtime Republic teams.\n\n"
 		. "When you sign up:\n"
 		. "1. Pick a call sign. It is the only name the site shows, so don't use your real name. You sign in with your email address.\n"
-		. "2. After you sign in, open Profile > Edit > My Districts and put your GitHub username in the \"GitHub username\" box. That's how the site adds you to your team's private group each night.\n"
-		. "3. While you're there, add your county and state (for example: Sedgwick County, KS) and your district numbers from your state's voter lookup (in Kansas: myvoteinfo.voteks.org/VoterView, then Districts). Your profile never shows them; signed-in members see your call sign on a county map only.\n\n"
+		. "2. After you sign in, open Profile > Edit and put your GitHub username in the \"GitHub username\" box, right under your ZIP code. That's how the site adds you to your team's private group each night.\n"
+		. "3. Then, under My Districts, add your county and state (for example: Sedgwick County, KS) and your district numbers from your state's voter lookup (in Kansas: myvoteinfo.voteks.org/VoterView, then Districts). Your profile never shows them; signed-in members see your call sign on a county map only.\n\n"
 		. "Questions? Reply to the person who invited you.";
 	return apply_filters( 'blts_default_invite_message', $msg );
 }

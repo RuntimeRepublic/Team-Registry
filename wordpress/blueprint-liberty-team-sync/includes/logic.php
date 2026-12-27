@@ -686,3 +686,17 @@ if ( ! function_exists( 'blts_login_target' ) ) {
 		return $r;
 	}
 }
+
+if ( ! function_exists( 'blts_github_login' ) ) {
+	/**
+	 * 0.28.2: tidy what a member typed in the GitHub username box. Accepts "NewGuy-RR", "@NewGuy-RR" or a
+	 * github.com profile link. Returns the login, or '' when it can't be a GitHub username
+	 * (letters, digits and single hyphens, not starting or ending with a hyphen, up to 39 characters).
+	 */
+	function blts_github_login( $raw ) {
+		$s = trim( (string) $raw );
+		$s = preg_replace( '#^(https?://)?(www\.)?github\.com/#i', '', $s );
+		$s = trim( ltrim( $s, '@' ), "/ \t" );
+		return preg_match( '/^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/', $s ) ? $s : '';
+	}
+}
