@@ -1,7 +1,7 @@
 {
  "format": "week-plan/1",
- "updated": "2026-12-26",
- "this_week": "2026-12-21",
+ "updated": "2026-12-28",
+ "this_week": "2026-12-28",
  "how": "Weeks run Monday to Sunday, Central time. minimum = actions needed that week; 0 = a rest week. Work in a rest week still counts, and covers the next week that needs an action. Log work with prompts/my-week.md. Built automatically; do not edit by hand.",
  "slug": "kansas-federal-state-watch",
  "name": "Kansas Federal and State Watch",
@@ -10,7 +10,6 @@
   "kansas-legislature"
  ],
  "weeks": [
-  {"week":"2026-12-21","ends":"2026-12-27","season":"Kansas Legislature: Holiday weeks","minimum":0,"rest":true,"counts":["second-check","letter","team-vote","help-member"],"note":"Nothing is required.","set_by":null},
   {"week":"2026-12-28","ends":"2027-01-03","season":"Kansas Legislature: Holiday weeks","minimum":0,"rest":true,"counts":["second-check","letter","team-vote","help-member"],"note":"Nothing is required.","set_by":null},
   {"week":"2027-01-04","ends":"2027-01-10","season":"Kansas Legislature: Get ready","minimum":1,"rest":false,"counts":["bill-card","reading","lesson","idea","second-check","letter","team-vote","help-member"],"note":"Learn your committee, its members and its hearing time.","set_by":null},
   {"week":"2027-01-11","ends":"2027-01-17","season":"Kansas Legislature: In session","minimum":1,"rest":false,"counts":["bill-card","hearing","testimony","second-check","letter","team-vote","help-member"],"note":"Opening day is official. The end date is an estimate: the Legislature had not published a 2027 calendar when this was checked. The 2026 regular session's first adjournment was planned for March 27.","set_by":null},
@@ -22,7 +21,8 @@
   {"week":"2027-02-22","ends":"2027-02-28","season":"Kansas Legislature: In session","minimum":1,"rest":false,"counts":["bill-card","hearing","testimony","second-check","letter","team-vote","help-member"],"note":"Opening day is official. The end date is an estimate: the Legislature had not published a 2027 calendar when this was checked. The 2026 regular session's first adjournment was planned for March 27.","set_by":null},
   {"week":"2027-03-01","ends":"2027-03-07","season":"Kansas Legislature: In session","minimum":1,"rest":false,"counts":["bill-card","hearing","testimony","second-check","letter","team-vote","help-member"],"note":"Opening day is official. The end date is an estimate: the Legislature had not published a 2027 calendar when this was checked. The 2026 regular session's first adjournment was planned for March 27.","set_by":null},
   {"week":"2027-03-08","ends":"2027-03-14","season":"Kansas Legislature: In session","minimum":1,"rest":false,"counts":["bill-card","hearing","testimony","second-check","letter","team-vote","help-member"],"note":"Opening day is official. The end date is an estimate: the Legislature had not published a 2027 calendar when this was checked. The 2026 regular session's first adjournment was planned for March 27.","set_by":null},
-  {"week":"2027-03-15","ends":"2027-03-21","season":"Kansas Legislature: In session","minimum":1,"rest":false,"counts":["bill-card","hearing","testimony","second-check","letter","team-vote","help-member"],"note":"Opening day is official. The end date is an estimate: the Legislature had not published a 2027 calendar when this was checked. The 2026 regular session's first adjournment was planned for March 27.","set_by":null}
+  {"week":"2027-03-15","ends":"2027-03-21","season":"Kansas Legislature: In session","minimum":1,"rest":false,"counts":["bill-card","hearing","testimony","second-check","letter","team-vote","help-member"],"note":"Opening day is official. The end date is an estimate: the Legislature had not published a 2027 calendar when this was checked. The 2026 regular session's first adjournment was planned for March 27.","set_by":null},
+  {"week":"2027-03-22","ends":"2027-03-28","season":"Kansas Legislature: In session","minimum":1,"rest":false,"counts":["bill-card","hearing","testimony","second-check","letter","team-vote","help-member"],"note":"Opening day is official. The end date is an estimate: the Legislature had not published a 2027 calendar when this was checked. The 2026 regular session's first adjournment was planned for March 27.","set_by":null}
  ],
  "activities": [
   {"id":"second-check","name":"Second check","always":true,"done":"You checked another member's card, post or number against the official source and wrote what you found."},
