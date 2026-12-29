@@ -148,6 +148,8 @@ function blts_county_map_prompt() {
 		. "2. Does the county have a GIS site, map service or API with taxing district boundaries? Give the link and say whether it is open to the public.\n"
 		. "3. List the taxing districts you found with their 2026 mill levies, marking anything you could not confirm as UNVERIFIED.\n"
 		. "4. Verdict: CAN BE MAPPED (with the sources) or CAN'T BE MAPPED YET (say exactly what is missing).\n"
+		. "5. Finally, give everything above as ONE JSON code block in exactly this format (county-map-report/1), so it can be uploaded without retyping. Use numbers for mills, true or false for unverified, and null for a missing link:\n"
+		. '{"format":"county-map-report/1","state":"KS","county":"{COUNTY}","fips":"{FIPS}","checked":"YYYY-MM-DD","levy_year":"2026","verdict":"can-be-mapped or cant-be-mapped-yet","budget_source":"https://...","gis":"https://... or null","countywide":[{"name":"{COUNTY} County","mills":0.000,"source":"https://...","unverified":false}],"districts":[{"name":"...","kind":"city, unsd (school district), township, fire, library, recreation, cemetery, drainage, watershed, hospital, improvement, industrial or other","mills":0.000,"source":"https://...","unverified":false}],"missing":"what is missing, if anything","by":"my call sign"}' . "\n"
 		. "Do not include any owner names, addresses or parcel numbers.";
 }
 
@@ -194,15 +196,16 @@ function blts_county_map_html( $uid ) {
 		}
 	}
 	$h .= '</svg><div id="blts-cty-card" class="blts-finish" style="display:none;margin-top:10px"><h4 id="blts-cty-name"></h4><p id="blts-cty-status"></p>'
-		. '<details><summary>Do it yourself (free): copy this prompt into your own AI</summary><textarea id="blts-cty-prompt" readonly rows="9" style="width:100%"></textarea>'
-		. '<p class="muted">Post what you find as an issue in the Kansas-Property-Tax hub. A second member verifies it, or Lean Office Pro verifies it for $4.97.</p></details>';
+		. '<details><summary>Do it yourself (free): copy this prompt into your own AI</summary><textarea id="blts-cty-prompt" readonly rows="12" style="width:100%"></textarea>'
+		. '<p>Then post what your AI found, including its JSON block: <a href="https://github.com/RuntimeRepublic/Kansas-Property-Tax/issues/new?template=county-map-report.yml" target="_blank" rel="noopener">open a County map report &rarr;</a></p>'
+		. '<p class="muted">A second member checks it against the verifier checklist, or Lean Office Pro checks it for $4.97. Lean Office Pro then builds the map files and the county turns &#10003;. <a href="https://github.com/RuntimeRepublic/Kansas-Property-Tax/blob/main/MAP-STATUS.md" target="_blank" rel="noopener">How a county gets mapped</a></p></details>';
 	if ( blts_shop_ready() && blts_can_buy( $uid ) ) {
 		$h .= '<form id="blts-cty-buy" method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">'
 			. '<input type="hidden" name="action" value="blts_buy"><input type="hidden" name="item" value="survey"><input type="hidden" name="fips" id="blts-cty-fips" value="">'
 			. wp_nonce_field( 'blts_buy_' . $uid, '_wpnonce', true, false )
 			. '<p><b>' . esc_html( BLTS_SHOP['survey']['name'] ) . ' (' . esc_html( BLTS_SHOP['survey']['amount'] ) . ', tax included)</b>: ' . esc_html( BLTS_SHOP['survey']['what'] ) . '</p>'
 			. '<p><label>Backup counties, if this one can\'t be mapped (up to 3): <input type="text" name="backups" maxlength="120" placeholder="e.g. Graham, Thomas, Rawlins" style="width:100%"></label></p>'
-			. '<button class="button button-primary" type="submit" id="blts-cty-btn">Buy ' . esc_html( BLTS_SHOP['survey']['amount'] ) . '</button></form>';
+			. '<button class="button button-primary" type="submit" id="blts-cty-btn">Buy ' . esc_html( BLTS_SHOP['survey']['amount'] ) . '</button> ' . blts_about_link() . '</form>';
 	} else {
 		$h .= '<p class="muted">Buying opens once your GitHub name is verified and you are a member at large or on a team.</p>';
 	}
@@ -217,7 +220,7 @@ function blts_county_map_html( $uid ) {
 		. 'var f=el.getAttribute("data-fips"),c=D[f];if(!c){return;}if(c.s==="mapped"){window.location.href=R+f+"#blts-registry";return;}'
 		. 'document.getElementById("blts-cty-name").textContent=c.n+" County, KS";'
 		. 'document.getElementById("blts-cty-status").textContent="Status: "+c.w+".";'
-		. 'document.getElementById("blts-cty-prompt").value=P.split("{COUNTY}").join(c.n);'
+		. 'document.getElementById("blts-cty-prompt").value=P.split("{COUNTY}").join(c.n).split("{FIPS}").join(f);'
 		. 'var form=document.getElementById("blts-cty-buy");if(form){var can=(c.s==="open"||c.s==="review");form.style.display=can?"block":"none";'
 		. 'document.getElementById("blts-cty-fips").value=f;document.getElementById("blts-cty-btn").textContent=(c.s==="review"?"Have Lean Office Pro verify it: $4.97":"Map "+c.n+" County: $4.97");}'
 		. 'card.style.display="block";card.scrollIntoView({behavior:"smooth",block:"nearest"});});});})();</script>';

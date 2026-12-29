@@ -57,6 +57,7 @@ function blts_glance_html() {
 		'map'      => $uid ? blts_county_map_url( $uid ) : '',
 		'registry' => $uid ? blts_user_url( $uid ) . '?blts_county=' : '',
 		'week'     => $uid ? blts_user_url( $uid ) . '#blts-plan' : blts_join_url(),
+		'about'    => defined( 'BLTS_ABOUT_URL' ) ? BLTS_ABOUT_URL : 'https://leanofficepro.com/about/',
 	);
 	$debt = function_exists( 'blts_debt_clock_html' ) ? blts_debt_clock_html() : '';
 
@@ -89,11 +90,11 @@ function blts_glance_html() {
 		. 'h+="<p>"+(G.member?a(G.links.registry+"20"+code+"#blts-registry","Open the "+esc(c.n)+" County Registry",true):a(G.links.join,"Join to open the County Registry",true))+" "+a(G.links.taxmap,"Review your property tax map")+"</p>";}'
 		. 'else{h="<p>&#9675; <b>"+esc(name)+" is not mapped yet.</b></p><ol style=\"margin:0 0 0 1.2em\">";'
 		. 'h+="<li><b>Map it with your AI (free).</b> "+(G.in?a(G.links.map,"Open the county map for the free prompt"):a(G.links.join,"Join to start"))+"</li>";'
-		. 'h+="<li><b>County Map Check, $4.97</b> by Lean Office Pro LLC (members at large). "+(G.member?a(G.links.map,"Pick "+esc(c.n)+" on the map"):a(G.links.join,"Join first"))+"</li></ol>";}'
+		. 'h+="<li><b>County Map Check, $4.97</b> by Lean Office Pro LLC (members at large). "+(G.member?a(G.links.map,"Pick "+esc(c.n)+" on the map"):a(G.links.join,"Join first"))+" &middot; "+a(G.links.about,"See About Us before buying")+"</li></ol>";}'
 		. 'document.getElementById("blts-cty-out").innerHTML=h;}'
 		. 'function show(){var z=(box.value||"").replace(/[^0-9]/g,"");if(z.length!==5){out.innerHTML="";return;}'
 		. 'var st=G.zip.z3[z.slice(0,3)];if(!st){out.innerHTML="<p>That ZIP was not found.</p>";return;}'
-		. 'if(st!=="KS"){teams(null,null);out.innerHTML="<p>Your state: <b>"+esc(st)+"</b>. Counties in "+esc(st)+" are not mapped yet.</p><ol style=\"margin:0 0 0 1.2em\"><li><b>Map your county with your AI (free).</b> "+(G.in?a(G.links.map,"See how on the county map"):a(G.links.join,"Join to start"))+"</li><li><b>Paid County Map Checks open in Kansas first.</b> Join to be told when your state opens.</li></ol>";return;}'
+		. 'if(st!=="KS"){teams(null,null);out.innerHTML="<p>Your state: <b>"+esc(st)+"</b>. Counties in "+esc(st)+" are not mapped yet.</p><ol style=\"margin:0 0 0 1.2em\"><li><b>Map your county with your AI (free).</b> "+(G.in?a(G.links.map,"See how on the county map"):a(G.links.join,"Join to start"))+"</li><li><b>Paid County Map Checks open in Kansas first.</b> Join to be told when your state opens. "+a(G.links.about,"See About Us")+"</li></ol>";return;}'
 		. 'var guess=G.zip.ks[z]||"",opts="";Object.keys(G.cty).sort(function(x,y){return G.cty[x].n<G.cty[y].n?-1:1;}).forEach(function(k){opts+="<option value=\""+k+"\""+(k===guess?" selected":"")+">"+esc(G.cty[k].n)+"</option>";});'
 		. 'out.innerHTML="<p>Your state: <b>Kansas</b>. <label>Your county: <select id=\"blts-cty-pick\">"+(guess?"":"<option value=\"\">Pick your county</option>")+opts+"</select></label> <span class=\"muted\" style=\"font-size:13px\">A ZIP can cross county lines: check it is right.</span></p><div id=\"blts-cty-out\"></div>";'
 		. 'var pick=document.getElementById("blts-cty-pick");pick.addEventListener("change",function(){county(pick.value);});if(guess){county(guess);}}'
