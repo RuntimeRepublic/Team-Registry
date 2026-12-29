@@ -46,16 +46,17 @@ function blts_record_order( $session ) {
 	}
 	$county = sanitize_text_field( blts_session_field( $session, 'county' ) );
 	$state  = sanitize_text_field( blts_session_field( $session, 'state' ) );
+	$backup = function_exists( 'blts_clean_backups' ) ? blts_clean_backups( blts_session_field( $session, 'backups' ) ) : '';
 	$name   = defined( 'BLTS_SHOP' ) && isset( BLTS_SHOP[ $product ] ) ? BLTS_SHOP[ $product ]['name'] : $product;
 	$u      = get_userdata( $uid );
 	$call   = $u ? $u->display_name : ( 'member ' . $uid );
 	$issue  = blts_orders_gh( 'POST', '/issues', array(
 		'title'  => 'Order: ' . $name . ' - ' . $county . ', ' . $state . ' - ' . $call,
-		'body'   => "| Field | Value |\n|---|---|\n| Product | " . $name . " |\n| County | " . $county . ', ' . $state . " |\n| Call sign | " . $call . " |\n| Site member ID | " . $uid . " |\n| Stripe session | " . $sid . " |\n\nAdd the **working** label when you start. Close this issue when delivered; the member's status updates within an hour. Customer email and name stay in Stripe.",
+		'body'   => "| Field | Value |\n|---|---|\n| Product | " . $name . " |\n| County | " . $county . ', ' . $state . " |\n| Backup counties | " . ( '' !== $backup ? $backup : 'none given' ) . " |\n| Call sign | " . $call . " |\n| Site member ID | " . $uid . " |\n| Stripe session | " . $sid . " |\n\nAdd the **working** label when you start. Close this issue when delivered; the member's status updates within an hour. Customer email and name stay in Stripe.",
 		'labels' => array( 'paid', $product ),
 	) );
 	$num = is_array( $issue ) ? (int) ( $issue['number'] ?? 0 ) : 0;
-	$orders[ $sid ] = array( 'product' => $product, 'county' => $county, 'state' => $state, 'status' => 'paid', 'issue' => $num, 'at' => time() );
+	$orders[ $sid ] = array( 'product' => $product, 'county' => $county, 'state' => $state, 'backups' => $backup, 'status' => 'paid', 'issue' => $num, 'at' => time() );
 	update_user_meta( $uid, 'blts_orders', $orders );
 	if ( $num ) {
 		$open         = (array) get_option( BLTS_ORDERS_OPTION, array() );
@@ -109,22 +110,30 @@ add_action( BLTS_HOURLY_HOOK, function () {
 
 /** "Your orders" panel, below the services box. Shapes plus words, never color alone. */
 function blts_orders_panel_html( $uid ) {
+	$list = blts_orders_list_html( $uid );
+	return '' === $list ? '' : '<section id="blts-orders" class="blts-finish"><h3>Your orders</h3>' . $list . '</section>';
+}
+
+/** 0.37.0: the orders list alone, so the thin box under a mapped county can show it too. */
+function blts_orders_list_html( $uid ) {
 	$orders = array_filter( (array) get_user_meta( $uid, 'blts_orders', true ), 'is_array' );
 	if ( ! $orders ) {
 		return '';
 	}
 	$mark = array( 'paid' => '&#9675; Paid, in the queue', 'working' => '&#9680; Working on it', 'delivered' => '&#10003; Delivered' );
-	$h    = '<section id="blts-orders" class="blts-finish"><h3>Your orders</h3><ul>';
+	$h    = '<ul>';
 	uasort( $orders, function ( $a, $b ) { return (int) ( $b['at'] ?? 0 ) - (int) ( $a['at'] ?? 0 ); } );
 	foreach ( $orders as $o ) {
 		$name = defined( 'BLTS_SHOP' ) && isset( BLTS_SHOP[ $o['product'] ?? '' ] ) ? BLTS_SHOP[ $o['product'] ]['name'] : (string) ( $o['product'] ?? '' );
 		$h   .= '<li><b>' . esc_html( $name ) . '</b> for ' . esc_html( trim( ( $o['county'] ?? '' ) . ', ' . ( $o['state'] ?? '' ), ', ' ) ) . ' (' . esc_html( wp_date( 'M j, Y', (int) ( $o['at'] ?? 0 ) ) ) . '): ' . ( $mark[ $o['status'] ?? 'paid' ] ?? $mark['paid'] ) . '</li>';
 	}
-	return $h . '</ul><p class="muted">Status updates within an hour. Questions: james@leanofficepro.com</p></section>';
+	return $h . '</ul><p class="muted">Status updates within an hour. Questions: james@leanofficepro.com</p>';
 }
 
 add_action( 'bp_before_member_home_content', function () {
-	if ( function_exists( 'bp_is_my_profile' ) && bp_is_my_profile() && empty( $_GET['blts_paid'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification -- display only.
+	if ( function_exists( 'bp_is_my_profile' ) && bp_is_my_profile() && empty( $_GET['blts_paid'] ) // phpcs:ignore WordPress.Security.NonceVerification -- display only.
+		&& ! ( function_exists( 'blts_county_map_wanted' ) && blts_county_map_wanted() )
+		&& ! ( function_exists( 'blts_my_county_mapped' ) && blts_my_county_mapped( get_current_user_id() ) ) ) { // 0.37.0: the thin box shows orders.
 		echo blts_orders_panel_html( get_current_user_id() ); // phpcs:ignore WordPress.Security.EscapeOutput -- built from escaped parts.
 	}
 }, 21 );

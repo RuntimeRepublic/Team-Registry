@@ -1108,7 +1108,7 @@ if ( ! function_exists( 'blts_split_county_state' ) ) {
 	}
 
 	/** Form fields for POST https://api.stripe.com/v1/checkout/sessions (members-only checkout, Managed Payments). */
-	function blts_checkout_fields( $price, $product, $uid, $county, $state, $email, $success, $cancel ) {
+	function blts_checkout_fields( $price, $product, $uid, $county, $state, $email, $success, $cancel, $backups = '' ) {
 		$f = array(
 			'mode'                         => 'payment',
 			'line_items[0][price]'         => (string) $price,
@@ -1136,6 +1136,16 @@ if ( ! function_exists( 'blts_split_county_state' ) ) {
 		}
 		if ( is_email_safe( $email ) ) {
 			$f['customer_email'] = (string) $email;
+		}
+		if ( 'survey' === (string) $product ) { // 0.37.0: County Map Check asks for up to 3 backup counties.
+			$f['custom_fields[2][key]']             = 'backups';
+			$f['custom_fields[2][type]']            = 'text';
+			$f['custom_fields[2][optional]']        = 'true';
+			$f['custom_fields[2][label][type]']     = 'custom';
+			$f['custom_fields[2][label][custom]']   = 'Backup counties (up to 3)';
+			if ( '' !== (string) $backups ) {
+				$f['custom_fields[2][text][default_value]'] = (string) $backups;
+			}
 		}
 		return $f;
 	}
@@ -1200,3 +1210,48 @@ if ( ! function_exists( 'blts_stripe_sig_ok' ) ) {
 	}
 }
 
+if ( ! function_exists( 'blts_parse_county_status' ) ) {
+	/**
+	 * 0.37.0: read the Kansas-Property-Tax hub's data/counties.csv (fips,name,slug,map_status,map_checked).
+	 * Returns fips => array( name, slug, status, checked ). Unknown statuses read as 'open'.
+	 */
+	function blts_parse_county_status( $csv ) {
+		$lines = preg_split( '/\r\n|\n|\r/', trim( (string) $csv ) );
+		$head  = str_getcsv( (string) array_shift( $lines ) );
+		$out   = array();
+		foreach ( $lines as $line ) {
+			if ( '' === trim( $line ) ) {
+				continue;
+			}
+			$row = array_combine( $head, array_pad( str_getcsv( $line ), count( $head ), '' ) );
+			if ( ! $row || ! preg_match( '/^\d{5}$/', (string) ( $row['fips'] ?? '' ) ) ) {
+				continue;
+			}
+			$st                  = (string) ( $row['map_status'] ?? '' );
+			$out[ $row['fips'] ] = array(
+				'name'    => trim( (string) ( $row['name'] ?? '' ) ),
+				'slug'    => trim( (string) ( $row['slug'] ?? '' ) ),
+				'status'  => in_array( $st, array( 'mapped', 'review', 'working', 'none', 'open' ), true ) ? $st : 'open',
+				'checked' => trim( (string) ( $row['map_checked'] ?? '' ) ),
+			);
+		}
+		return $out;
+	}
+
+	/** 0.37.0: county name ("Sedgwick" or "Sedgwick County") => fips, from a parsed list. '' if not found. */
+	function blts_county_fips( $counties, $name ) {
+		$n = strtolower( trim( preg_replace( '/\s+county$/i', '', (string) $name ) ) );
+		foreach ( (array) $counties as $fips => $c ) {
+			if ( strtolower( $c['name'] ) === $n ) {
+				return (string) $fips;
+			}
+		}
+		return '';
+	}
+
+	/** 0.37.0: backup counties typed by a buyer: letters, spaces, commas, periods, hyphens; at most 120 characters. */
+	function blts_clean_backups( $text ) {
+		$t = preg_replace( '/[^A-Za-z ,.\-]/', '', (string) $text );
+		return substr( trim( preg_replace( '/\s+/', ' ', $t ) ), 0, 120 );
+	}
+}
