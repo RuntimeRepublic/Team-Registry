@@ -1,0 +1,26 @@
+{
+  "format": "team-file/2",
+  "slug": "team-sheridan-county",
+  "name": "Team Sheridan County",
+  "level": "county",
+  "place": "Sheridan County, Kansas",
+  "topics": [
+    "property-tax",
+    "kansas",
+    "sheridan-county"
+  ],
+  "goal": "Map every government that taxes a spot in Sheridan County (2026 levies and boundaries) and get the county report to Level 2, Verified.",
+  "deadline": "2027-03-29",
+  "seasons": [
+    "kansas-local-taxes"
+  ],
+  "repo": "RuntimeRepublic/Kansas-Property-Tax",
+  "members_path": "members/sheridan",
+  "roster": "callsign",
+  "activity_path": "data/activity-sheridan.json",
+  "approved": "2026-12-29",
+  "controls": [
+    "all"
+  ],
+  "record": []
+}

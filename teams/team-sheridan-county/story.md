@@ -1,0 +1,3 @@
+Sheridan County started with one paid County Map Check (December 29, 2026). The first research found every 2025 levy on the county's own sheet: the county, Hoxie and Selden, eight school districts, three fire districts, the regional library, six cemetery districts and fourteen townships. Two things are still missing: the 2026 levy sheet, and tax unit 003, which appears on a statewide boundary map but not on the county's sheet.
+
+Team Sheridan County finishes the job: get the 2026 levies, find out who publishes the statewide tax-unit boundaries, and have a second member verify the county report so Sheridan can be mapped. The report and its review live in the open County Map Standard. (Draft by Claude for the team to rewrite.)
