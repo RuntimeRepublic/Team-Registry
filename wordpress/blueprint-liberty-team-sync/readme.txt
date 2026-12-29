@@ -146,4 +146,6 @@ Install: Plugins > Add New > Upload Plugin > choose blueprint-liberty-team-sync.
 
 0.41.2: Private team repos (James, 2026-12-29). When GitHub answers 401, 403 or 404, Team Sync tries once more with a read-only fine-grained token from wp-config.php (define BLTS_TEAMS_TOKEN; Contents: read on the private team repos only). Public repos are still read without a key. The token is sent only to api.github.com and raw.githubusercontent.com.
 
+0.43.0: The Teams menu has a "Working on" state picker. National teams always show; state and county teams show only for the picked state. It starts on the state in your profile, and your pick is remembered in this browser.
+
 0.42.0: (PR #43, rebased) Each tab on a team page has its own address (#status, #members, #action, #ideas, #news, #calendar, #log), so a link can open it. The Log tab also shows work logged in Team-Registry, with the My week and First job prompts. Fix: Refresh from GitHub returns to the team page instead of the home page.

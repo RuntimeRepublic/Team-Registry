@@ -111,6 +111,7 @@ function blts_teams_panel( $it ) {
 		return function_exists( 'bp_get_group_url' ) ? bp_get_group_url( $g ) : ( function_exists( 'bp_get_group_permalink' ) ? bp_get_group_permalink( $g ) : '' );
 	};
 	$row = function ( $t, $depth ) use ( $url ) {
+		$dst = ' data-st="' . esc_attr( blts_team_state( $t ) ) . '"';
 		$gid = function_exists( 'groups_get_id' ) ? (int) groups_get_id( $t['slug'] ) : 0;
 		$u   = $gid ? $url( $gid ) : '';
 		if ( ! $u ) {
@@ -122,9 +123,32 @@ function blts_teams_panel( $it ) {
 		if ( $st ) {
 			$meta .= ' · ' . $st;
 		}
-		return '<li class="rrteam d' . (int) $depth . '"><a href="' . esc_url( $u ) . '"><span class="rrtn">' . esc_html( $t['name'] ) . '</span><span class="rrtm">' . esc_html( $meta ) . '</span></a></li>';
+		return '<li class="rrteam d' . (int) $depth . '"' . $dst . '><a href="' . esc_url( $u ) . '"><span class="rrtn">' . esc_html( $t['name'] ) . '</span><span class="rrtm">' . esc_html( $meta ) . '</span></a></li>';
 	};
 	$h = '<div class="rrpanel rrteams"><a class="rrall" href="' . esc_url( $it['url'] ) . '">Teams: overview</a>';
+	// 0.43.0: "Working on" state picker. National teams always show; other teams only for the picked state.
+	$sts = array();
+	foreach ( $teams as $t ) {
+		$s = blts_team_state( $t );
+		if ( '' !== $s ) {
+			$sts[ $s ] = true;
+		}
+	}
+	ksort( $sts, SORT_STRING | SORT_FLAG_CASE );
+	$def = '';
+	if ( $uid && function_exists( 'blts_member_county' ) ) {
+		$def = blts_state_name( blts_member_county( $uid )[1] );
+	}
+	if ( ! isset( $sts[ $def ] ) ) {
+		$def = $sts ? array_key_first( $sts ) : '';
+	}
+	if ( $sts ) {
+		$h .= '<label class="rrpick">Working on: <select class="rrstate" data-def="' . esc_attr( $def ) . '">';
+		foreach ( array_keys( $sts ) as $s ) {
+			$h .= '<option value="' . esc_attr( $s ) . '"' . selected( $s, $def, false ) . '>' . esc_html( $s ) . '</option>';
+		}
+		$h .= '</select></label>';
+	}
 	// My teams, or the way in for members at large and visitors.
 	$mine = array();
 	if ( $uid && function_exists( 'groups_is_user_member' ) ) {
@@ -156,12 +180,13 @@ function blts_teams_panel( $it ) {
 				continue;
 			}
 			$label = 2 === $node['depth'] && false !== strrpos( $node['place'], ',' ) ? trim( substr( $node['place'], 0, strrpos( $node['place'], ',' ) ) ) : $node['place'];
-			$h    .= '<li class="rrplace d' . (int) $node['depth'] . '">' . esc_html( $label ) . '</li>';
+			$nst   = 0 === $node['depth'] ? '' : ( 1 === $node['depth'] ? $node['place'] : blts_team_state( array( 'level' => 'county', 'place' => $node['place'] ) ) );
+			$h    .= '<li class="rrplace d' . (int) $node['depth'] . '" data-st="' . esc_attr( $nst ) . '">' . esc_html( $label ) . '</li>';
 			foreach ( $node['teams'] as $t ) {
 				$h .= $row( $t, $node['depth'] + 1 );
 			}
 			if ( ! $node['teams'] ) {
-				$h .= '<li class="rrteam rrnone d' . ( (int) $node['depth'] + 1 ) . '">No team yet</li>';
+				$h .= '<li class="rrteam rrnone d' . ( (int) $node['depth'] + 1 ) . '" data-st="' . esc_attr( $nst ) . '">No team yet</li>';
 			}
 		}
 		$h .= '</ul>';
@@ -241,6 +266,9 @@ add_action( 'wp_body_open', function () {
 	.rrpanel a:hover{background:#22365e;color:#D4A017}
 	.rrpanel .rrall{color:#D4A017;font-weight:bold;border-bottom:1px solid #33497a;margin-bottom:4px}
 	.rrteams{min-width:340px}
+	.rrteams .rrpick{display:block;color:#c9d3e8;font-size:13px;margin:6px 8px}
+	.rrteams .rrstate{margin-left:4px;background:#0f1a30;color:#fff;border:1px solid #D4A017;border-radius:4px;padding:2px 6px}
+	.rrteams li.rrhide{display:none}
 	.rrteams .rrsec{color:#D4A017;font-size:12px;font-weight:bold;margin:8px 8px 2px;text-transform:none}
 	.rrteams .rrplace{color:#c9d3e8;font-size:12px;font-weight:bold;padding:6px 8px 2px}
 	.rrteams .rrplace.d1{padding-left:22px}.rrteams .rrplace.d2{padding-left:36px}
@@ -279,6 +307,15 @@ add_action( 'wp_body_open', function () {
 				if(!open){li.classList.add('open');a.setAttribute('aria-expanded','true')}
 			});
 		});
+		// 0.43.0: Teams menu state picker; the pick is remembered in this browser.
+		var pick=nav.querySelector('.rrstate');
+		if(pick){
+			var show=function(st){nav.querySelectorAll('.rrteams li[data-st]').forEach(function(li){var v=li.getAttribute('data-st');li.classList.toggle('rrhide',v!==''&&v!==st)})};
+			var saved='';try{saved=localStorage.getItem('rrState')||''}catch(x){}
+			if(saved&&pick.querySelector('option[value="'+saved.replace(/"/g,'')+'"]'))pick.value=saved;
+			show(pick.value);
+			pick.addEventListener('change',function(){show(pick.value);try{localStorage.setItem('rrState',pick.value)}catch(x){}});
+		}
 		document.addEventListener('click',function(e){if(!nav.contains(e.target))nav.querySelectorAll('.rri.open').forEach(function(x){x.classList.remove('open')})});
 	})();
 	</script>

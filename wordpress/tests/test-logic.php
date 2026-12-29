@@ -260,4 +260,6 @@ $wk = blts_extras( array( 'work' => array( array( 'date' => '2026-12-26', 'login
 check( 'work: cleaned, bad rows and links dropped', 2 === count( $wk ) && 'Start date' === $wk[0]['title'] && '' === $wk[1]['url'] );
 $lg = blts_log_events( array( array( 'date' => '2026-12-27', 'title' => 'c' ), array( 'date' => '2026-12-20', 'title' => 'd' ) ), array( array( 'date' => '2026-12-26', 'title' => 'w' ) ) );
 check( 'log: both sources, newest first', array( 'c', 'w', 'd' ) === array_column( $lg, 'title' ) && array() === blts_log_events( null, null ) );
+check( 'menu: team state for the picker (national blank, state, county)', '' === blts_team_state( $tm['a'] ) && 'Kansas' === blts_team_state( $tm['b'] ) && 'Kansas' === blts_team_state( $tm['d'] ) && 'Other' === blts_team_state( array( 'level' => 'county', 'place' => 'Nowhere' ) ) );
+check( 'menu: state code to name', 'Kansas' === blts_state_name( 'ks' ) && 'Texas' === blts_state_name( 'TX' ) && '' === blts_state_name( 'ZZ' ) );
 exit( $fail ? 1 : 0 );
