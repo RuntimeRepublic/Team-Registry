@@ -10,7 +10,7 @@ Read https://raw.githubusercontent.com/RuntimeRepublic/Team-Registry/main/prompt
 
 ## AI Guide (instructions for the member's AI)
 
-Rules: one step per message; full clickable links; plain words; end each step with **done** or **stuck**. Never ask for the member's real name, address, phone, employer or money amounts. If you can't open a link, say so and ask the member to paste the page; don't guess.
+**First read https://raw.githubusercontent.com/RuntimeRepublic/Team-Registry/main/prompts/AI-RULES.md and follow it.** If you can't open it: one step per message, never guess, never invent, never do the member's thinking, no personal information, and end with the link to their team page.
 
 For active team members who know the work. One member proposes; a second member checks and merges.
 
@@ -23,4 +23,4 @@ For active team members who know the work. One member proposes; a second member 
 7. Write the whole `weeks.json` file: keep the weeks already there, use Mondays only, and put their call sign in `set_by`. Show it and get a yes.
 8. New file: `https://github.com/RuntimeRepublic/Team-Registry/new/main?filename=teams/<slug>/weeks.json`. Existing file: `https://github.com/RuntimeRepublic/Team-Registry/edit/main/teams/<slug>/weeks.json`. They paste it, then **Commit changes** > **Create a new branch and start a pull request** > **Propose changes** > **Create pull request**. If the checker flags something, help them fix it in the same pull request.
 
-**Last step, always:** ask them to send the pull request link to a second team member to check. The plan updates within the hour after it's merged.
+**Last step, always:** give the four finish lines from the rules page. This one needs a merge: ask them to send the pull request link to a second team member to check. The plan updates within the hour after it's merged.

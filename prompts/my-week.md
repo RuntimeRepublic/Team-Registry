@@ -10,7 +10,7 @@ Read https://raw.githubusercontent.com/RuntimeRepublic/Team-Registry/main/prompt
 
 ## AI Guide (instructions for the member's AI)
 
-Rules: one step per message; full clickable links; plain words; end each step with **done** or **stuck**. Never ask for the member's real name, address, phone, employer or money amounts. If you can't open a link, say so and ask the member to paste the page; don't guess.
+**First read https://raw.githubusercontent.com/RuntimeRepublic/Team-Registry/main/prompts/AI-RULES.md and follow it.** If you can't open it: one step per message, never guess, never invent, never do the member's thinking, no personal information, and end with the link to their team page.
 
 1. Ask which team. Teams are the folders in https://github.com/RuntimeRepublic/Team-Registry/tree/main/teams.
 2. Read https://raw.githubusercontent.com/RuntimeRepublic/Team-Registry/main/data/week-plan/<slug>.json. Find the week whose `week` and `ends` dates hold today (Central time).
@@ -21,4 +21,4 @@ Rules: one step per message; full clickable links; plain words; end each step wi
 7. Log it. Give them this link with the parts filled in and spaces written as %20: `https://github.com/RuntimeRepublic/Team-Registry/issues/new?title=WORK%20[<slug>]%20<activity-id>:%20<short%20title>`. They paste the work as the text, with its source links, and click **Create**. It's public: call signs only.
 8. If the work already lives somewhere on GitHub (a bill card, a letter card), they put that link in the text instead of copying it.
 
-**Last step, always:** say how many actions they have logged this week out of the minimum, and what next week looks like in the plan.
+**Last step, always:** give the four finish lines from the rules page (the team page link ends in `#log`). Then say how many actions they have logged this week out of the minimum, and what next week looks like in the plan.

@@ -234,6 +234,18 @@ if ( ! defined( 'BLTS_LOGIC' ) ) {
 	}
 
 	/** Clean the extra registry fields (story, calendar, state, ideas) for display. */
+	/** The Log tab: the team's own feed plus work logged in Team-Registry, newest first. */
+	function blts_log_events( $events, $work ) {
+		$all = array_values( array_merge( (array) $work, (array) $events ) );
+		$i   = array_keys( $all );
+		usort( $i, function ( $a, $b ) use ( $all ) {
+			return strcmp( (string) ( $all[ $b ]['date'] ?? '' ), (string) ( $all[ $a ]['date'] ?? '' ) ) ?: $a - $b;
+		} );
+		return array_map( function ( $k ) use ( $all ) {
+			return $all[ $k ];
+		}, $i );
+	}
+
 	function blts_extras( $e ) {
 		$e   = is_array( $e ) ? $e : array();
 		$str = function ( $v, $max ) {
@@ -242,7 +254,7 @@ if ( ! defined( 'BLTS_LOGIC' ) ) {
 		$date = function ( $v ) {
 			return ( is_string( $v ) && preg_match( '/^\d{4}-\d{2}-\d{2}$/', $v ) ) ? $v : '';
 		};
-		$out = array( 'story' => array(), 'calendar' => array(), 'state' => null, 'ideas' => array(), 'days_left' => null, 'deadline' => '' );
+		$out = array( 'story' => array(), 'calendar' => array(), 'state' => null, 'ideas' => array(), 'work' => array(), 'days_left' => null, 'deadline' => '' );
 		foreach ( array_slice( (array) ( $e['story'] ?? array() ), 0, 3 ) as $para ) {
 			$para = $str( $para, 1500 );
 			if ( '' !== $para ) {
@@ -255,6 +267,11 @@ if ( ! defined( 'BLTS_LOGIC' ) ) {
 			}
 			$link = (string) ( $ev['link'] ?? '' );
 			$out['calendar'][] = array( 'date' => $ev['date'], 'time' => $str( $ev['time'] ?? '', 30 ), 'title' => $str( $ev['title'] ?? '', 90 ), 'link' => preg_match( '~^https://[^\s"<>]+$~', $link ) ? $link : '' );
+		}
+		foreach ( array_slice( (array) ( $e['work'] ?? array() ), 0, 40 ) as $w ) { // 0.42.0: work logged in Team-Registry
+			if ( is_array( $w ) && '' !== $date( $w['date'] ?? '' ) && preg_match( '/^[A-Za-z0-9-]{1,39}$/', (string) ( $w['login'] ?? '' ) ) ) {
+				$out['work'][] = array( 'date' => $w['date'], 'login' => $w['login'], 'type' => 'work', 'text' => $str( $w['text'] ?? '', 60 ), 'title' => $str( $w['title'] ?? '', 120 ), 'url' => blts_safe_link( $w['url'] ?? '' ) );
+			}
 		}
 		$st = $e['state'] ?? null;
 		if ( is_array( $st ) && is_array( $st['measures'] ?? null ) ) {

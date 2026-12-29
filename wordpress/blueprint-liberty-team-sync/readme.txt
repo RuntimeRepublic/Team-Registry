@@ -145,3 +145,5 @@ Install: Plugins > Add New > Upload Plugin > choose blueprint-liberty-team-sync.
 0.41.1: The Team Registry page opens with a Kansas counties block: how many counties are mapped, being mapped or have a report, a link to each one's County Registry (members at large), and the county map. The Teams menu adds a 'Kansas county map' link.
 
 0.41.2: Private team repos (James, 2026-12-29). When GitHub answers 401, 403 or 404, Team Sync tries once more with a read-only fine-grained token from wp-config.php (define BLTS_TEAMS_TOKEN; Contents: read on the private team repos only). Public repos are still read without a key. The token is sent only to api.github.com and raw.githubusercontent.com.
+
+0.42.0: (PR #43, rebased) Each tab on a team page has its own address (#status, #members, #action, #ideas, #news, #calendar, #log), so a link can open it. The Log tab also shows work logged in Team-Registry, with the My week and First job prompts. Fix: Refresh from GitHub returns to the team page instead of the home page.

@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Blueprint Liberty Team Sync
  * Description: National team registry. Reads the Team-Registry feed from GitHub (data/registry.json), creates each team's private BuddyPress group, and copies its members from GitHub. Shows onboarding, a GitHub work log and a county map by call sign to signed-in members; the public sees counts only. The site is read-only: the work happens in GitHub and AI.
- * Version: 0.41.2
+ * Version: 0.42.0
  * Author: Lean Office Pro LLC for Runtime Republic
  * Requires Plugins: buddypress
  * License: GPL-2.0-or-later
@@ -645,7 +645,8 @@ add_action( 'template_redirect', function () {
 		return;
 	}
 	$slug  = sanitize_key( wp_unslash( $_POST['blts_refresh'] ) );
-	$back  = wp_get_referer() ? wp_get_referer() : home_url( '/' );
+	// The button posts to the page it is on. wp_get_referer() is empty in that case, which used to send people to the home page.
+	$back  = home_url( esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ?? '/' ) ) );
 	if ( ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['_blts'] ?? '' ) ), 'blts_refresh' ) ) {
 		wp_safe_redirect( $back );
 		exit;
@@ -1531,9 +1532,9 @@ function blts_team_page_html( $team, $teams ) {
 		'ideas'    => array( 'Ideas', blts_ideas_html( $x ) . blts_prompt_box( 'brainstorm.md', 'Start a brainstorm' ) ),
 		'news'     => array( 'News', blts_events_html( blts_filter_events( $ev, array( 'news' ) ), 15 ) . blts_prompt_box( 'news-item.md', 'Post a newspaper item' ) ),
 		'calendar' => array( 'Calendar', blts_calendar_html( $x ) . blts_prompt_box( 'calendar-date.md', 'Add a calendar date' ) ),
-		'log'      => array( 'Log', blts_events_html( $ev, 40 ) ),
+		'log'      => array( 'Log', blts_events_html( blts_log_events( $ev, $x['work'] ?? array() ), 40 ) . blts_prompt_box( 'first-job.md', 'New here? Do your first job (15 minutes)' ) . blts_prompt_box( 'my-week.md', 'See what counts this week and log it' ) ),
 	);
-	$h .= '<div class="card"><div class="iconbar" role="tablist">';
+	$h .= '<div class="card teamtabs" style="scroll-margin-top:120px"><div class="iconbar" role="tablist">';
 	$first = true;
 	foreach ( $tabs as $k => $t ) {
 		$h    .= '<button type="button" role="tab" class="tab' . ( $first ? ' on' : '' ) . '" data-panel="' . esc_attr( $id . '-' . $k ) . '" onclick="var b=this.parentNode;b.querySelectorAll(\'.tab\').forEach(function(x){x.classList.remove(\'on\')});this.classList.add(\'on\');b.parentNode.querySelectorAll(\'.panel\').forEach(function(p){p.hidden=true});document.getElementById(this.dataset.panel).hidden=false">' . esc_html( $t[0] ) . '</button>';
@@ -1547,6 +1548,13 @@ function blts_team_page_html( $team, $teams ) {
 	}
 	$h .= '<p class="muted">Updated ' . esc_html( (string) ( $a['updated'] ?? '' ) ) . ' from <a href="' . esc_url( 'https://github.com/' . $team['repo'] ) . '" target="_blank" rel="noopener">GitHub</a>. The work happens there and in your AI; this page is read-only.</p>';
 	$h .= blts_refresh_button( $team['slug'] ) . '</div>';
+	// Each tab has its own address, such as .../#log, so an AI or a teammate can link straight to it (0.42.0, from PR #43).
+	$h .= '<script>(function(){var c=document.querySelector(".teamtabs");if(!c)return;var id=' . wp_json_encode( $id . '-' ) . ',T=[].slice.call(c.querySelectorAll(".iconbar .tab")),F=c.querySelectorAll("form"),f=F[F.length-1];'
+		. 'function name(b){return b.getAttribute("data-panel").slice(id.length)}function mark(n){if(f)f.setAttribute("action",location.pathname+location.search+"#"+n)}'
+		. 'function open(jump){var n=location.hash.slice(1),b=T.filter(function(x){return name(x)===n})[0];if(!b)return;b.click();if(jump)c.scrollIntoView()}'
+		. 'T.forEach(function(b){b.addEventListener("click",function(){mark(name(b));if(location.hash!=="#"+name(b))history.replaceState(null,"","#"+name(b))})});'
+		. 'var moved=false;["wheel","touchmove","keydown","mousedown"].forEach(function(e){window.addEventListener(e,function(){moved=true},{once:true,passive:true})});'
+		. 'open(true);window.addEventListener("load",function(){if(!moved)open(true)});window.addEventListener("hashchange",function(){open(true)})})();</script>';
 
 	$similar = blts_similar_slugs( $team, array_values( $teams ) );
 	if ( $similar ) {

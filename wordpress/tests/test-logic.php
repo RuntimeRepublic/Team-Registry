@@ -255,4 +255,9 @@ $wk = blts_apply_working( array( '20179' => array( 'status' => 'open' ), '20173'
 check( 'map: paid orders show as being mapped, but never override mapped or none', 'working' === $wk['20179']['status'] && 'mapped' === $wk['20173']['status'] && 'none' === $wk['20065']['status'] );
 $tm = array( 'a' => array( 'level' => 'federal', 'place' => 'United States' ), 'b' => array( 'level' => 'state', 'place' => 'Kansas' ), 'c' => array( 'level' => 'county', 'place' => 'Sedgwick County, Kansas' ), 'd' => array( 'level' => 'county', 'place' => 'Sheridan County, Kansas' ), 'e' => array( 'level' => 'state', 'place' => 'Texas' ) );
 check( 'registry: county teams first, then state, then national; others left out', array( 'c', 'b', 'a' ) === array_keys( blts_teams_for_county( $tm, 'Sedgwick', 'Kansas' ) ) );
+// 0.42.0: logged work on the Log tab
+$wk = blts_extras( array( 'work' => array( array( 'date' => '2026-12-26', 'login' => 'jhodges07', 'text' => 'Second check', 'title' => '<b>Start</b> date', 'url' => 'https://github.com/RuntimeRepublic/Team-Registry/issues/50' ), array( 'date' => 'x', 'login' => 'a' ), array( 'date' => '2026-12-26', 'login' => 'a', 'url' => 'https://evil.example/' ), 'junk' ) ) )['work'];
+check( 'work: cleaned, bad rows and links dropped', 2 === count( $wk ) && 'Start date' === $wk[0]['title'] && '' === $wk[1]['url'] );
+$lg = blts_log_events( array( array( 'date' => '2026-12-27', 'title' => 'c' ), array( 'date' => '2026-12-20', 'title' => 'd' ) ), array( array( 'date' => '2026-12-26', 'title' => 'w' ) ) );
+check( 'log: both sources, newest first', array( 'c', 'w', 'd' ) === array_column( $lg, 'title' ) && array() === blts_log_events( null, null ) );
 exit( $fail ? 1 : 0 );
