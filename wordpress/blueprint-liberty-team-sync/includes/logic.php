@@ -1145,3 +1145,58 @@ if ( ! function_exists( 'blts_split_county_state' ) ) {
 	}
 }
 
+if ( ! function_exists( 'blts_stripe_sig_ok' ) ) {
+	/** 0.36.0: check a Stripe-Signature header ("t=...,v1=...") against the raw body and the whsec_ secret, within 5 minutes. */
+	function blts_stripe_sig_ok( $payload, $header, $secret, $now ) {
+		if ( '' === (string) $secret || '' === (string) $header ) {
+			return false;
+		}
+		$t = null;
+		$sigs = array();
+		foreach ( explode( ',', (string) $header ) as $part ) {
+			$kv = explode( '=', trim( $part ), 2 );
+			if ( 2 !== count( $kv ) ) {
+				continue;
+			}
+			if ( 't' === $kv[0] ) {
+				$t = (int) $kv[1];
+			} elseif ( 'v1' === $kv[0] ) {
+				$sigs[] = $kv[1];
+			}
+		}
+		if ( ! $t || ! $sigs || abs( (int) $now - $t ) > 300 ) {
+			return false;
+		}
+		$want = hash_hmac( 'sha256', $t . '.' . (string) $payload, (string) $secret );
+		foreach ( $sigs as $sig ) {
+			if ( hash_equals( $want, (string) $sig ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** Order status from a GitHub issue: closed = delivered, "working" label = working, else paid. */
+	function blts_order_status_from_issue( $state, $labels ) {
+		if ( 'closed' === $state ) {
+			return 'delivered';
+		}
+		foreach ( (array) $labels as $l ) {
+			if ( 'working' === strtolower( is_array( $l ) ? (string) ( $l['name'] ?? '' ) : (string) $l ) ) {
+				return 'working';
+			}
+		}
+		return 'paid';
+	}
+
+	/** Read a Checkout custom field value by key. */
+	function blts_session_field( $session, $key ) {
+		foreach ( (array) ( $session['custom_fields'] ?? array() ) as $f ) {
+			if ( ( $f['key'] ?? '' ) === $key ) {
+				return trim( (string) ( $f['text']['value'] ?? $f['dropdown']['value'] ?? '' ) );
+			}
+		}
+		return '';
+	}
+}
+
