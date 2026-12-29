@@ -1096,3 +1096,52 @@ if ( ! function_exists( 'blts_gh_code_make' ) ) {
 	}
 }
 
+if ( ! function_exists( 'blts_split_county_state' ) ) {
+	/** 0.35.0: "Sedgwick County, KS" => array( 'Sedgwick', 'KS' ). Empty strings when it can't be read. */
+	function blts_split_county_state( $text ) {
+		$key = blts_county_key( (string) $text );
+		if ( ! $key ) {
+			return array( '', '' );
+		}
+		list( $st, $county ) = explode( '|', $key, 2 );
+		return array( ucwords( $county ), $st );
+	}
+
+	/** Form fields for POST https://api.stripe.com/v1/checkout/sessions (members-only checkout, Managed Payments). */
+	function blts_checkout_fields( $price, $product, $uid, $county, $state, $email, $success, $cancel ) {
+		$f = array(
+			'mode'                         => 'payment',
+			'line_items[0][price]'         => (string) $price,
+			'line_items[0][quantity]'      => '1',
+			'managed_payments[enabled]'    => 'true',
+			'client_reference_id'          => 'wp-' . (int) $uid,
+			'metadata[wp_user]'            => (string) (int) $uid,
+			'metadata[product_line]'       => (string) $product,
+			'success_url'                  => (string) $success,
+			'cancel_url'                   => (string) $cancel,
+			'custom_fields[0][key]'        => 'county',
+			'custom_fields[0][type]'       => 'text',
+			'custom_fields[0][label][type]'   => 'custom',
+			'custom_fields[0][label][custom]' => 'County',
+			'custom_fields[1][key]'        => 'state',
+			'custom_fields[1][type]'       => 'text',
+			'custom_fields[1][label][type]'   => 'custom',
+			'custom_fields[1][label][custom]' => 'State',
+		);
+		if ( '' !== (string) $county ) {
+			$f['custom_fields[0][text][default_value]'] = (string) $county;
+		}
+		if ( '' !== (string) $state ) {
+			$f['custom_fields[1][text][default_value]'] = (string) $state;
+		}
+		if ( is_email_safe( $email ) ) {
+			$f['customer_email'] = (string) $email;
+		}
+		return $f;
+	}
+
+	function is_email_safe( $e ) {
+		return (bool) preg_match( '/^[^@\s]+@[^@\s]+\.[^@\s]+$/', (string) $e );
+	}
+}
+
