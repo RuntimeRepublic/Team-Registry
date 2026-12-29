@@ -15,14 +15,16 @@ const BLTS_DEBT_OPTION = 'blts_debt';
 const BLTS_DEBT_SOURCE = 'https://fiscaldata.treasury.gov/datasets/debt-to-the-penny/debt-to-the-penny';
 const BLTS_DEBT_API    = 'https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v2/accounting/od/debt_to_penny?fields=record_date,tot_pub_debt_out_amt&sort=-record_date&page%5Bsize%5D=60';
 
-/** Member, group, register and activate pages. */
+/** Member, group, register and activate pages, plus the Groups and Members directories (0.40.2). */
 function blts_is_bp_page() {
 	if ( ! function_exists( 'bp_is_user' ) ) {
 		return false;
 	}
 	return bp_is_user() || ( function_exists( 'bp_is_group' ) && bp_is_group() )
 		|| ( function_exists( 'bp_is_register_page' ) && bp_is_register_page() )
-		|| ( function_exists( 'bp_is_activation_page' ) && bp_is_activation_page() );
+		|| ( function_exists( 'bp_is_activation_page' ) && bp_is_activation_page() )
+		|| ( function_exists( 'bp_is_directory' ) && bp_is_directory() ) // 0.40.2: Groups and Members directories
+		|| ( function_exists( 'bp_is_group_create' ) && bp_is_group_create() );
 }
 
 // One column on those pages: the GeneratePress "no sidebar" layout (no Table of Contents, no newsletter box).

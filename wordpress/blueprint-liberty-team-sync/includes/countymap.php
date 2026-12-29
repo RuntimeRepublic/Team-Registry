@@ -93,6 +93,92 @@ function blts_registry_url( $uid, $fips ) {
 	return add_query_arg( 'blts_county', $fips, blts_user_url( $uid ) ) . '#blts-registry';
 }
 
+const BLTS_STANDARD_REPO = 'RuntimeRepublic/County-Map-Standard';
+
+/** 0.41.0: Kansas counties that have a County Map Standard report: fips => file name. Read hourly. */
+function blts_ks_reports() {
+	$r = get_transient( 'blts_ks_reports' );
+	if ( is_array( $r ) ) {
+		return $r;
+	}
+	$r   = array();
+	$res = wp_remote_get( 'https://api.github.com/repos/' . BLTS_STANDARD_REPO . '/contents/reports/KS?ref=main', array(
+		'timeout' => 10,
+		'headers' => array( 'Accept' => 'application/vnd.github+json', 'User-Agent' => 'BlueprintLiberty-TeamSync' ),
+	) );
+	$ok = ! is_wp_error( $res ) && 200 === (int) wp_remote_retrieve_response_code( $res );
+	foreach ( $ok ? (array) json_decode( wp_remote_retrieve_body( $res ), true ) : array() as $f ) {
+		if ( preg_match( '/^KS-(\d{5})-[a-z0-9-]+\.json$/', (string) ( $f['name'] ?? '' ), $m ) ) {
+			$r[ $m[1] ] = $f['name'];
+		}
+	}
+	if ( ! $ok ) {
+		$r = (array) get_option( 'blts_ks_reports_last', array() );
+	} else {
+		update_option( 'blts_ks_reports_last', $r, false );
+	}
+	set_transient( 'blts_ks_reports', $r, $ok ? HOUR_IN_SECONDS : 10 * MINUTE_IN_SECONDS );
+	return $r;
+}
+
+/** 0.41.0: one county's report (county-map-report/1), or null. Cached an hour. */
+function blts_ks_report( $fips ) {
+	$name = blts_ks_reports()[ $fips ] ?? '';
+	if ( ! $name ) {
+		return null;
+	}
+	$key = 'blts_rep_' . $fips;
+	$d   = get_transient( $key );
+	if ( false === $d ) {
+		$d = blts_gh_json( blts_raw_url( BLTS_STANDARD_REPO, 'reports/KS/' . $name ) );
+		$d = ( is_array( $d ) && 'county-map-report/1' === ( $d['format'] ?? '' ) ) ? $d : array();
+		set_transient( $key, $d, $d ? HOUR_IN_SECONDS : 10 * MINUTE_IN_SECONDS );
+	}
+	return $d ? $d : null;
+}
+
+/** 0.41.0: the report section of a county registry: level, levies by kind, what's missing, the review thread. */
+function blts_report_html( $r ) {
+	$lvl   = (int) ( $r['review']['level'] ?? 1 );
+	$names = array( 1 => 'Level 1: research, not yet verified', 2 => 'Level 2: verified', 3 => 'Level 3: boundaries mapped', 4 => 'Level 4: machine-ready' );
+	$kinds = array( 'city' => 'Cities', 'unsd' => 'School districts', 'township' => 'Townships', 'fire' => 'Fire districts', 'library' => 'Library districts', 'recreation' => 'Recreation commissions', 'cemetery' => 'Cemetery districts', 'drainage' => 'Drainage districts', 'watershed' => 'Watershed districts', 'hospital' => 'Hospital districts', 'improvement' => 'Improvement districts', 'industrial' => 'Industrial districts', 'other' => 'Other' );
+	$mills = function ( $m ) {
+		return null === $m ? 'no levy' : esc_html( number_format( (float) $m, 3 ) ) . ' mills';
+	};
+	$h  = '<h4>County map report (' . esc_html( (string) $r['levy_year'] ) . ' levies)</h4>';
+	$h .= '<p><b>' . esc_html( $names[ $lvl ] ?? $names[1] ) . '.</b> Researched by ' . esc_html( (string) $r['by'] ) . ', checked ' . esc_html( (string) $r['checked'] ) . '. Verdict: <b>' . ( 'can-be-mapped' === $r['verdict'] ? 'can be mapped' : 'can&#8217;t be mapped yet' ) . '</b>.</p><ul>';
+	foreach ( (array) $r['countywide'] as $c ) {
+		$h .= '<li>' . esc_html( (string) $c['name'] ) . ': ' . $mills( $c['mills'] ) . ' (everywhere in the county)' . ( ! empty( $c['unverified'] ) ? ' UNVERIFIED' : '' ) . '</li>';
+	}
+	$h .= '</ul>';
+	$by = array();
+	foreach ( (array) $r['districts'] as $d ) {
+		$by[ (string) ( $d['kind'] ?? 'other' ) ][] = $d;
+	}
+	foreach ( $kinds as $k => $label ) {
+		if ( empty( $by[ $k ] ) ) {
+			continue;
+		}
+		$h .= '<details><summary>' . esc_html( $label ) . ' (' . count( $by[ $k ] ) . ')</summary><ul>';
+		foreach ( $by[ $k ] as $d ) {
+			$h .= '<li>' . esc_html( (string) $d['name'] ) . ': ' . $mills( $d['mills'] ) . ( ! empty( $d['unverified'] ) ? ' UNVERIFIED' : '' ) . '</li>';
+		}
+		$h .= '</ul></details>';
+	}
+	if ( '' !== trim( (string) $r['missing'] ) ) {
+		$h .= '<p><b>Still missing:</b> ' . esc_html( (string) $r['missing'] ) . '</p>';
+	}
+	foreach ( (array) ( $r['review']['notes'] ?? array() ) as $n ) {
+		$h .= '<p class="muted">Note: ' . esc_html( (string) $n ) . '</p>';
+	}
+	$src  = (string) $r['budget_source'];
+	$h   .= '<p class="muted">Source: <a href="' . esc_url( $src ) . '" target="_blank" rel="noopener">levy sheet</a>';
+	$h   .= ! empty( $r['review']['issue'] ) ? ' &middot; <a href="' . esc_url( (string) $r['review']['issue'] ) . '" target="_blank" rel="noopener">review thread</a>' : '';
+	$file = blts_ks_reports()[ $r['fips'] ] ?? '';
+	$h   .= $file ? ' &middot; <a href="https://github.com/' . BLTS_STANDARD_REPO . '/blob/main/reports/KS/' . rawurlencode( $file ) . '" target="_blank" rel="noopener">report file</a>' : '';
+	return $h . '. One mill is $1 of tax per $1,000 of assessed value. County Map Standard (CC0).</p>';
+}
+
 /** 0.38.0: a mapped county's registry: its groups (county, state, national) and every local government that taxes there. */
 function blts_county_registry_html( $uid, $fips ) {
 	$list = blts_ks_counties();
@@ -119,7 +205,8 @@ function blts_county_registry_html( $uid, $fips ) {
 	// Local governments that tax here (from the county's mapping data).
 	$tx = blts_taxing( 'KS-' . $c['slug'] );
 	if ( ! $tx ) {
-		return $h . '<h4>Local governments</h4><p class="muted">The list of local governments for this county is not in the registry yet.</p></section>';
+		$rep = blts_ks_report( $fips ); // 0.41.0: no map files yet, but a County Map Standard report.
+		return $h . ( $rep ? blts_report_html( $rep ) : '<h4>Local governments</h4><p class="muted">The list of local governments for this county is not in the registry yet.</p>' ) . '</section>';
 	}
 	$lev = (array) ( $tx['levies']['layers'] ?? array() );
 	$yr  = (string) ( $tx['levies']['year'] ?? '' );
@@ -230,9 +317,10 @@ function blts_county_map_html( $uid ) {
 	} else {
 		$h .= '<p class="muted">Buying opens once your GitHub name is verified and you are a member at large or on a team.</p>';
 	}
-	$data = array();
+	$data    = array();
+	$reports = blts_ks_reports();
 	foreach ( $list as $fips => $c ) {
-		$data[ $fips ] = array( 'n' => $c['name'], 's' => $c['status'], 'w' => blts_map_status_words( $c['status'] ) );
+		$data[ $fips ] = array( 'n' => $c['name'], 's' => $c['status'], 'w' => blts_map_status_words( $c['status'] ), 'r' => isset( $reports[ $fips ] ) ? 1 : 0 );
 	}
 	$h .= '<p class="muted">Sold by Lean Office Pro LLC. Research and education only, not legal, tax or financial advice. County level only: no owners, addresses or parcels.</p></div>';
 	$h .= '<script>(function(){var D=' . wp_json_encode( $data, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) . ',P=' . wp_json_encode( blts_county_map_prompt(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) . ',R=' . wp_json_encode( blts_user_url( $uid ) . '?blts_county=', JSON_HEX_TAG | JSON_HEX_AMP ) . ';'
@@ -240,7 +328,7 @@ function blts_county_map_html( $uid ) {
 		. 'document.querySelectorAll("#blts-map .blts-cty").forEach(function(el){el.addEventListener("click",function(){'
 		. 'var f=el.getAttribute("data-fips"),c=D[f];if(!c){return;}if(c.s==="mapped"){window.location.href=R+f+"#blts-registry";return;}'
 		. 'document.getElementById("blts-cty-name").textContent=c.n+" County, KS";'
-		. 'document.getElementById("blts-cty-status").textContent="Status: "+c.w+".";'
+		. 'document.getElementById("blts-cty-status").innerHTML="Status: "+c.w+"."+(c.r?" <a href=\\""+R+f+"#blts-registry\\">Open the "+c.n+" County registry and report &rarr;</a>":"");'
 		. 'document.getElementById("blts-cty-prompt").value=P.split("{COUNTY}").join(c.n).split("{FIPS}").join(f);'
 		. 'var form=document.getElementById("blts-cty-buy");if(form){var can=(c.s==="open"||c.s==="review");form.style.display=can?"block":"none";'
 		. 'document.getElementById("blts-cty-fips").value=f;document.getElementById("blts-cty-btn").textContent=(c.s==="review"?"Have Lean Office Pro verify it: $4.97":"Map "+c.n+" County: $4.97");}'
