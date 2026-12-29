@@ -603,11 +603,11 @@
       "goal": "Map every government that taxes a spot in Sheridan County (2026 levies and boundaries) and get the county report to Level 2, Verified.",
       "deadline": "2027-03-29",
       "days_left": 90,
-      "repo": "RuntimeRepublic/Kansas-Property-Tax",
-      "members_path": "members/sheridan",
+      "repo": "RuntimeRepublic/Team-KS-Sheridan-County",
+      "members_path": "members",
       "roster": "callsign",
       "status": "",
-      "activity_path": "data/activity-sheridan.json",
+      "activity_path": "data/activity.json",
       "controls": [
         "all"
       ],
