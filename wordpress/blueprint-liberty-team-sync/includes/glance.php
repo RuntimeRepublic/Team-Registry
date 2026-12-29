@@ -15,8 +15,18 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 add_shortcode( 'blts_glance', function () {
+	$GLOBALS['blts_glance_done'] = true;
 	return blts_glance_html();
 } );
+
+// 0.39.1: the home page is drawn by an Elementor theme template that has no Post Content widget, so a shortcode
+// in the page can't show. Put the block on the front page automatically, right under the icon header.
+add_action( 'wp_body_open', function () {
+	if ( is_front_page() && empty( $GLOBALS['blts_glance_done'] ) && apply_filters( 'blts_glance_on_home', true ) ) {
+		$GLOBALS['blts_glance_done'] = true;
+		echo '<div class="blts-glance-auto" style="padding:16px 12px 0">' . blts_glance_html() . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput -- built from escaped parts.
+	}
+}, 20 );
 
 function blts_glance_html() {
 	$uid    = get_current_user_id();
