@@ -139,3 +139,5 @@ Install: Plugins > Add New > Upload Plugin > choose blueprint-liberty-team-sync.
 0.40.1: (James, 2026-12-29) A county with a paid County Map Check that isn't delivered yet shows as being mapped (dots, hourglass) on the Kansas map, and can't be bought twice. The County Map Check no longer asks for backup counties: if a county can't be mapped yet, we prove it with links, watch it weekly for 3 months, and send the county a public records request.
 
 0.40.2: The Groups and Members directory pages (and Create a Group) are one column like member and group pages: no Table of Contents or newsletter column (James, 2026-12-29).
+
+0.41.0: County registry for counties with a report (James, 2026-12-29). A county that isn't mapped yet but has a County Map Standard report (RuntimeRepublic/County-Map-Standard reports/KS/, read hourly) gets a registry too: its groups, the report's levies by kind with the level (for example Level 1: research, not yet verified), the verdict, what's still missing, review notes, and links to the levy sheet, review thread and report file. Its map card links to it.
