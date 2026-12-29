@@ -1136,6 +1136,15 @@ function blts_map_html( $logins, $names = true, $opts = array() ) {
 	} );
 
 	$svg = '<svg id="' . esc_attr( $id ) . '" viewBox="0 0 975 610" role="img" aria-label="Team members on a map"><path d="' . esc_attr( $map['nation'] ) . '" fill="#22365e"/>';
+	// 0.41.0 (James, 2026-12-29): the team map also shows which Kansas counties are mapped (gold stripes) or being mapped (dots).
+	$svg .= '<defs><pattern id="' . esc_attr( $id ) . '-mapped" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="1.6" height="4" fill="#D4A017"/></pattern>'
+		. '<pattern id="' . esc_attr( $id ) . '-working" width="4" height="4" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="0.7" fill="#D4A017"/></pattern></defs>';
+	$ks_status = array();
+	if ( function_exists( 'blts_ks_counties' ) ) {
+		foreach ( blts_ks_counties() as $kc ) {
+			$ks_status[ strtolower( $kc['name'] ) ] = $kc['status'];
+		}
+	}
 	foreach ( $map['states'] as $st => $sd ) {
 		$svg .= '<path d="' . esc_attr( $sd['d'] ) . '" fill="none" stroke="#4a6396" stroke-width="1" vector-effect="non-scaling-stroke"/>';
 	}
@@ -1143,7 +1152,12 @@ function blts_map_html( $logins, $names = true, $opts = array() ) {
 		$svg .= '<g class="cty" data-st="' . esc_attr( $st ) . '" style="display:none">';
 		foreach ( (array) ( $map['county_shapes'][ $st ] ?? array() ) as $cname => $cd ) {
 			$has  = isset( $v['counties'][ $cname ] );
-			$svg .= '<path d="' . esc_attr( $cd['d'] ) . '" fill="' . ( $has ? '#33497a' : 'none' ) . '" stroke="#6f86b8" stroke-width="0.6" vector-effect="non-scaling-stroke"><title>' . esc_html( ucwords( $cname ) . ', ' . $st ) . '</title></path>';
+			$ms   = 'KS' === $st ? ( $ks_status[ $cname ] ?? '' ) : '';
+			$mw   = array( 'mapped' => ' (property taxes mapped)', 'working' => ' (being mapped)' );
+			$svg .= '<path d="' . esc_attr( $cd['d'] ) . '" fill="' . ( $has ? '#33497a' : 'none' ) . '" stroke="#6f86b8" stroke-width="0.6" vector-effect="non-scaling-stroke"><title>' . esc_html( ucwords( $cname ) . ', ' . $st . ( $mw[ $ms ] ?? '' ) ) . '</title></path>';
+			if ( isset( $mw[ $ms ] ) ) {
+				$svg .= '<path d="' . esc_attr( $cd['d'] ) . '" fill="url(#' . esc_attr( $id . '-' . $ms ) . ')" stroke="#D4A017" stroke-width="' . ( 'mapped' === $ms ? '1.6' : '0.9' ) . '" vector-effect="non-scaling-stroke" pointer-events="none"/>';
+			}
 		}
 		$svg .= '</g>';
 	}
@@ -1220,6 +1234,7 @@ function blts_map_html( $logins, $names = true, $opts = array() ) {
 	}
 	$bar .= '</select></label><label>County / parish <select class="pick-cty" disabled><option value="">All</option></select></label>';
 	$bar .= '<label>Districts <select class="pick-dl" disabled><option value="">None</option></select></label>';
+	$bar .= '<span class="layers"><b>Key</b> Filled blue: members there &middot; Gold stripes: property taxes mapped &middot; Gold dots: being mapped</span>';
 	$bar .= '<span class="layers"><b>Layers</b> <label class="chk"><input type="checkbox" class="show-streets" checked> Streets</label>';
 	$bar .= '<label class="chk"><input type="checkbox" class="show-names" checked> Street names</label>';
 	$bar .= $lots_meta ? '<label class="chk"><input type="checkbox" class="show-lots"> Lots</label><label class="chk"><input type="checkbox" class="cmp-lots"> Compare lots</label>' : '';
