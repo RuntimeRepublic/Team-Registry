@@ -174,6 +174,9 @@ function blts_teams_panel( $it ) {
 		}
 	}
 	$foot[] = array( 'title' => 'Start a county team', 'url' => 'https://github.com/RuntimeRepublic/Team-Registry/blob/main/prompts/join-a-team.md' );
+	if ( function_exists( 'blts_county_map_url' ) ) { // 0.41.1: the Kansas county map and county registries.
+		$foot[] = array( 'title' => 'Kansas county map', 'url' => is_user_logged_in() ? blts_county_map_url( get_current_user_id() ) : blts_join_url() );
+	}
 	$h     .= '<div class="rrfoot">';
 	foreach ( $foot as $k ) {
 		$h .= '<a href="' . esc_url( $k['url'] ) . '">' . esc_html( $k['title'] ) . '</a>';

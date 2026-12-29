@@ -335,3 +335,32 @@ function blts_county_map_html( $uid ) {
 		. 'card.style.display="block";card.scrollIntoView({behavior:"smooth",block:"nearest"});});});})();</script>';
 	return $h . '</section>';
 }
+
+/** 0.41.1: the Kansas counties block at the top of the Team Registry page: counts and a link to each county registry. */
+function blts_registry_counties_html() {
+	$list = blts_ks_counties();
+	if ( ! $list ) {
+		return '';
+	}
+	$uid     = get_current_user_id();
+	$member  = $uid && blts_can_buy( $uid );
+	$reports = blts_ks_reports();
+	$count   = array_count_values( array_column( $list, 'status' ) );
+	$rows    = array();
+	foreach ( $list as $fips => $c ) {
+		if ( 'mapped' === $c['status'] || 'working' === $c['status'] || isset( $reports[ $fips ] ) ) {
+			$what   = 'mapped' === $c['status'] ? '&#10003; mapped' : ( 'working' === $c['status'] ? '&#8987; being mapped' : '&#9680; report, not yet verified' );
+			$what  .= ( 'mapped' !== $c['status'] && isset( $reports[ $fips ] ) && 'working' === $c['status'] ) ? ', report posted' : '';
+			$name   = esc_html( $c['name'] ) . ' County';
+			$rows[] = '<li>' . ( $member ? '<a href="' . esc_url( blts_registry_url( $uid, $fips ) ) . '">' . $name . '</a>' : $name ) . ': ' . $what . '</li>';
+		}
+	}
+	$h  = '<div class="card"><h3>Kansas counties</h3>';
+	$h .= '<p>Property taxes mapped: <b>' . (int) ( $count['mapped'] ?? 0 ) . '</b> of ' . count( $list ) . ' &middot; Being mapped: <b>' . (int) ( $count['working'] ?? 0 ) . '</b> &middot; County reports posted: <b>' . count( $reports ) . '</b></p>';
+	$h .= $rows ? '<ul>' . implode( '', $rows ) . '</ul>' : '';
+	$h .= $member
+		? '<p><a href="' . esc_url( blts_county_map_url( $uid ) ) . '">Open the Kansas county map &rarr;</a> Tap a county for its registry, the free do-it-yourself prompt or the County Map Check.</p>'
+		: '<p>The county map and county registries are for members at large. <a href="' . esc_url( blts_join_url() ) . '">Join to use them &rarr;</a></p>';
+	return $h . '<p class="muted">Each county report follows the open <a href="https://github.com/RuntimeRepublic/County-Map-Standard">County Map Standard</a>.</p></div>';
+}
+
