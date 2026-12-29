@@ -1255,3 +1255,27 @@ if ( ! function_exists( 'blts_parse_county_status' ) ) {
 		return substr( trim( preg_replace( '/\s+/', ' ', $t ) ), 0, 120 );
 	}
 }
+
+if ( ! function_exists( 'blts_teams_for_county' ) ) {
+	/**
+	 * 0.38.0: teams that cover a county: that county's teams, the state's teams, then national teams.
+	 * $teams is slug => team (level, place, name). Returns the same shape, in that order.
+	 */
+	function blts_teams_for_county( $teams, $county, $state_name ) {
+		$want = strtolower( trim( $county ) ) . ' county, ' . strtolower( trim( $state_name ) );
+		$out  = array( 'county' => array(), 'state' => array(), 'federal' => array() );
+		foreach ( (array) $teams as $slug => $t ) {
+			$lvl   = strtolower( (string) ( $t['level'] ?? '' ) );
+			$place = strtolower( trim( (string) ( $t['place'] ?? '' ) ) );
+			if ( 'county' === $lvl && $place === $want ) {
+				$out['county'][ $slug ] = $t;
+			} elseif ( 'state' === $lvl && strtolower( trim( $state_name ) ) === $place ) {
+				$out['state'][ $slug ] = $t;
+			} elseif ( 'federal' === $lvl ) {
+				$out['federal'][ $slug ] = $t;
+			}
+		}
+		return $out['county'] + $out['state'] + $out['federal'];
+	}
+}
+

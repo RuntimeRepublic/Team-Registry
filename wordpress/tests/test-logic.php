@@ -252,4 +252,6 @@ check( 'map: county name finds fips', '20173' === blts_county_fips( $cs, 'Sedgwi
 check( 'map: backups cleaned', 'Graham, Thomas, Rawlins' === blts_clean_backups( ' Graham,  Thomas, Rawlins!@#1' ) && 120 >= strlen( blts_clean_backups( str_repeat( 'abc ', 80 ) ) ) );
 $cf3 = blts_checkout_fields( 'price_x', 'survey', 7, 'Sheridan', 'KS', 'a@b.co', 's', 'c', 'Graham, Thomas' );
 check( 'map: County Map Check asks for optional backups, prefilled', 'backups' === $cf3['custom_fields[2][key]'] && 'true' === $cf3['custom_fields[2][optional]'] && 'Graham, Thomas' === $cf3['custom_fields[2][text][default_value]'] && ! isset( blts_checkout_fields( 'p', 'review', 7, '', '', '', 's', 'c' )['custom_fields[2][key]'] ) );
+$tm = array( 'a' => array( 'level' => 'federal', 'place' => 'United States' ), 'b' => array( 'level' => 'state', 'place' => 'Kansas' ), 'c' => array( 'level' => 'county', 'place' => 'Sedgwick County, Kansas' ), 'd' => array( 'level' => 'county', 'place' => 'Sheridan County, Kansas' ), 'e' => array( 'level' => 'state', 'place' => 'Texas' ) );
+check( 'registry: county teams first, then state, then national; others left out', array( 'c', 'b', 'a' ) === array_keys( blts_teams_for_county( $tm, 'Sedgwick', 'Kansas' ) ) );
 exit( $fail ? 1 : 0 );
