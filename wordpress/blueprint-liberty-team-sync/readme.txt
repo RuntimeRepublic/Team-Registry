@@ -131,3 +131,5 @@ Install: Plugins > Add New > Upload Plugin > choose blueprint-liberty-team-sync.
 0.39.1: Liberty at a Glance shows on the front page automatically, right under the icon header (the home page's Elementor theme template has no Post Content widget, so a shortcode in the page could not show). No page editing needed; the shortcode still works elsewhere and the block never shows twice.
 
 0.39.2: The Kansas county map shows each county's two-letter code (the license plate code, such as SG for Sedgwick and SD for Sheridan), from the KanCare county abbreviation list. Marked counties show their status icon above the code.
+
+0.39.3: The county card's Do it yourself section links straight to the hub's County map report form and to 'How a county gets mapped' (research, second-member or $4.97 check, Lean Office Pro builds the map files).

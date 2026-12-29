@@ -195,7 +195,8 @@ function blts_county_map_html( $uid ) {
 	}
 	$h .= '</svg><div id="blts-cty-card" class="blts-finish" style="display:none;margin-top:10px"><h4 id="blts-cty-name"></h4><p id="blts-cty-status"></p>'
 		. '<details><summary>Do it yourself (free): copy this prompt into your own AI</summary><textarea id="blts-cty-prompt" readonly rows="9" style="width:100%"></textarea>'
-		. '<p class="muted">Post what you find as an issue in the Kansas-Property-Tax hub. A second member verifies it, or Lean Office Pro verifies it for $4.97.</p></details>';
+		. '<p>Then post what your AI found: <a href="https://github.com/RuntimeRepublic/Kansas-Property-Tax/issues/new?template=county-map-report.yml" target="_blank" rel="noopener">open a County map report &rarr;</a></p>'
+		. '<p class="muted">A second member checks it against the verifier checklist, or Lean Office Pro checks it for $4.97. Lean Office Pro then builds the map files and the county turns &#10003;. <a href="https://github.com/RuntimeRepublic/Kansas-Property-Tax/blob/main/MAP-STATUS.md" target="_blank" rel="noopener">How a county gets mapped</a></p></details>';
 	if ( blts_shop_ready() && blts_can_buy( $uid ) ) {
 		$h .= '<form id="blts-cty-buy" method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">'
 			. '<input type="hidden" name="action" value="blts_buy"><input type="hidden" name="item" value="survey"><input type="hidden" name="fips" id="blts-cty-fips" value="">'
