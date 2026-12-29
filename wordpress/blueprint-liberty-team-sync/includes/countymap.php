@@ -183,9 +183,14 @@ function blts_county_map_html( $uid ) {
 		$st = $list[ $fips ]['status'] ?? 'open';
 		$nm = $list[ $fips ]['name'] ?? $fips;
 		$h .= '<path class="blts-cty" data-fips="' . esc_attr( $fips ) . '" d="' . esc_attr( $s['d'] ) . '" fill="' . esc_attr( $fill[ $st ] ) . '" stroke="#6f86b8" stroke-width="0.7" style="cursor:pointer"><title>' . esc_html( $nm . ': ' . blts_map_status_words( $st ) ) . '</title></path>';
-		if ( 'open' !== $st ) {
-			$h .= '<circle cx="' . (int) $s['x'] . '" cy="' . (int) $s['y'] . '" r="7" fill="#fff" stroke="#0f1a30" stroke-width="0.6" pointer-events="none"/>'
-				. '<text x="' . (int) $s['x'] . '" y="' . ( (int) $s['y'] + 4 ) . '" text-anchor="middle" font-size="11" fill="#0f1a30" pointer-events="none">' . $mark[ $st ] . '</text>';
+		$tx = (int) $s['x'];
+		$ty = (int) $s['y'];
+		if ( 'open' !== $st ) { // status icon above the code
+			$h .= '<circle cx="' . $tx . '" cy="' . ( $ty - 8 ) . '" r="6" fill="#fff" stroke="#0f1a30" stroke-width="0.6" pointer-events="none"/>'
+				. '<text x="' . $tx . '" y="' . ( $ty - 5 ) . '" text-anchor="middle" font-size="9" fill="#0f1a30" pointer-events="none">' . $mark[ $st ] . '</text>';
+		}
+		if ( ! empty( $s['a'] ) ) { // 0.39.2: two-letter county code (Kansas license plate code)
+			$h .= '<text x="' . $tx . '" y="' . ( 'open' !== $st ? $ty + 9 : $ty + 3 ) . '" text-anchor="middle" font-size="9" font-weight="700" font-family="sans-serif" fill="' . ( 'mapped' === $st ? '#0f1a30" ' : '#dfe6f3" stroke="#0f1a30" stroke-width="2" paint-order="stroke" ' ) . 'pointer-events="none">' . esc_html( $s['a'] ) . '</text>';
 		}
 	}
 	$h .= '</svg><div id="blts-cty-card" class="blts-finish" style="display:none;margin-top:10px"><h4 id="blts-cty-name"></h4><p id="blts-cty-status"></p>'
