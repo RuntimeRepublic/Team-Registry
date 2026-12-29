@@ -14,10 +14,10 @@
   "seasons": [
     "kansas-local-taxes"
   ],
-  "repo": "RuntimeRepublic/Kansas-Property-Tax",
-  "members_path": "members/sheridan",
+  "repo": "RuntimeRepublic/Team-KS-Sheridan-County",
+  "members_path": "members",
   "roster": "callsign",
-  "activity_path": "data/activity-sheridan.json",
+  "activity_path": "data/activity.json",
   "approved": "2026-12-29",
   "controls": [
     "all"
