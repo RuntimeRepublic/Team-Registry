@@ -1301,3 +1301,26 @@ if ( ! function_exists( 'blts_apply_working' ) ) {
 	}
 }
 
+if ( ! function_exists( 'blts_team_state' ) ) {
+	/** 0.43.0: the state a team belongs to for the Teams menu picker; '' for national teams. */
+	function blts_team_state( $t ) {
+		$level = $t['level'] ?? '';
+		$place = trim( (string) ( $t['place'] ?? '' ) );
+		if ( 'federal' === $level ) {
+			return '';
+		}
+		if ( 'state' === $level ) {
+			return '' !== $place ? $place : 'Other';
+		}
+		$cut = strrpos( $place, ',' );
+		return false !== $cut ? trim( substr( $place, $cut + 1 ) ) : 'Other';
+	}
+}
+
+if ( ! function_exists( 'blts_state_name' ) ) {
+	/** 0.43.0: two-letter state code to its name ('KS' to 'Kansas'); '' when unknown. */
+	function blts_state_name( $code ) {
+		$n = array( 'AL'=>'Alabama','AK'=>'Alaska','AZ'=>'Arizona','AR'=>'Arkansas','CA'=>'California','CO'=>'Colorado','CT'=>'Connecticut','DE'=>'Delaware','DC'=>'District of Columbia','FL'=>'Florida','GA'=>'Georgia','HI'=>'Hawaii','ID'=>'Idaho','IL'=>'Illinois','IN'=>'Indiana','IA'=>'Iowa','KS'=>'Kansas','KY'=>'Kentucky','LA'=>'Louisiana','ME'=>'Maine','MD'=>'Maryland','MA'=>'Massachusetts','MI'=>'Michigan','MN'=>'Minnesota','MS'=>'Mississippi','MO'=>'Missouri','MT'=>'Montana','NE'=>'Nebraska','NV'=>'Nevada','NH'=>'New Hampshire','NJ'=>'New Jersey','NM'=>'New Mexico','NY'=>'New York','NC'=>'North Carolina','ND'=>'North Dakota','OH'=>'Ohio','OK'=>'Oklahoma','OR'=>'Oregon','PA'=>'Pennsylvania','RI'=>'Rhode Island','SC'=>'South Carolina','SD'=>'South Dakota','TN'=>'Tennessee','TX'=>'Texas','UT'=>'Utah','VT'=>'Vermont','VA'=>'Virginia','WA'=>'Washington','WV'=>'West Virginia','WI'=>'Wisconsin','WY'=>'Wyoming' );
+		return $n[ strtoupper( trim( (string) $code ) ) ] ?? '';
+	}
+}
