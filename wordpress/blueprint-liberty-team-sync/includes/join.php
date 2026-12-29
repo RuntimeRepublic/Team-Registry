@@ -81,7 +81,7 @@ add_action( 'admin_post_blts_join', function () {
 		wp_safe_redirect( $back );
 		exit;
 	}
-	if ( 'ask' === $do && ! blts_needs_github( $uid ) && ! blts_join_open_for( $uid ) ) {
+	if ( 'ask' === $do && blts_gh_ok( $uid ) && ! blts_join_open_for( $uid ) ) {
 		blts_join_put( $team, $uid, array( 'uid' => $uid, 'team' => $team, 't' => time(), 'st' => 'wait' ) );
 		$cs = blts_label_callsign( $uid );
 		blts_join_mail(
@@ -170,15 +170,18 @@ function blts_join_form( $team, $action, $fields, $label, $style = 'go' ) {
 /** The member's card on a team page. */
 function blts_join_member_html( $team, $t, $gid, $uid ) {
 	$req  = blts_join_get( $team, $uid );
-	$view = blts_join_view( groups_is_user_member( $uid, $gid ), ! blts_needs_github( $uid ), $req, time() );
+	$view = blts_join_view( groups_is_user_member( $uid, $gid ), blts_gh_ok( $uid ), $req, time() );
 	if ( 'member' === $view ) {
 		return '';
 	}
 	$h = '<div class="card" id="blts-join"><h3>Join ' . esc_html( $t['name'] ) . '</h3>';
 	switch ( $view ) {
 		case 'locked':
-			$h .= '<p>' . blts_mark( false ) . ' First add your GitHub username. Every team works on GitHub, and your invitation goes there.</p>'
-				. '<p><a class="button" href="' . esc_url( blts_github_edit_url( $uid ) ) . '">Add your GitHub username</a></p>';
+			$h .= blts_needs_github( $uid )
+				? '<p>' . blts_mark( false ) . ' First add your GitHub username. Every team works on GitHub, and your invitation goes there.</p>'
+					. '<p><a class="button" href="' . esc_url( blts_github_edit_url( $uid ) ) . '">Add your GitHub username</a></p>'
+				: '<p>' . blts_mark( false ) . ' First prove your GitHub name is yours (about a minute).</p>'
+					. '<p><a class="button" href="' . esc_url( blts_verify_url( $uid ) ) . '">Verify your GitHub name</a></p>';
 			break;
 		case 'ask':
 			$open = blts_join_open_for( $uid );

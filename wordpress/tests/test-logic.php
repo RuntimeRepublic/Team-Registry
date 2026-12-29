@@ -231,4 +231,8 @@ check( 'plan: check prompt names office, card link, placeholders and links', fal
 $sp = blts_plan_prompt( $old );
 check( 'plan: starter prompt links the card and its issue, and says drop [n]', false !== strpos( $sp, 'CARDS-TO-OPEN.md#ltr-0006' ) && false !== strpos( $sp, 'issues?q=is%3Aissue%20is%3Aopen%20LTR-0006' ) && false !== strpos( $sp, 'instead of writing [n]' ) );
 check( 'plan: letter steps include the check', false !== strpos( implode( ' ', blts_plan_steps( 'letter' ) ), 'Check before you print' ) );
+$c1 = blts_gh_code_make( 'a' ); $c2 = blts_gh_code_make( 'b' );
+check( 'verify: code looks like BL-XXXX with no 0/O/1/I', (bool) preg_match( '/^BL-[A-HJ-NP-Z2-9]{4}$/', $c1 ) && $c1 === blts_gh_code_make( 'a' ) && $c1 !== $c2 );
+check( 'verify: bio match ignores case and surrounding text', blts_bio_has_code( 'Taxpayer. bl-7q4k  #FairTax', 'BL-7Q4K' ) && ! blts_bio_has_code( 'no code here', 'BL-7Q4K' ) && ! blts_bio_has_code( 'anything', '' ) );
+check( 'verify: only the checked username counts', blts_gh_is_verified( 'NewGuy-RR', 'newguy-rr' ) && ! blts_gh_is_verified( 'NewGuy-RR', 'jhodges07' ) && ! blts_gh_is_verified( '', 'x' ) );
 exit( $fail ? 1 : 0 );

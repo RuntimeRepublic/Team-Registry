@@ -657,7 +657,7 @@ if ( ! function_exists( 'blts_debt_estimate' ) ) {
 			array( 'account', 'Make your account', true ),
 			array( 'place', 'Add your ZIP code and County, State', (bool) $has_place ),
 			array( 'callsign', 'Pick your call sign', (bool) $has_callsign ),
-			array( 'github', 'Join GitHub and add your GitHub username', (bool) $has_github ),
+			array( 'github', 'Join GitHub, add your GitHub username and verify it', (bool) $has_github ),
 			array( 'team', 'Get on one team: the finish line', (bool) $on_roster ),
 		);
 		$done = 0;
@@ -1070,6 +1070,29 @@ if ( ! function_exists( 'blts_plan_prompt' ) ) {
 			return array( 'Get the office\'s mailing address from its official website', 'Copy the starter prompt into your AI and let it write the letter', 'Run the Check before you print prompt in your AI; fix until it says PASS', 'Note your work: sources, controls, what you checked, which AI', 'Add your name and return address; print and sign', 'Photograph the signed letter and the sealed, stamped envelope', 'Mail it', 'Log this letter below, then tick it done' );
 		}
 		return array( 'Copy the starter prompt into your AI', 'Do the work it leads you through', 'Tick it done' );
+	}
+}
+
+if ( ! function_exists( 'blts_gh_code_make' ) ) {
+	/** 0.34.0: a short code a member pastes into their GitHub bio, e.g. BL-7Q4K. No 0/O or 1/I, so it reads cleanly. */
+	function blts_gh_code_make( $seed ) {
+		$abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+		$h   = hash( 'sha256', (string) $seed );
+		$out = '';
+		for ( $i = 0; $i < 4; $i++ ) {
+			$out .= $abc[ hexdec( substr( $h, $i * 2, 2 ) ) % strlen( $abc ) ];
+		}
+		return 'BL-' . $out;
+	}
+
+	/** True when a GitHub bio holds the code (any case, any spacing around it). */
+	function blts_bio_has_code( $bio, $code ) {
+		return '' !== (string) $code && false !== stripos( (string) $bio, (string) $code );
+	}
+
+	/** Verified only for the GitHub username that was checked: changing the username needs a new check. */
+	function blts_gh_is_verified( $verified_login, $current_login ) {
+		return '' !== (string) $verified_login && '' !== (string) $current_login && 0 === strcasecmp( (string) $verified_login, (string) $current_login );
 	}
 }
 
