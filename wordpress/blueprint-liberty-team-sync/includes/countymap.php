@@ -21,7 +21,7 @@ const BLTS_HUB_COUNTY_KEY = 'blts_ks_counties';
 function blts_ks_counties() {
 	$c = get_transient( BLTS_HUB_COUNTY_KEY );
 	if ( is_array( $c ) ) {
-		return $c;
+		return blts_apply_working( $c, blts_working_fips() );
 	}
 	$r    = wp_remote_get( blts_raw_url( BLTS_HUB_REPO, 'data/counties.csv' ), array( 'timeout' => 10 ) );
 	$list = ( ! is_wp_error( $r ) && 200 === (int) wp_remote_retrieve_response_code( $r ) ) ? blts_parse_county_status( wp_remote_retrieve_body( $r ) ) : array();
@@ -31,7 +31,29 @@ function blts_ks_counties() {
 		$list = (array) get_option( BLTS_HUB_COUNTY_KEY . '_last', array() );
 	}
 	set_transient( BLTS_HUB_COUNTY_KEY, $list, $list ? HOUR_IN_SECONDS : 10 * MINUTE_IN_SECONDS );
-	return $list;
+	return blts_apply_working( $list, blts_working_fips() );
+}
+
+/** 0.40.1: FIPS of Kansas counties with a paid County Map Check that isn't delivered yet (from the open orders). */
+function blts_working_fips() {
+	static $out = null;
+	if ( null !== $out ) {
+		return $out;
+	}
+	$out  = array();
+	$hub  = get_transient( BLTS_HUB_COUNTY_KEY );
+	$hub  = is_array( $hub ) ? $hub : (array) get_option( BLTS_HUB_COUNTY_KEY . '_last', array() );
+	$open = defined( 'BLTS_ORDERS_OPTION' ) ? (array) get_option( BLTS_ORDERS_OPTION, array() ) : array();
+	foreach ( $open as $sid => $pair ) {
+		$o = ( (array) get_user_meta( (int) $pair[0], 'blts_orders', true ) )[ $sid ] ?? null;
+		if ( is_array( $o ) && 'survey' === ( $o['product'] ?? '' ) && 'KS' === ( $o['state'] ?? '' ) && 'delivered' !== ( $o['status'] ?? '' ) ) {
+			$f = blts_county_fips( $hub, (string) $o['county'] );
+			if ( $f ) {
+				$out[] = $f;
+			}
+		}
+	}
+	return $out;
 }
 
 function blts_map_status_words( $status ) {
@@ -204,7 +226,6 @@ function blts_county_map_html( $uid ) {
 			. '<input type="hidden" name="action" value="blts_buy"><input type="hidden" name="item" value="survey"><input type="hidden" name="fips" id="blts-cty-fips" value="">'
 			. wp_nonce_field( 'blts_buy_' . $uid, '_wpnonce', true, false )
 			. '<p><b>' . esc_html( BLTS_SHOP['survey']['name'] ) . ' (' . esc_html( BLTS_SHOP['survey']['amount'] ) . ', tax included)</b>: ' . esc_html( BLTS_SHOP['survey']['what'] ) . '</p>'
-			. '<p><label>Backup counties, if this one can\'t be mapped (up to 3): <input type="text" name="backups" maxlength="120" placeholder="e.g. Graham, Thomas, Rawlins" style="width:100%"></label></p>'
 			. '<button class="button button-primary" type="submit" id="blts-cty-btn">Buy ' . esc_html( BLTS_SHOP['survey']['amount'] ) . '</button> ' . blts_about_link() . '</form>';
 	} else {
 		$h .= '<p class="muted">Buying opens once your GitHub name is verified and you are a member at large or on a team.</p>';

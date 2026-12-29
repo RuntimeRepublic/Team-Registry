@@ -1137,16 +1137,6 @@ if ( ! function_exists( 'blts_split_county_state' ) ) {
 		if ( is_email_safe( $email ) ) {
 			$f['customer_email'] = (string) $email;
 		}
-		if ( 'survey' === (string) $product ) { // 0.37.0: County Map Check asks for up to 3 backup counties.
-			$f['custom_fields[2][key]']             = 'backups';
-			$f['custom_fields[2][type]']            = 'text';
-			$f['custom_fields[2][optional]']        = 'true';
-			$f['custom_fields[2][label][type]']     = 'custom';
-			$f['custom_fields[2][label][custom]']   = 'Backup counties (up to 3)';
-			if ( '' !== (string) $backups ) {
-				$f['custom_fields[2][text][default_value]'] = (string) $backups;
-			}
-		}
 		return $f;
 	}
 
@@ -1276,6 +1266,21 @@ if ( ! function_exists( 'blts_teams_for_county' ) ) {
 			}
 		}
 		return $out['county'] + $out['state'] + $out['federal'];
+	}
+}
+
+if ( ! function_exists( 'blts_apply_working' ) ) {
+	/**
+	 * 0.40.1: counties with a paid, undelivered County Map Check show as 'working' (being mapped) on the map,
+	 * until the hub says otherwise. Only 'open' and 'review' counties change; $working is a list of FIPS.
+	 */
+	function blts_apply_working( $counties, $working ) {
+		foreach ( (array) $working as $fips ) {
+			if ( isset( $counties[ $fips ] ) && in_array( $counties[ $fips ]['status'], array( 'open', 'review' ), true ) ) {
+				$counties[ $fips ]['status'] = 'working';
+			}
+		}
+		return $counties;
 	}
 }
 

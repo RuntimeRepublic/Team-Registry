@@ -52,7 +52,7 @@ function blts_record_order( $session ) {
 	$call   = $u ? $u->display_name : ( 'member ' . $uid );
 	$issue  = blts_orders_gh( 'POST', '/issues', array(
 		'title'  => 'Order: ' . $name . ' - ' . $county . ', ' . $state . ' - ' . $call,
-		'body'   => "| Field | Value |\n|---|---|\n| Product | " . $name . " |\n| County | " . $county . ', ' . $state . " |\n| Backup counties | " . ( '' !== $backup ? $backup : 'none given' ) . " |\n| Call sign | " . $call . " |\n| Site member ID | " . $uid . " |\n| Stripe session | " . $sid . " |\n\nAdd the **working** label when you start. Close this issue when delivered; the member's status updates within an hour. Customer email and name stay in Stripe.",
+		'body'   => "| Field | Value |\n|---|---|\n| Product | " . $name . " |\n| County | " . $county . ', ' . $state . " |\n" . ( '' !== $backup ? "| Backup counties | " . $backup . " |\n" : '' ) . "| Call sign | " . $call . " |\n| Site member ID | " . $uid . " |\n| Stripe session | " . $sid . " |\n\nIf the county can't be mapped yet: prove it with links, watch it weekly for 3 months, and send the county a records request. Add the **working** label when you start. Close this issue when delivered; the member's status updates within an hour. Customer email and name stay in Stripe.",
 		'labels' => array( 'paid', $product ),
 	) );
 	$num = is_array( $issue ) ? (int) ( $issue['number'] ?? 0 ) : 0;
