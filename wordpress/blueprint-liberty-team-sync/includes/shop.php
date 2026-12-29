@@ -12,7 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 const BLTS_SHOP = array(
 	// 0.37.0 (James, 2026-12-29): the Openness Survey is merged into the County Map Check. Same Stripe price; key stays 'survey'.
 	'survey' => array( 'price' => 'price_1Us36FE3y8gCqOIabGpCI3S0', 'name' => 'County Map Check', 'amount' => '$4.97', 'days' => 3,
-		'what' => 'We map the county\'s taxing districts and levies from official sources, or prove with links that it can\'t be mapped yet and then check up to 3 backup counties you name. Includes an A to F openness grade and a Machine-ready rating for each level of government. If no county can be mapped, the written proof is the delivery.' ),
+		'what' => 'We map the county\'s taxing districts and levies from official sources. If it can\'t be mapped yet, we prove it with links, watch the county weekly for 3 months for a new website, API or posted levies, and send the county a public records request for what is needed to map it. Includes an A to F openness grade and a Machine-ready rating for each level of government.' ),
 	'review' => array( 'price' => 'price_1Us34kE3y8gCqOIaRyFPT2VY', 'name' => 'County Liberty at a Glance Review', 'amount' => '$19.97', 'days' => 7,
 		'what' => 'The six safety bars for every level, who taxes your lot, a tax district map, a Short and a landscape video, a zip file and a letter kit.' ),
 );
@@ -62,7 +62,6 @@ add_action( 'admin_post_blts_buy', function () {
 	}
 	list( $county, $state ) = blts_split_county_state( blts_profile_field( BLTS_COUNTY_FIELD, $uid ) );
 	$cancel  = $back;
-	$backups = '';
 	if ( 'survey' === $item && function_exists( 'blts_ks_counties' ) ) {
 		$list = blts_ks_counties();
 		$fips = preg_replace( '/\D/', '', (string) ( $_POST['fips'] ?? '' ) );
@@ -75,7 +74,6 @@ add_action( 'admin_post_blts_buy', function () {
 				$say( $c['name'] . ' County is already ' . blts_map_status_words( $c['status'] ) . '. Pick another county.' );
 			}
 			list( $county, $state ) = array( $c['name'], 'KS' );
-			$backups = blts_clean_backups( $_POST['backups'] ?? '' );
 			$cancel  = blts_county_map_url( $uid );
 		} elseif ( blts_my_county_mapped( $uid ) ) {
 			$say( 'Your county is already mapped. Pick another county on the map.' );
@@ -83,7 +81,7 @@ add_action( 'admin_post_blts_buy', function () {
 	}
 	$u      = get_userdata( $uid );
 	$fields = blts_checkout_fields( BLTS_SHOP[ $item ]['price'], $item, $uid, $county, $state, $u ? $u->user_email : '',
-		add_query_arg( 'blts_paid', $item, $back ), $cancel, $backups );
+		add_query_arg( 'blts_paid', $item, $back ), $cancel );
 	$r = wp_remote_post( 'https://api.stripe.com/v1/checkout/sessions', array(
 		'timeout' => 15,
 		'headers' => array( 'Authorization' => 'Bearer ' . BLTS_STRIPE_KEY ), // account's default API version

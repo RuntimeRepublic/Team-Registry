@@ -135,3 +135,5 @@ Install: Plugins > Add New > Upload Plugin > choose blueprint-liberty-team-sync.
 0.39.3: The county card's Do it yourself section links straight to the hub's County map report form and to 'How a county gets mapped' (research, second-member or $4.97 check, Lean Office Pro builds the map files).
 
 0.40.0: (James, 2026-12-29) The Do it yourself prompt ends by asking the member's AI for one JSON block (county-map-report/1, with the county and FIPS filled in) to paste into the hub's County map report form. Every buy button (services box, county map card, landing block) has 'See About Us before buying', linking to https://leanofficepro.com/about/ (the 2028 goal and the grand plan).
+
+0.40.1: (James, 2026-12-29) A county with a paid County Map Check that isn't delivered yet shows as being mapped (dots, hourglass) on the Kansas map, and can't be bought twice. The County Map Check no longer asks for backup counties: if a county can't be mapped yet, we prove it with links, watch it weekly for 3 months, and send the county a public records request.
