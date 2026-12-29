@@ -17,6 +17,13 @@ const BLTS_SHOP = array(
 		'what' => 'The six safety bars for every level, who taxes your lot, a tax district map, a Short and a landscape video, a zip file and a letter kit.' ),
 );
 
+const BLTS_ABOUT_URL = 'https://leanofficepro.com/about/'; // 0.40.0: who we are, the 2028 goal and the grand plan.
+
+/** "See About Us before buying", shown by every buy button (James, 2026-12-29). */
+function blts_about_link() {
+	return '<a class="blts-about" href="' . esc_url( BLTS_ABOUT_URL ) . '" target="_blank" rel="noopener">See About Us before buying</a>';
+}
+
 function blts_shop_ready() {
 	return defined( 'BLTS_STRIPE_KEY' ) && 0 === strpos( (string) BLTS_STRIPE_KEY, 'rk_' );
 }
@@ -124,7 +131,7 @@ function blts_shop_box_html( $uid ) {
 			. '<input type="hidden" name="action" value="blts_buy"><input type="hidden" name="item" value="' . esc_attr( $key ) . '">'
 			. wp_nonce_field( 'blts_buy_' . $uid, '_wpnonce', true, false )
 			. '<p><b>' . esc_html( $it['name'] ) . ' (' . esc_html( $it['amount'] ) . ', tax included)</b>: ' . esc_html( $it['what'] ) . ' Delivered within ' . (int) $it['days'] . ' business days.</p>'
-			. '<button class="button button-primary" type="submit">Buy ' . esc_html( $it['amount'] ) . '</button></form>';
+			. '<button class="button button-primary" type="submit">Buy ' . esc_html( $it['amount'] ) . '</button> ' . blts_about_link() . '</form>';
 	}
 	if ( function_exists( 'blts_county_map_url' ) ) {
 		$h .= '<p><a href="' . esc_url( blts_county_map_url( $uid ) ) . '">Or pick another Kansas county on the map &rarr;</a></p>';
