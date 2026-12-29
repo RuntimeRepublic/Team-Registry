@@ -240,4 +240,9 @@ $cf = blts_checkout_fields( 'price_x', 'survey', 7, 'Sedgwick', 'KS', 'a@b.co', 
 check( 'shop: checkout prefills county/state, tags member, managed payments on', 'Sedgwick' === $cf['custom_fields[0][text][default_value]'] && 'KS' === $cf['custom_fields[1][text][default_value]'] && 'wp-7' === $cf['client_reference_id'] && 'true' === $cf['managed_payments[enabled]'] && 'a@b.co' === $cf['customer_email'] );
 $cf2 = blts_checkout_fields( 'price_x', 'survey', 7, '', '', 'bad', 's', 'c' );
 check( 'shop: no prefill or email when unknown', ! isset( $cf2['custom_fields[0][text][default_value]'] ) && ! isset( $cf2['customer_email'] ) );
+$sec = 'whsec_test'; $pl = '{"a":1}'; $now = 1800000000; $sig = hash_hmac( 'sha256', $now . '.' . $pl, $sec );
+check( 'orders: valid Stripe signature passes', blts_stripe_sig_ok( $pl, 't=' . $now . ',v1=' . $sig, $sec, $now + 10 ) );
+check( 'orders: wrong body, old time or no secret fails', ! blts_stripe_sig_ok( '{"a":2}', 't=' . $now . ',v1=' . $sig, $sec, $now ) && ! blts_stripe_sig_ok( $pl, 't=' . $now . ',v1=' . $sig, $sec, $now + 400 ) && ! blts_stripe_sig_ok( $pl, 't=' . $now . ',v1=' . $sig, '', $now ) );
+check( 'orders: status from issue', 'delivered' === blts_order_status_from_issue( 'closed', array() ) && 'working' === blts_order_status_from_issue( 'open', array( array( 'name' => 'Working' ) ) ) && 'paid' === blts_order_status_from_issue( 'open', array( array( 'name' => 'paid' ) ) ) );
+check( 'orders: custom field read', 'Sedgwick' === blts_session_field( array( 'custom_fields' => array( array( 'key' => 'county', 'text' => array( 'value' => ' Sedgwick ' ) ) ) ), 'county' ) && '' === blts_session_field( array(), 'state' ) );
 exit( $fail ? 1 : 0 );
