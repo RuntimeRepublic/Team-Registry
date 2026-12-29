@@ -54,7 +54,8 @@
         ]
       },
       "activity": null,
-      "ideas": []
+      "ideas": [],
+      "work": []
     },
     {
       "slug": "kansas-commerce-local-watch",
@@ -108,7 +109,8 @@
         ]
       },
       "activity": null,
-      "ideas": []
+      "ideas": [],
+      "work": []
     },
     {
       "slug": "kansas-federal-state-watch",
@@ -162,7 +164,8 @@
         ]
       },
       "activity": null,
-      "ideas": []
+      "ideas": [],
+      "work": []
     },
     {
       "slug": "kansas-tax-watch",
@@ -216,7 +219,8 @@
         ]
       },
       "activity": null,
-      "ideas": []
+      "ideas": [],
+      "work": []
     },
     {
       "slug": "team-america",
@@ -476,7 +480,8 @@
         ],
         "updated": "2026-12-28"
       },
-      "ideas": []
+      "ideas": [],
+      "work": []
     },
     {
       "slug": "team-kansas",
@@ -532,7 +537,8 @@
         ]
       },
       "activity": null,
-      "ideas": []
+      "ideas": [],
+      "work": []
     },
     {
       "slug": "team-sedgwick-county",
@@ -581,7 +587,8 @@
         ]
       },
       "activity": null,
-      "ideas": []
+      "ideas": [],
+      "work": []
     },
     {
       "slug": "team-sheridan-county",
@@ -630,7 +637,8 @@
         ]
       },
       "activity": null,
-      "ideas": []
+      "ideas": [],
+      "work": []
     }
   ],
   "members": {
