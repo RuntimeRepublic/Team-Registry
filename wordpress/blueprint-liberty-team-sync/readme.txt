@@ -137,3 +137,5 @@ Install: Plugins > Add New > Upload Plugin > choose blueprint-liberty-team-sync.
 0.40.0: (James, 2026-12-29) The Do it yourself prompt ends by asking the member's AI for one JSON block (county-map-report/1, with the county and FIPS filled in) to paste into the hub's County map report form. Every buy button (services box, county map card, landing block) has 'See About Us before buying', linking to https://leanofficepro.com/about/ (the 2028 goal and the grand plan).
 
 0.40.1: (James, 2026-12-29) A county with a paid County Map Check that isn't delivered yet shows as being mapped (dots, hourglass) on the Kansas map, and can't be bought twice. The County Map Check no longer asks for backup counties: if a county can't be mapped yet, we prove it with links, watch it weekly for 3 months, and send the county a public records request.
+
+0.40.2: The Groups and Members directory pages (and Create a Group) are one column like member and group pages: no Table of Contents or newsletter column (James, 2026-12-29).
