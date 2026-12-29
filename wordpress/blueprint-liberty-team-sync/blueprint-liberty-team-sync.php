@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Blueprint Liberty Team Sync
  * Description: National team registry. Reads the Team-Registry feed from GitHub (data/registry.json), creates each team's private BuddyPress group, and copies its members from GitHub. Shows onboarding, a GitHub work log and a county map by call sign to signed-in members; the public sees counts only. The site is read-only: the work happens in GitHub and AI.
- * Version: 0.41.1
+ * Version: 0.41.2
  * Author: Lean Office Pro LLC for Runtime Republic
  * Requires Plugins: buddypress
  * License: GPL-2.0-or-later
@@ -243,11 +243,18 @@ add_action( 'blts_after_update', function () {
 /* ---------- GitHub reads (public data only; no key stored) ---------- */
 
 function blts_gh_json( $url ) {
-	$res = wp_remote_get( $url, array(
-		'timeout' => 20,
-		'headers' => array( 'Accept' => 'application/vnd.github+json', 'User-Agent' => 'BlueprintLiberty-TeamSync' ),
-	) );
-	if ( is_wp_error( $res ) || 200 !== (int) wp_remote_retrieve_response_code( $res ) ) {
+	$headers = array( 'Accept' => 'application/vnd.github+json', 'User-Agent' => 'BlueprintLiberty-TeamSync' );
+	$res     = wp_remote_get( $url, array( 'timeout' => 20, 'headers' => $headers ) );
+	$code    = is_wp_error( $res ) ? 0 : (int) wp_remote_retrieve_response_code( $res );
+	// 0.41.2: a private team repo answers 404 without a key. Try once more with the read-only BLTS_TEAMS_TOKEN
+	// (wp-config.php only; never in the database, a page or GitHub), and only for GitHub's own hosts.
+	if ( in_array( $code, array( 401, 403, 404 ), true ) && defined( 'BLTS_TEAMS_TOKEN' ) && '' !== (string) BLTS_TEAMS_TOKEN
+		&& in_array( (string) wp_parse_url( $url, PHP_URL_HOST ), array( 'api.github.com', 'raw.githubusercontent.com' ), true ) ) {
+		$headers['Authorization'] = 'Bearer ' . BLTS_TEAMS_TOKEN;
+		$res                      = wp_remote_get( $url, array( 'timeout' => 20, 'headers' => $headers ) );
+		$code                     = is_wp_error( $res ) ? 0 : (int) wp_remote_retrieve_response_code( $res );
+	}
+	if ( 200 !== $code ) {
 		return null;
 	}
 	$data = json_decode( wp_remote_retrieve_body( $res ), true );
