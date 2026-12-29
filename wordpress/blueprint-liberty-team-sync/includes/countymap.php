@@ -71,7 +71,10 @@ function blts_thin_box_html( $uid ) {
 	$orders         = ( empty( $_GET['blts_paid'] ) && function_exists( 'blts_orders_list_html' ) ) ? blts_orders_list_html( $uid ) : ''; // phpcs:ignore WordPress.Security.NonceVerification -- display only.
 	return '<section id="blts-shop" class="blts-finish blts-thin">' . $notes
 		. ( '' !== $orders ? '<h3>Your orders</h3>' . $orders : '' )
-		. '<p>&#10003; <b>' . esc_html( $county ) . ' County is mapped.</b> <a href="' . esc_url( blts_county_map_url( $uid ) ) . '">Sponsor another county &rarr;</a></p></section>';
+		. '<p>&#10003; <b>' . esc_html( $county ) . ' County is mapped.</b> <a href="' . esc_url( blts_county_map_url( $uid ) ) . '">Sponsor another county &rarr;</a></p></section>'
+		// 0.37.1: move the thin box under the profile card (just above the debt clock and icon bar).
+		. '<script>(function(){function go(){setTimeout(function(){var b=document.querySelector(".blts-thin");var r=document.getElementById("blts-ptop")||document.querySelector("#buddypress .bp-wrap");if(b){if(r){r.parentNode.insertBefore(b,r);}}},0);}'
+		. 'if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script>';
 }
 
 /** The free do-it-yourself prompt. {COUNTY} is filled in by the map. */
@@ -95,23 +98,23 @@ function blts_county_map_html( $uid ) {
 		return $h . '<p>The county list could not be loaded just now. Please try again in a few minutes.</p></section>';
 	}
 	$mark = array( 'mapped' => '&#10003;', 'review' => '&#9680;', 'working' => '&#8987;', 'none' => '&#10005;', 'open' => '&#9675;' );
-	$fill = array( 'mapped' => '#D4A017', 'review' => 'url(#blts-stripes)', 'working' => 'url(#blts-dots)', 'none' => 'url(#blts-hatch)', 'open' => '#ffffff' );
+	$fill = array( 'mapped' => '#D4A017', 'review' => 'url(#blts-stripes)', 'working' => 'url(#blts-dots)', 'none' => 'url(#blts-hatch)', 'open' => '#22365e' ); // 0.37.1: same navy as My Map.
 	$count = array_count_values( array_column( $list, 'status' ) );
 	$h .= '<p>Tap a county. Mapped: <b>' . (int) ( $count['mapped'] ?? 0 ) . '</b> of ' . count( $list ) . '.</p><ul class="blts-legend" style="list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:4px 16px">';
 	foreach ( array( 'mapped' => 'Mapped (solid)', 'review' => 'Waiting for a member to verify (stripes)', 'working' => 'Being mapped (dots)', 'none' => 'Can\'t be mapped yet (cross-hatch)', 'open' => 'Not started (empty)' ) as $k => $label ) {
 		$h .= '<li>' . $mark[ $k ] . ' ' . esc_html( $label ) . '</li>';
 	}
-	$h .= '</ul><svg viewBox="0 0 ' . (int) $shapes['w'] . ' ' . (int) $shapes['h'] . '" role="img" aria-label="Map of the 105 Kansas counties and their mapping status" style="width:100%;height:auto;background:#fff;border-radius:6px">'
-		. '<defs><pattern id="blts-stripes" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#fff"/><rect width="3" height="6" fill="#D4A017"/></pattern>'
-		. '<pattern id="blts-dots" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#fff"/><circle cx="3" cy="3" r="1.4" fill="#1B2A4A"/></pattern>'
-		. '<pattern id="blts-hatch" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#fff"/><path d="M0 0L6 6M6 0L0 6" stroke="#1B2A4A" stroke-width="0.8"/></pattern></defs>';
+	$h .= '</ul><svg viewBox="0 0 ' . (int) $shapes['w'] . ' ' . (int) $shapes['h'] . '" role="img" aria-label="Map of the 105 Kansas counties and their mapping status" style="width:100%;height:auto">'
+		. '<defs><pattern id="blts-stripes" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#22365e"/><rect width="3" height="6" fill="#D4A017"/></pattern>'
+		. '<pattern id="blts-dots" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#22365e"/><circle cx="3" cy="3" r="1.4" fill="#9FB0CC"/></pattern>'
+		. '<pattern id="blts-hatch" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#22365e"/><path d="M0 0L6 6M6 0L0 6" stroke="#9FB0CC" stroke-width="0.8"/></pattern></defs>';
 	foreach ( $shapes['c'] as $fips => $s ) {
 		$st = $list[ $fips ]['status'] ?? 'open';
 		$nm = $list[ $fips ]['name'] ?? $fips;
-		$h .= '<path class="blts-cty" data-fips="' . esc_attr( $fips ) . '" d="' . esc_attr( $s['d'] ) . '" fill="' . esc_attr( $fill[ $st ] ) . '" stroke="#1B2A4A" stroke-width="0.7" style="cursor:pointer"><title>' . esc_html( $nm . ': ' . blts_map_status_words( $st ) ) . '</title></path>';
+		$h .= '<path class="blts-cty" data-fips="' . esc_attr( $fips ) . '" d="' . esc_attr( $s['d'] ) . '" fill="' . esc_attr( $fill[ $st ] ) . '" stroke="#6f86b8" stroke-width="0.7" style="cursor:pointer"><title>' . esc_html( $nm . ': ' . blts_map_status_words( $st ) ) . '</title></path>';
 		if ( 'open' !== $st ) {
-			$h .= '<circle cx="' . (int) $s['x'] . '" cy="' . (int) $s['y'] . '" r="7" fill="#fff" stroke="#1B2A4A" stroke-width="0.6" pointer-events="none"/>'
-				. '<text x="' . (int) $s['x'] . '" y="' . ( (int) $s['y'] + 4 ) . '" text-anchor="middle" font-size="11" fill="#1B2A4A" pointer-events="none">' . $mark[ $st ] . '</text>';
+			$h .= '<circle cx="' . (int) $s['x'] . '" cy="' . (int) $s['y'] . '" r="7" fill="#fff" stroke="#0f1a30" stroke-width="0.6" pointer-events="none"/>'
+				. '<text x="' . (int) $s['x'] . '" y="' . ( (int) $s['y'] + 4 ) . '" text-anchor="middle" font-size="11" fill="#0f1a30" pointer-events="none">' . $mark[ $st ] . '</text>';
 		}
 	}
 	$h .= '</svg><div id="blts-cty-card" class="blts-finish" style="display:none;margin-top:10px"><h4 id="blts-cty-name"></h4><p id="blts-cty-status"></p>'
