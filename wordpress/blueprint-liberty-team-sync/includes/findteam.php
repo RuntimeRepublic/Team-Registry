@@ -140,9 +140,11 @@ function blts_find_row_html( $r, $uid ) {
 		$h .= '<p>' . blts_mark( true ) . ' You\'re on this team.</p>';
 	} else {
 		$req  = blts_join_get( $r['slug'], $uid );
-		$view = blts_join_view( false, ! blts_needs_github( $uid ), $req, time() );
+		$view = blts_join_view( false, blts_gh_ok( $uid ), $req, time() );
 		if ( 'locked' === $view ) {
-			$h .= '<p><a href="' . esc_url( blts_github_edit_url( $uid ) ) . '">Add your GitHub username first</a></p>';
+			$h .= blts_needs_github( $uid )
+				? '<p><a href="' . esc_url( blts_github_edit_url( $uid ) ) . '">Add your GitHub username first</a></p>'
+				: '<p><a href="' . esc_url( blts_verify_url( $uid ) ) . '">Verify your GitHub name first</a></p>';
 		} elseif ( 'ask' === $view ) {
 			$h .= blts_join_open_for( $uid ) ? '<p class="muted">You have a request waiting with another team (one at a time).</p>' : blts_join_form( $r['slug'], 'blts_join', array( 'do' => 'ask' ), 'Ask to join' );
 		} elseif ( 'waiting' === $view || 'late' === $view ) {

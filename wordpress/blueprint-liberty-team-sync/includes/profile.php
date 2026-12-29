@@ -147,7 +147,7 @@ function blts_finish_for( $uid ) {
 	return blts_finish_steps(
 		$place,
 		'' !== blts_label_callsign( $uid ),
-		'' !== blts_profile_field( BLTS_FIELD_NAME, $uid ),
+		function_exists( 'blts_gh_ok' ) ? blts_gh_ok( $uid ) : '' !== blts_profile_field( BLTS_FIELD_NAME, $uid ),
 		blts_team_count( $uid ),
 		blts_is_team_member( $uid )
 	);
@@ -173,7 +173,9 @@ function blts_icon_bar_html( $uid ) {
 			: array( 'bell', 'Alerts off', '', '' ),
 		blts_needs_github( $uid )
 			? array( 'github', 'Add GitHub', blts_github_edit_url( $uid ), '<span class="blts-badge" aria-label="1 step">1</span>' )
-			: blts_next_step_item( $uid ),
+			: ( function_exists( 'blts_needs_verify' ) && blts_needs_verify( $uid )
+				? array( 'github', 'Verify GitHub', blts_verify_url( $uid ), '<span class="blts-badge" aria-label="1 step">1</span>' )
+				: blts_next_step_item( $uid ) ),
 	);
 	$h = '<nav class="blts-ibar" aria-label="Member tools">';
 	foreach ( $items as $it ) {
