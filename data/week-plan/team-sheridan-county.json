@@ -5,7 +5,7 @@
  "how": "Weeks run Monday to Sunday, Central time. minimum = actions needed that week; 0 = a rest week. Work in a rest week still counts, and covers the next week that needs an action. Log work with prompts/my-week.md. Built automatically; do not edit by hand.",
  "slug": "team-sheridan-county",
  "name": "Team Sheridan County",
- "repo": "RuntimeRepublic/Kansas-Property-Tax",
+ "repo": "RuntimeRepublic/Team-KS-Sheridan-County",
  "follows": [
   "kansas-local-taxes"
  ],
