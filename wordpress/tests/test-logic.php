@@ -245,4 +245,11 @@ check( 'orders: valid Stripe signature passes', blts_stripe_sig_ok( $pl, 't=' . 
 check( 'orders: wrong body, old time or no secret fails', ! blts_stripe_sig_ok( '{"a":2}', 't=' . $now . ',v1=' . $sig, $sec, $now ) && ! blts_stripe_sig_ok( $pl, 't=' . $now . ',v1=' . $sig, $sec, $now + 400 ) && ! blts_stripe_sig_ok( $pl, 't=' . $now . ',v1=' . $sig, '', $now ) );
 check( 'orders: status from issue', 'delivered' === blts_order_status_from_issue( 'closed', array() ) && 'working' === blts_order_status_from_issue( 'open', array( array( 'name' => 'Working' ) ) ) && 'paid' === blts_order_status_from_issue( 'open', array( array( 'name' => 'paid' ) ) ) );
 check( 'orders: custom field read', 'Sedgwick' === blts_session_field( array( 'custom_fields' => array( array( 'key' => 'county', 'text' => array( 'value' => ' Sedgwick ' ) ) ) ), 'county' ) && '' === blts_session_field( array(), 'state' ) );
+$csv = "fips,name,slug,map_status,map_checked\n20173,Sedgwick,sedgwick,mapped,2026-12-29\n20179,Sheridan,sheridan,open,\n20001,Allen,allen,bogus,\nbad,row,x,open,\n";
+$cs = blts_parse_county_status( $csv );
+check( 'map: county list parsed, bad status reads open, bad row skipped', 3 === count( $cs ) && 'mapped' === $cs['20173']['status'] && 'open' === $cs['20001']['status'] && 'Sheridan' === $cs['20179']['name'] );
+check( 'map: county name finds fips', '20173' === blts_county_fips( $cs, 'Sedgwick County' ) && '20179' === blts_county_fips( $cs, 'sheridan' ) && '' === blts_county_fips( $cs, 'Nowhere' ) );
+check( 'map: backups cleaned', 'Graham, Thomas, Rawlins' === blts_clean_backups( ' Graham,  Thomas, Rawlins!@#1' ) && 120 >= strlen( blts_clean_backups( str_repeat( 'abc ', 80 ) ) ) );
+$cf3 = blts_checkout_fields( 'price_x', 'survey', 7, 'Sheridan', 'KS', 'a@b.co', 's', 'c', 'Graham, Thomas' );
+check( 'map: County Map Check asks for optional backups, prefilled', 'backups' === $cf3['custom_fields[2][key]'] && 'true' === $cf3['custom_fields[2][optional]'] && 'Graham, Thomas' === $cf3['custom_fields[2][text][default_value]'] && ! isset( blts_checkout_fields( 'p', 'review', 7, '', '', '', 's', 'c' )['custom_fields[2][key]'] ) );
 exit( $fail ? 1 : 0 );
