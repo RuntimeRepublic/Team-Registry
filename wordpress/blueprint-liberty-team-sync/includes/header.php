@@ -221,11 +221,17 @@ add_action( 'wp_body_open', function () {
 	$h .= '<div class="rrlogo">' . ( $logo ? $logo : '<a href="' . esc_url( home_url( '/' ) ) . '">' . esc_html( get_bloginfo( 'name' ) ) . '</a>' ) . '</div>';
 	$h .= '<nav class="rrnav" aria-label="Main"><ul>';
 	foreach ( $items as $i => $it ) {
+		$is_map = 'map' === $it['icon'] && function_exists( 'blts_map_panel' ); // 0.48.0: Map opens /map/ with a panel of states
+		if ( $is_map ) {
+			$it['url'] = blts_map_page_url();
+		}
 		$on   = untrailingslashit( $it['url'] ) === untrailingslashit( $here ) ? ' on' : '';
 		$grid = 'plan' === $it['icon'] ? ' grid' : '';
-		$h   .= '<li class="rri' . $on . ( ( $it['kids'] || 'teams' === $it['icon'] ) ? ' has' : '' ) . '"><a href="' . esc_url( $it['url'] ) . '" class="rrtop"' . ( ( $it['kids'] || 'teams' === $it['icon'] ) ? ' aria-haspopup="true" aria-expanded="false"' : '' ) . '>' . blts_icon( $it['icon'] ) . '<span>' . esc_html( $it['title'] ) . '</span></a>';
+		$h   .= '<li class="rri' . $on . ( ( $it['kids'] || 'teams' === $it['icon'] || $is_map ) ? ' has' : '' ) . '"><a href="' . esc_url( $it['url'] ) . '" class="rrtop"' . ( ( $it['kids'] || 'teams' === $it['icon'] || $is_map ) ? ' aria-haspopup="true" aria-expanded="false"' : '' ) . '>' . blts_icon( $it['icon'] ) . '<span>' . esc_html( $it['title'] ) . '</span></a>';
 		if ( 'teams' === $it['icon'] ) {
 			$h .= blts_teams_panel( $it );
+		} elseif ( $is_map ) {
+			$h .= blts_map_panel( $it );
 		} elseif ( $it['kids'] ) {
 			$h .= '<div class="rrpanel' . $grid . '"><a class="rrall" href="' . esc_url( $it['url'] ) . '">' . esc_html( $it['title'] ) . ': overview</a><ul>';
 			foreach ( $it['kids'] as $k ) {
@@ -267,7 +273,7 @@ add_action( 'wp_body_open', function () {
 	.rrpanel .rrall{color:#D4A017;font-weight:bold;border-bottom:1px solid #33497a;margin-bottom:4px}
 	.rrteams{min-width:340px}
 	.rrteams .rrpick{display:block;color:#c9d3e8;font-size:13px;margin:6px 8px}
-	.rrteams .rrstate{margin-left:4px;background:#0f1a30;color:#fff;border:1px solid #D4A017;border-radius:4px;padding:2px 6px}
+	.rrmap .rrcount{opacity:.8;font-size:12px;margin-left:4px}.rrteams .rrstate{margin-left:4px;background:#0f1a30;color:#fff;border:1px solid #D4A017;border-radius:4px;padding:2px 6px}
 	.rrteams li.rrhide{display:none}
 	.rrteams .rrsec{color:#D4A017;font-size:12px;font-weight:bold;margin:8px 8px 2px;text-transform:none}
 	.rrteams .rrplace{color:#c9d3e8;font-size:12px;font-weight:bold;padding:6px 8px 2px}

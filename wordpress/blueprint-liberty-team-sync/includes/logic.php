@@ -1324,3 +1324,37 @@ if ( ! function_exists( 'blts_state_name' ) ) {
 		return $n[ strtoupper( trim( (string) $code ) ) ] ?? '';
 	}
 }
+
+if ( ! function_exists( 'blts_map_states' ) ) {
+	/**
+	 * 0.48.0: the states for the Map menu, those with at least one team or one placed member.
+	 * $team_states: one value per team from blts_team_state() (state name or code; '' for national teams).
+	 * $county_counts: county key ('KS|sedgwick') => members placed there.
+	 * Returns code => array( name, teams, members ), sorted by state name. Counts only, never names.
+	 */
+	function blts_map_states( $team_states, $county_counts ) {
+		$raw = array();
+		foreach ( (array) $team_states as $s ) {
+			$k = '' === trim( (string) $s ) ? null : blts_county_key( 'x, ' . $s );
+			if ( $k ) {
+				$st                = substr( $k, 0, 2 );
+				$raw[ $st ]['t'] = ( $raw[ $st ]['t'] ?? 0 ) + 1;
+			}
+		}
+		foreach ( (array) $county_counts as $key => $n ) {
+			$st = substr( (string) $key, 0, 2 );
+			if ( preg_match( '/^[A-Z]{2}\|/', (string) $key ) && (int) $n > 0 ) {
+				$raw[ $st ]['m'] = ( $raw[ $st ]['m'] ?? 0 ) + (int) $n;
+			}
+		}
+		$out = array();
+		foreach ( $raw as $st => $v ) {
+			$name = blts_state_name( $st );
+			if ( '' !== $name ) {
+				$out[ $st ] = array( 'name' => $name, 'teams' => (int) ( $v['t'] ?? 0 ), 'members' => (int) ( $v['m'] ?? 0 ) );
+			}
+		}
+		uasort( $out, function ( $a, $b ) { return strcmp( $a['name'], $b['name'] ); } );
+		return $out;
+	}
+}
