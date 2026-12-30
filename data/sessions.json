@@ -1,0 +1,13 @@
+{
+  "format": "sessions/1",
+  "note": "Regular session dates for each state legislature, used for the capital stars on the BlueprintLiberty.com map. Add a state by pull request with an official link. An end of null means the session runs until the legislature adjourns; set the end date when it is known. A state that is not listed shows a hollow star.",
+  "states": {
+    "KS": {
+      "body": "Kansas Legislature",
+      "start": "2027-01-11",
+      "end": null,
+      "source": "https://www.ksrevisor.gov/kanconst/093_002_0008.html",
+      "source_note": "Kansas Constitution Art. 2, Sec. 8: regular session begins the second Monday in January. 2027 has no set end date."
+    }
+  }
+}

@@ -108,7 +108,7 @@ add_shortcode( 'blts_map', function () {
 		$h .= '<span>' . esc_html( blts_map_counts_text( $sts[ $st ] ) ) . '</span> <a href="' . esc_url( blts_map_page_url() ) . '">Whole country</a>';
 	}
 	$h .= '</div>';
-	$opts = array( 'uids' => function_exists( 'blts_team_member_uids' ) ? blts_team_member_uids() : array(), 'white' => true );
+	$opts = array( 'uids' => function_exists( 'blts_team_member_uids' ) ? blts_team_member_uids() : array(), 'white' => true, 'capitals' => true );
 	if ( '' !== $st ) {
 		$opts['team'] = array( 'level' => 'state', 'place' => $name, 'slug' => '' );
 	}
@@ -117,3 +117,134 @@ add_shortcode( 'blts_map', function () {
 	$h .= '<p class="muted">Every team and its details: <a href="' . esc_url( home_url( '/team-registry/' ) ) . '">Team Registry</a>.</p>';
 	return $h . '<style>.blts-mapbar{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;background:#0f1a30;color:#e8edf7;border:1px solid #33497a;border-radius:10px;padding:8px 14px;margin:0 0 10px}.blts-mapbar h2{margin:0;color:#D4A017!important;font-size:22px}.blts-mapbar a{color:#D4A017!important}.blts-mapcard{background:#0f1a30;color:#e8edf7;border:1px solid #33497a;border-radius:10px;padding:10px 12px 6px}.blts-mapcard,.blts-mapcard p,.blts-mapcard li,.blts-mapcard span,.blts-mapcard small,.blts-mapcard .muted{color:#e8edf7!important;opacity:1!important}.blts-mapcard a{color:#D4A017!important}.blts-mapnote{margin:6px 0 4px;font-size:13px}</style></div>';
 } );
+
+/* ---------- State capital stars (0.49.0, James 2026-12-30) ---------- */
+
+/** Session dates from Team-Registry data/sessions.json: code => array( body, start, end, source ). Cached 6 hours. */
+function blts_sessions() {
+	$c = get_transient( 'blts_sessions' );
+	if ( is_array( $c ) ) {
+		return $c;
+	}
+	$d   = blts_gh_json( blts_raw_url( BLTS_REGISTRY_REPO, 'data/sessions.json' ) );
+	$out = array();
+	if ( is_array( $d ) && 'sessions/1' === ( $d['format'] ?? '' ) ) {
+		foreach ( (array) ( $d['states'] ?? array() ) as $st => $v ) {
+			if ( preg_match( '/^[A-Z]{2}$/', (string) $st ) && is_array( $v ) && preg_match( '/^\d{4}-\d{2}-\d{2}$/', (string) ( $v['start'] ?? '' ) ) ) {
+				$out[ $st ] = array(
+					'body'   => substr( (string) ( $v['body'] ?? '' ), 0, 80 ),
+					'start'  => (string) $v['start'],
+					'end'    => preg_match( '/^\d{4}-\d{2}-\d{2}$/', (string) ( $v['end'] ?? '' ) ) ? (string) $v['end'] : null,
+					'source' => esc_url_raw( (string) ( $v['source'] ?? '' ) ),
+				);
+			}
+		}
+	}
+	set_transient( 'blts_sessions', $out, 6 * HOUR_IN_SECONDS );
+	return $out;
+}
+
+/** Active teams watching each state's legislature: code => count. A team counts while any member did team work in the last 4 weeks. */
+function blts_watchers() {
+	$today  = function_exists( 'blts_today' ) ? blts_today() : gmdate( 'Y-m-d' );
+	$weeks  = function_exists( 'blts_weeks_map' ) ? (array) blts_weeks_map() : array();
+	$wk     = array_change_key_case( $weeks, CASE_LOWER );
+	$logins = function_exists( 'blts_linked_users' ) ? blts_linked_users() : array();
+	$out    = array();
+	foreach ( ( function_exists( 'blts_teams' ) ? blts_teams() : array() ) as $t ) {
+		foreach ( (array) ( $t['watches'] ?? array() ) as $w ) {
+			if ( ! preg_match( '/^([A-Z]{2})-legislature$/', (string) $w, $m ) ) {
+				continue;
+			}
+			$tw = array();
+			foreach ( ( function_exists( 'blts_group_team_uids' ) ? blts_group_team_uids( $t['slug'] ) : array() ) as $uid ) {
+				$l = strtolower( (string) ( $logins[ $uid ] ?? '' ) );
+				if ( '' !== $l && isset( $wk[ $l ] ) ) {
+					$tw[] = $wk[ $l ];
+				}
+			}
+			$out[ $m[1] ] = ( $out[ $m[1] ] ?? 0 ) + ( blts_team_is_active( $tw, $today ) ? 1 : 0 );
+		}
+	}
+	return $out;
+}
+
+/** Every capital with its star state: code => array( city, x, y, state, n ). */
+function blts_capital_stars() {
+	static $caps = null;
+	if ( null === $caps ) {
+		$d    = json_decode( (string) file_get_contents( dirname( __DIR__ ) . '/assets/capitals.json' ), true );
+		$caps = is_array( $d ) ? (array) ( $d['capitals'] ?? array() ) : array();
+	}
+	$today = function_exists( 'blts_today' ) ? blts_today() : gmdate( 'Y-m-d' );
+	$sess  = blts_sessions();
+	$watch = blts_watchers();
+	$have  = blts_map_state_list();
+	$out   = array();
+	foreach ( $caps as $st => $c ) {
+		$n          = (int) ( $watch[ $st ] ?? 0 );
+		$out[ $st ] = array(
+			'city'  => (string) $c['city'],
+			'x'     => (float) $c['x'],
+			'y'     => (float) $c['y'],
+			'state' => blts_star_state( $sess[ $st ] ?? null, $today, $n, isset( $have[ $st ] ) ),
+			'n'     => $n,
+		);
+	}
+	return $out;
+}
+
+/** One star, centered on 0,0, in screen pixels (shape plus mark, never color alone). */
+function blts_star_shape( $state, $n = 0 ) {
+	$pts = array();
+	for ( $i = 0; $i < 10; $i++ ) {
+		$r     = $i % 2 ? 4.4 : 10;
+		$a     = -M_PI / 2 + $i * M_PI / 5;
+		$pts[] = round( $r * cos( $a ), 2 ) . ',' . round( $r * sin( $a ), 2 );
+	}
+	$p    = implode( ' ', $pts );
+	$mark = function ( $t, $fill ) {
+		return '<text y="3.6" text-anchor="middle" font-size="' . ( strlen( $t ) > 1 ? 7 : 9 ) . '" font-weight="700" font-family="sans-serif" fill="' . $fill . '">' . esc_html( $t ) . '</text>';
+	};
+	switch ( $state ) {
+		case 'gold':
+			return '<polygon points="' . $p . '" fill="#D4A017" stroke="#0f1a30" stroke-width="1.2"/>' . $mark( (string) $n, '#0f1a30' );
+		case 'red':
+			return '<polygon points="' . $p . '" fill="#C62828" stroke="#FFFFFF" stroke-width="1.2"/>' . $mark( '!', '#FFFFFF' );
+		case 'warn':
+			return '<polygon points="' . $p . '" fill="#0f1a30" stroke="#FFFFFF" stroke-width="1.6"/>' . $mark( '!', '#FFFFFF' );
+		case 'hollow':
+			return '<polygon points="' . $p . '" fill="none" stroke="#FFFFFF" stroke-width="1.6"/>';
+	}
+	return '<polygon points="' . $p . '" fill="none" stroke="#8fa3c8" stroke-width="1" stroke-opacity="0.5"/>'; // subdued
+}
+
+function blts_star_words( $s ) {
+	$w = array(
+		'subdued' => 'No team or member in this state yet',
+		'hollow'  => 'Not in session',
+		'warn'    => 'Session starts soon: no one watching yet',
+		'gold'    => 'Teams watching the legislature',
+		'red'     => 'In session: no one watching',
+	);
+	return $w[ $s ] ?? '';
+}
+
+/** The stars layer for the national map. */
+function blts_capital_stars_svg() {
+	$h = '';
+	foreach ( blts_capital_stars() as $st => $c ) {
+		$tip = $c['city'] . ', ' . blts_state_name( $st ) . ': ' . blts_star_words( $c['state'] ) . ( 'gold' === $c['state'] ? ' (' . $c['n'] . ( 1 === $c['n'] ? ' team)' : ' teams)' ) : '' );
+		$h  .= '<g class="mdot cap" data-x="' . $c['x'] . '" data-y="' . $c['y'] . '" data-dx="0" data-dy="0" transform="translate(' . $c['x'] . ' ' . $c['y'] . ')"><title>' . esc_html( $tip ) . '</title>' . blts_star_shape( $c['state'], $c['n'] ) . '</g>';
+	}
+	return $h;
+}
+
+function blts_star_legend() {
+	$h = '<p class="dotkey">';
+	foreach ( array( array( 'gold', 2 ), array( 'red', 0 ), array( 'warn', 0 ), array( 'hollow', 0 ), array( 'subdued', 0 ) ) as $k ) {
+		$h .= '<span><svg class="doti" viewBox="-11 -11 22 22" aria-hidden="true">' . blts_star_shape( $k[0], $k[1] ) . '</svg> ' . esc_html( 'gold' === $k[0] ? 'Teams watching (number of teams)' : blts_star_words( $k[0] ) ) . '</span>';
+	}
+	return $h . '</p>';
+}
+

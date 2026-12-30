@@ -14,6 +14,9 @@
   "seasons": [
     "kansas-legislature"
   ],
+  "watches": [
+    "KS-legislature"
+  ],
   "repo": "RuntimeRepublic/Kansas-Bill-Watch",
   "members_path": "members/federal-state",
   "roster": "callsign",
