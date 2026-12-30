@@ -552,6 +552,68 @@
       "work": []
     },
     {
+      "slug": "team-riverside-county",
+      "name": "Team Riverside County",
+      "level": "county",
+      "place": "Riverside County, California",
+      "topics": [
+        "property-tax",
+        "california",
+        "riverside-county"
+      ],
+      "goal": "Watch the Riverside County Board of Supervisors, city councils and school boards between elections, and get the Riverside County property tax report to Level 2, Verified.",
+      "deadline": "2027-03-31",
+      "days_left": 91,
+      "repo": "RuntimeRepublic/Team-CA-Riverside-County",
+      "members_path": "members",
+      "roster": "callsign",
+      "status": "",
+      "activity_path": "data/activity.json",
+      "controls": [
+        "all"
+      ],
+      "record": [],
+      "bills": [],
+      "seats": null,
+      "not_covered": "",
+      "watches": [],
+      "story": [
+        "Team Riverside County started December 30, 2026, to support a member in California. The first research is done: all 59 rates on the county's 2026-27 tax rate resolution are in the open County Map Standard (Level 1), and the BlueprintLiberty.com map shows a star for the county seat, all 28 city halls and all 23 school district offices.",
+        "The team's job: have a second member verify the county report, pick the first local bodies to watch (the Board of Supervisors, a city council, a school board), and turn their stars gold. (Draft by Claude for the team to rewrite.)"
+      ],
+      "calendar": [],
+      "state": {
+        "measures": [
+          {
+            "name": "Seats filled",
+            "now": 0,
+            "target": 13,
+            "by": "2027-03-31"
+          },
+          {
+            "name": "County Map Standard level reached",
+            "now": 1,
+            "target": 2,
+            "by": "2027-03-31"
+          },
+          {
+            "name": "Local bodies watched (of 52)",
+            "now": 0,
+            "target": 5,
+            "by": "2027-03-31"
+          }
+        ]
+      },
+      "activity": {
+        "onboarding": [],
+        "counts": {},
+        "events": [],
+        "updated": "2026-12-30"
+      },
+      "ideas": [],
+      "work": []
+    },
+    {
       "slug": "team-sedgwick-county",
       "name": "Team Sedgwick County",
       "level": "county",
