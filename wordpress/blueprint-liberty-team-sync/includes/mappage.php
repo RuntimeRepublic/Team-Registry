@@ -173,6 +173,9 @@ function blts_watchers() {
 		$on = blts_team_is_active( $tw, $today ) ? 1 : 0;
 		foreach ( $keys as $k ) {
 			$out[ $k ] = ( $out[ $k ] ?? 0 ) + $on;
+			if ( $on ) {
+				$GLOBALS['blts_watch_names'][ $k ][] = (string) $t['name']; // 0.50.0: team names for the national capital card
+			}
 		}
 	}
 	return $out;
@@ -282,6 +285,7 @@ function blts_national_list() {
 
 /** The "National capital" card under the map: department heads, then Congress by chamber, each with its star in words. */
 function blts_national_card_html() {
+	$GLOBALS['blts_watch_names'] = array();
 	$rows = blts_national_list();
 	$h    = '<div id="blts-national" class="blts-mapcard blts-nat"><h3>National capital: Washington, DC</h3>';
 	$sec  = function ( $title, $keys ) use ( $rows ) {
@@ -289,7 +293,8 @@ function blts_national_card_html() {
 		foreach ( $keys as $k ) {
 			$r  = $rows[ $k ];
 			$w  = 'gold' === $r['state'] ? $r['n'] . ( 1 === $r['n'] ? ' team watching' : ' teams watching' ) : str_replace( 'the legislature', 'it', blts_star_words( $r['state'] ) );
-			$o .= '<li><svg class="doti" viewBox="-16 -16 32 32" aria-hidden="true">' . blts_star_shape( $r['state'], $r['n'] ) . '</svg> <b>' . esc_html( $r['label'] ) . '</b>: ' . esc_html( $w ) . '</li>';
+			$nm = array_unique( (array) ( $GLOBALS['blts_watch_names'][ $k ] ?? array() ) );
+			$o .= '<li><svg class="doti" viewBox="-16 -16 32 32" aria-hidden="true">' . blts_star_shape( $r['state'], $r['n'] ) . '</svg> <b>' . esc_html( $r['label'] ) . '</b>: ' . esc_html( $w ) . ( $nm && 'gold' === $r['state'] ? ' (' . esc_html( implode( ', ', $nm ) ) . ')' : '' ) . '</li>';
 		}
 		return $o . '</ul>';
 	};

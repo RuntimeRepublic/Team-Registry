@@ -282,4 +282,14 @@ check( 'national: US-executive covers the DC star and all 15 departments', count
 check( 'national: watch keys for congress, a chamber, a department and a state', blts_watch_keys( 'US-congress' ) === array( 'US', 'US-senate', 'US-house' ) && blts_watch_keys( 'US-house' ) === array( 'US', 'US-house' ) && blts_watch_keys( 'US-dept-war' ) === array( 'US-dept-war' ) && blts_watch_keys( 'KS-legislature' ) === array( 'KS' ) && blts_watch_keys( 'US-dept-nope' ) === array() );
 check( 'national: 15 departments then Senate and House', 17 === count( blts_national_rows() ) && 'US-house' === array_key_last( blts_national_rows() ) );
 check( 'national: departments are always in session (red until watched)', 'red' === blts_star_state( array( 'start' => '1789-03-04', 'end' => null ), '2026-12-30', 0, true ) && 'gold' === blts_star_state( array( 'start' => '1789-03-04', 'end' => null ), '2026-12-30', 1, true ) );
+// 0.50.0: Watch tab.
+$duty = array( 'format' => 'watch-duty/1', 'id' => 'team-america-hr25-bill', 'scope' => 'bill', 'target' => array( 'congress' => 119, 'bill' => 'H.R. 25', 'follow_refile' => true ), 'watches' => 'US-house', 'status' => 'open', 'human' => null, 'ai' => array( 'type' => null, 'mode' => null ), 'cadence' => 'daily', 'newsletter' => 'lead', 'voted' => null );
+$r = blts_watch_duty_row( $duty );
+check( 'watch tab: an open bill duty reads in words', $r['what'] === 'H.R. 25 (119th Congress, and its new number)' && $r['watches'] === 'U.S. House' && $r['status'] === 'open' && $r['human'] === '' && $r['ai'] === '' );
+$act = blts_watch_duty_row( array_merge( $duty, array( 'id' => 'team-america-treasury-irs', 'scope' => 'department', 'target' => array( 'department' => 'Treasury', 'offices' => array( 'IRS' ) ), 'watches' => 'US-dept-treasury', 'status' => 'active', 'human' => 'Longbow', 'ai' => array( 'type' => 'claude', 'mode' => 'scheduled' ), 'newsletter' => 'washington' ) ) );
+check( 'watch tab: an active duty shows call sign, AI and department', $act['human'] === 'Longbow' && $act['ai'] === 'Claude' && $act['what'] === 'Treasury (IRS)' && $act['watches'] === 'Secretary of the Treasury' );
+check( 'watch tab: emails never show as a call sign, and junk files are skipped', blts_watch_duty_row( array_merge( $duty, array( 'status' => 'active', 'human' => 'me@x.com' ) ) )['human'] === '' && null === blts_watch_duty_row( array( 'format' => 'nope' ) ) && null === blts_watch_duty_row( array_merge( $duty, array( 'id' => '../x' ) ) ) );
+$s = blts_watch_sort( array( $act, $r ) );
+check( 'watch tab: newsletter lead first, with counts', $s['rows'][0]['id'] === 'team-america-hr25-bill' && $s['total'] === 2 && $s['active'] === 1 && $s['open'] === 1 );
+check( 'watch tab: watch values in words', blts_watch_label( 'US-executive' ) === 'Executive branch (15 departments)' && blts_watch_label( 'KS-legislature' ) === 'KS Legislature' && blts_watch_label( 'bad' ) === '' );
 exit( $fail ? 1 : 0 );

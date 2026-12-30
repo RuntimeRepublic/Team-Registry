@@ -146,6 +146,8 @@ Install: Plugins > Add New > Upload Plugin > choose blueprint-liberty-team-sync.
 
 0.41.2: Private team repos (James, 2026-12-29). When GitHub answers 401, 403 or 404, Team Sync tries once more with a read-only fine-grained token from wp-config.php (define BLTS_TEAMS_TOKEN; Contents: read on the private team repos only). Public repos are still read without a key. The token is sent only to api.github.com and raw.githubusercontent.com.
 
+0.50.0: New "Watch" tab on each team page lists the team's human + AI watch duties from its GitHub watch folder (who holds each, which AI, how often, where it lands in The Watch, open or active). The national capital card names the teams watching each line.
+
 0.49.4: New watch value "US-executive" covers all 15 executive departments. Team America now watches Congress and the executive branch.
 
 0.49.3: Run now (and every plugin update) reloads the session dates and Map menu counts, so a new state or Congress in data/sessions.json shows right away instead of after 6 hours.
