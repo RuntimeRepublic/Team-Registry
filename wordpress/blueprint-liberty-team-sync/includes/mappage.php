@@ -103,7 +103,8 @@ add_shortcode( 'blts_map', function () {
 	$h    = blts_css() . blts_page_css() . '<div class="blts blts-mappage">';
 	// 0.48.1: the heading sits in the dark map card (it was white on the light page), and the map's own
 	// Country / State pickers do the choosing, so there is no second picker here.
-	$h   .= '<div class="blts-mapbar"><h2>' . esc_html( '' !== $name ? $name : 'United States' ) . '</h2>';
+	// 0.49.2 (James): "United States - Teams and Robots"; a state view reads "Kansas - Teams and Robots".
+	$h   .= '<div class="blts-mapbar"><h2>' . esc_html( ( '' !== $name ? $name : 'United States' ) . ' – Teams and Robots' ) . '</h2>';
 	if ( '' !== $st && isset( $sts[ $st ] ) ) {
 		$h .= '<span>' . esc_html( blts_map_counts_text( $sts[ $st ] ) ) . '</span> <a href="' . esc_url( blts_map_page_url() ) . '">Whole country</a>';
 	}
