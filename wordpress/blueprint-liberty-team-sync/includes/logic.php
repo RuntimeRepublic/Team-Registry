@@ -1456,3 +1456,98 @@ if ( ! function_exists( 'blts_watch_keys' ) ) {
 	}
 }
 
+
+if ( ! function_exists( 'blts_watch_label' ) ) {
+	/** 0.50.0: a watch value in words, for the Watch tab. */
+	function blts_watch_label( $w ) {
+		$w = (string) $w;
+		if ( preg_match( '/^([A-Z]{2})-legislature$/', $w, $m ) ) {
+			return $m[1] . ' Legislature';
+		}
+		$fixed = array( 'US-congress' => 'Congress', 'US-executive' => 'Executive branch (15 departments)', 'US-senate' => 'U.S. Senate', 'US-house' => 'U.S. House' );
+		if ( isset( $fixed[ $w ] ) ) {
+			return $fixed[ $w ];
+		}
+		$rows = blts_national_rows();
+		return isset( $rows[ $w ] ) ? $rows[ $w ] : '';
+	}
+}
+
+if ( ! function_exists( 'blts_watch_duty_row' ) ) {
+	/**
+	 * 0.50.0: one watch-duty/1 file, cleaned for the Watch tab, or null if it isn't one.
+	 * Only call signs and plain labels come through; anything that looks like an email or phone is dropped.
+	 */
+	function blts_watch_duty_row( $d ) {
+		if ( ! is_array( $d ) || 'watch-duty/1' !== ( $d['format'] ?? '' ) || ! preg_match( '/^[a-z0-9-]{3,80}$/', (string) ( $d['id'] ?? '' ) ) ) {
+			return null;
+		}
+		$clean = function ( $s, $max = 80 ) {
+			$s = trim( preg_replace( '/\s+/', ' ', (string) $s ) );
+			if ( preg_match( '/@|\d{3}[\s.-]?\d{3}[\s.-]?\d{4}/', $s ) ) {
+				return '';
+			}
+			return substr( $s, 0, $max );
+		};
+		$sign = function ( $s ) {
+			return is_string( $s ) && preg_match( '/^[A-Za-z0-9][A-Za-z0-9 _.-]{1,39}$/', $s ) && false === strpos( $s, '@' ) ? $s : '';
+		};
+		$t     = is_array( $d['target'] ?? null ) ? $d['target'] : array();
+		if ( isset( $t['chamber'] ) ) {
+			$t['chamber'] = 'both' === $t['chamber'] ? 'House and Senate' : ucfirst( (string) $t['chamber'] );
+		}
+		$scope = in_array( $d['scope'] ?? '', array( 'bill', 'committee', 'member', 'chamber', 'department', 'agency', 'legislature', 'team' ), true ) ? $d['scope'] : '';
+		switch ( $scope ) {
+			case 'bill':
+				$what = $clean( $t['bill'] ?? '' ) . ( isset( $t['congress'] ) ? ' (' . (int) $t['congress'] . 'th Congress' . ( ! empty( $t['follow_refile'] ) ? ', and its new number' : '' ) . ')' : '' ) . ( false !== strpos( (string) $d['id'], 'cosponsor' ) ? ': cosponsors' : '' );
+				break;
+			case 'committee':
+				$what = $clean( $t['committee'] ?? '' ) . ( isset( $t['chamber'] ) ? ' (' . $clean( $t['chamber'], 20 ) . ')' : '' );
+				break;
+			case 'member':
+				$what = 'Members on record' . ( isset( $t['chamber'] ) ? ': ' . $clean( $t['chamber'], 20 ) : '' ) . ( isset( $t['state'] ) ? ', ' . $clean( $t['state'], 20 ) : '' );
+				break;
+			case 'legislature':
+				$what = $clean( $t['state'] ?? '', 20 ) . ' ' . $clean( $t['chamber'] ?? '', 20 );
+				break;
+			case 'department':
+				$what = $clean( $t['department'] ?? '' ) . ( ! empty( $t['offices'] ) && is_array( $t['offices'] ) ? ' (' . $clean( implode( ', ', array_slice( $t['offices'], 0, 3 ) ) ) . ')' : '' );
+				break;
+			case 'team':
+				$what = 'Team job: ' . $clean( $t['job'] ?? ( $t['team'] ?? '' ) );
+				break;
+			default:
+				$what = $clean( $t[ $scope ] ?? ( $t['chamber'] ?? '' ) );
+		}
+		$status = in_array( $d['status'] ?? '', array( 'open', 'active', 'paused' ), true ) ? $d['status'] : 'open';
+		$ai     = is_array( $d['ai'] ?? null ) && in_array( $d['ai']['type'] ?? '', array( 'claude', 'chatgpt', 'grok', 'gemini', 'copilot', 'other' ), true ) ? $d['ai']['type'] : '';
+		$names  = array( 'claude' => 'Claude', 'chatgpt' => 'ChatGPT', 'grok' => 'Grok', 'gemini' => 'Gemini', 'copilot' => 'Copilot', 'other' => 'Other AI' );
+		return array(
+			'id'         => (string) $d['id'],
+			'scope'      => $scope,
+			'what'       => trim( $what ),
+			'watches'    => blts_watch_label( $d['watches'] ?? '' ),
+			'status'     => $status,
+			'human'      => 'open' === $status ? '' : $sign( $d['human'] ?? '' ),
+			'backup'     => $sign( $d['backup'] ?? '' ),
+			'ai'         => $ai ? $names[ $ai ] : '',
+			'mode'       => in_array( $d['ai']['mode'] ?? '', array( 'scheduled', 'manual' ), true ) ? $d['ai']['mode'] : '',
+			'cadence'    => in_array( $d['cadence'] ?? '', array( 'daily', 'weekly' ), true ) ? $d['cadence'] : '',
+			'newsletter' => in_array( $d['newsletter'] ?? '', array( 'lead', 'on-board', 'committee', 'washington', 'action', 'none' ), true ) ? $d['newsletter'] : 'none',
+			'voted'      => is_array( $d['voted'] ?? null ) && preg_match( '/^\d{4}-\d{2}-\d{2}$/', (string) ( $d['voted']['passed'] ?? '' ) ) ? (string) $d['voted']['passed'] : '',
+		);
+	}
+}
+
+if ( ! function_exists( 'blts_watch_sort' ) ) {
+	/** 0.50.0: Watch tab order: the newsletter lead first, then by newsletter section, then id. Returns rows plus counts. */
+	function blts_watch_sort( $rows ) {
+		$rank = array( 'lead' => 0, 'on-board' => 1, 'committee' => 2, 'washington' => 3, 'action' => 4, 'none' => 5 );
+		$rows = array_values( array_filter( (array) $rows, 'is_array' ) );
+		usort( $rows, function ( $a, $b ) use ( $rank ) {
+			return array( $rank[ $a['newsletter'] ] ?? 9, $a['id'] ) <=> array( $rank[ $b['newsletter'] ] ?? 9, $b['id'] );
+		} );
+		$filled = count( array_filter( $rows, function ( $r ) { return 'active' === $r['status']; } ) );
+		return array( 'rows' => $rows, 'total' => count( $rows ), 'active' => $filled, 'open' => count( array_filter( $rows, function ( $r ) { return 'open' === $r['status']; } ) ) );
+	}
+}
