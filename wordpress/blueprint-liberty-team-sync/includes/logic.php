@@ -102,7 +102,7 @@ if ( ! defined( 'BLTS_LOGIC' ) ) {
 			'status'        => in_array( $t['status'] ?? '', array( 'on-track', 'needs-help', 'paused' ), true ) ? $t['status'] : '',
 			// 0.49.0: which legislatures the team watches, like "KS-legislature" or "US-congress" (capital stars).
 			'watches'       => array_values( array_filter( array_map( 'strval', (array) ( $t['watches'] ?? array() ) ), function ( $w ) {
-				return (bool) preg_match( '/^([A-Z]{2}-legislature|US-congress)$/', $w ); // 0.49.2: Congress too
+				return (bool) preg_match( '/^([A-Z]{2}-legislature|US-congress|US-senate|US-house|US-dept-[a-z]+)$/', $w ); // 0.49.2: Congress too
 			} ) ),
 		);
 	}
@@ -1405,6 +1405,51 @@ if ( ! function_exists( 'blts_team_is_active' ) ) {
 			}
 		}
 		return false;
+	}
+}
+
+if ( ! function_exists( 'blts_national_rows' ) ) {
+	/** 0.49.2: the national capital list (James, 2026-12-30): the 15 department heads in line-of-succession order, then Congress by chamber. key => label. */
+	function blts_national_rows() {
+		return array(
+			'US-dept-state'          => 'Secretary of State',
+			'US-dept-treasury'       => 'Secretary of the Treasury',
+			'US-dept-war'            => 'Secretary of War (Defense)',
+			'US-dept-justice'        => 'Attorney General (Justice)',
+			'US-dept-interior'       => 'Secretary of the Interior',
+			'US-dept-agriculture'    => 'Secretary of Agriculture',
+			'US-dept-commerce'       => 'Secretary of Commerce',
+			'US-dept-labor'          => 'Secretary of Labor',
+			'US-dept-hhs'            => 'Secretary of Health and Human Services',
+			'US-dept-hud'            => 'Secretary of Housing and Urban Development',
+			'US-dept-transportation' => 'Secretary of Transportation',
+			'US-dept-energy'         => 'Secretary of Energy',
+			'US-dept-education'      => 'Secretary of Education',
+			'US-dept-va'             => 'Secretary of Veterans Affairs',
+			'US-dept-dhs'            => 'Secretary of Homeland Security',
+			'US-senate'              => 'U.S. Senate',
+			'US-house'               => 'U.S. House of Representatives',
+		);
+	}
+}
+
+if ( ! function_exists( 'blts_watch_keys' ) ) {
+	/**
+	 * 0.49.2: what one "watches" value counts toward. "KS-legislature" => KS. "US-congress" => the DC star and both chambers.
+	 * "US-senate" / "US-house" => the DC star and that chamber. "US-dept-war" => that department's row only.
+	 */
+	function blts_watch_keys( $w ) {
+		$w = (string) $w;
+		if ( preg_match( '/^([A-Z]{2})-legislature$/', $w, $m ) ) {
+			return 'US' === $m[1] ? array() : array( $m[1] );
+		}
+		if ( 'US-congress' === $w ) {
+			return array( 'US', 'US-senate', 'US-house' );
+		}
+		if ( in_array( $w, array( 'US-senate', 'US-house' ), true ) ) {
+			return array( 'US', $w );
+		}
+		return array_key_exists( $w, blts_national_rows() ) ? array( $w ) : array();
 	}
 }
 

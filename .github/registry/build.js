@@ -47,7 +47,7 @@ function buildEntry(folder, activity, discussions, today, work) {
     bills: Array.isArray(t.bills) ? t.bills.map((b) => ({ id: String(b.id), stages: Array.isArray(b.stages) ? b.stages : [] })) : [],
     seats: Number.isInteger(t.seats) ? t.seats : null,
     not_covered: typeof t.not_covered === 'string' ? t.not_covered : '',
-    watches: Array.isArray(t.watches) ? t.watches.filter((w) => /^([A-Z]{2}-legislature|US-congress)$/.test(w)) : [],
+    watches: Array.isArray(t.watches) ? t.watches.filter((w) => /^([A-Z]{2}-legislature|US-congress|US-senate|US-house|US-dept-[a-z]+)$/.test(w)) : [],
     story: folder.story,
     calendar: upcoming(folder.calendar, today),
     state: folder.state || null,

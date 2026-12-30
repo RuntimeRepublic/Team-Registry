@@ -114,8 +114,9 @@ add_shortcode( 'blts_map', function () {
 	}
 	// 0.48.2: the legend and the county list sit in the dark card with the map (they were light gray on the light page).
 	$h .= '<div class="blts-mapcard">' . blts_map_html( array(), $full, $opts ) . '<p class="blts-mapnote">Counts only; no one is named.</p></div>';
+	$h .= blts_national_card_html(); // 0.49.2
 	$h .= '<p class="muted">Every team and its details: <a href="' . esc_url( home_url( '/team-registry/' ) ) . '">Team Registry</a>.</p>';
-	return $h . '<style>.blts-mapbar{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;background:#0f1a30;color:#e8edf7;border:1px solid #33497a;border-radius:10px;padding:8px 14px;margin:0 0 10px}.blts-mapbar h2{margin:0;color:#D4A017!important;font-size:22px}.blts-mapbar a{color:#D4A017!important}.blts-mapcard{background:#0f1a30;color:#e8edf7;border:1px solid #33497a;border-radius:10px;padding:10px 12px 6px}.blts-mapcard,.blts-mapcard p,.blts-mapcard li,.blts-mapcard span,.blts-mapcard small,.blts-mapcard .muted{color:#e8edf7!important;opacity:1!important}.blts-mapcard a{color:#D4A017!important}.blts-mapnote{margin:6px 0 4px;font-size:13px}</style></div>';
+	return $h . '<style>.blts-mapbar{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;background:#0f1a30;color:#e8edf7;border:1px solid #33497a;border-radius:10px;padding:8px 14px;margin:0 0 10px}.blts-mapbar h2{margin:0;color:#D4A017!important;font-size:22px}.blts-mapbar a{color:#D4A017!important}.blts-mapcard{background:#0f1a30;color:#e8edf7;border:1px solid #33497a;border-radius:10px;padding:10px 12px 6px}.blts-mapcard,.blts-mapcard p,.blts-mapcard li,.blts-mapcard span,.blts-mapcard small,.blts-mapcard .muted{color:#e8edf7!important;opacity:1!important}.blts-mapcard a{color:#D4A017!important}.blts-mapnote{margin:6px 0 4px;font-size:13px}.blts-nat{margin-top:12px}.blts-nat h3{color:#D4A017!important;margin:0 0 6px}.blts-nat h4{color:#e8edf7!important;margin:8px 0 4px}.blts-nat ul{list-style:none;margin:0;padding:0;columns:2 300px}.blts-nat li{padding:2px 0;break-inside:avoid}.blts-nat .doti{width:20px;height:20px;vertical-align:-5px}</style></div>';
 } );
 
 /* ---------- State capital stars (0.49.0, James 2026-12-30) ---------- */
@@ -152,20 +153,25 @@ function blts_watchers() {
 	$logins = function_exists( 'blts_linked_users' ) ? blts_linked_users() : array();
 	$out    = array();
 	foreach ( ( function_exists( 'blts_teams' ) ? blts_teams() : array() ) as $t ) {
+		// 0.49.2: one team counts once per place it watches (state, the DC star, a chamber or a department).
+		$keys = array();
 		foreach ( (array) ( $t['watches'] ?? array() ) as $w ) {
-			if ( 'US-congress' === (string) $w ) {
-				$m = array( '', 'US' ); // 0.49.2: the national capital
-			} elseif ( ! preg_match( '/^([A-Z]{2})-legislature$/', (string) $w, $m ) ) {
-				continue;
+			$keys = array_merge( $keys, blts_watch_keys( $w ) );
+		}
+		$keys = array_unique( $keys );
+		if ( ! $keys ) {
+			continue;
+		}
+		$tw = array();
+		foreach ( ( function_exists( 'blts_group_team_uids' ) ? blts_group_team_uids( $t['slug'] ) : array() ) as $uid ) {
+			$l = strtolower( (string) ( $logins[ $uid ] ?? '' ) );
+			if ( '' !== $l && isset( $wk[ $l ] ) ) {
+				$tw[] = $wk[ $l ];
 			}
-			$tw = array();
-			foreach ( ( function_exists( 'blts_group_team_uids' ) ? blts_group_team_uids( $t['slug'] ) : array() ) as $uid ) {
-				$l = strtolower( (string) ( $logins[ $uid ] ?? '' ) );
-				if ( '' !== $l && isset( $wk[ $l ] ) ) {
-					$tw[] = $wk[ $l ];
-				}
-			}
-			$out[ $m[1] ] = ( $out[ $m[1] ] ?? 0 ) + ( blts_team_is_active( $tw, $today ) ? 1 : 0 );
+		}
+		$on = blts_team_is_active( $tw, $today ) ? 1 : 0;
+		foreach ( $keys as $k ) {
+			$out[ $k ] = ( $out[ $k ] ?? 0 ) + $on;
 		}
 	}
 	return $out;
@@ -238,6 +244,10 @@ function blts_star_words( $s ) {
 /** The stars layer for the national map. */
 function blts_capital_stars_svg() {
 	$h = '';
+	// 0.49.2: a gold leader line from the DC star to a label in the Atlantic, pointing to the National capital list.
+	$h .= '<a href="#blts-national"><line x1="828" y1="268" x2="902" y2="420" stroke="#D4A017" stroke-width="1.4" vector-effect="non-scaling-stroke"/>'
+		. '<text x="970" y="434" text-anchor="end" font-size="10" font-weight="700" font-family="sans-serif" fill="#D4A017">Washington, DC</text>'
+		. '<text x="970" y="447" text-anchor="end" font-size="8" font-family="sans-serif" fill="#e8edf7">15 departments · Senate · House</text></a>';
 	foreach ( blts_capital_stars() as $st => $c ) {
 		$where = ! empty( $c['nat'] ) ? 'Washington, DC (Congress)' : $c['city'] . ', ' . blts_state_name( $st );
 		$tip   = $where . ': ' . str_replace( 'the legislature', ! empty( $c['nat'] ) ? 'Congress' : 'the legislature', blts_star_words( $c['state'] ) ) . ( 'gold' === $c['state'] ? ' (' . $c['n'] . ( 1 === $c['n'] ? ' team)' : ' teams)' ) : '' );
@@ -253,5 +263,39 @@ function blts_star_legend() {
 	}
 	$h .= '<span><svg class="doti" viewBox="-21 -21 42 42" aria-hidden="true">' . blts_star_shape( 'hollow', 0, true ) . '</svg> National capital (Congress), same rules</span>';
 	return $h . '</p>';
+}
+
+/** 0.49.2: each national row's star: departments are always in session; the Senate and House use Congress's dates. */
+function blts_national_list() {
+	$today = function_exists( 'blts_today' ) ? blts_today() : gmdate( 'Y-m-d' );
+	$sess  = blts_sessions();
+	$watch = blts_watchers();
+	$out   = array();
+	foreach ( blts_national_rows() as $k => $label ) {
+		$n         = (int) ( $watch[ $k ] ?? 0 );
+		$session   = 0 === strpos( $k, 'US-dept-' ) ? array( 'start' => '1789-03-04', 'end' => null ) : ( $sess['US'] ?? null );
+		$out[ $k ] = array( 'label' => $label, 'n' => $n, 'state' => blts_star_state( $session, $today, $n, true ) );
+	}
+	return $out;
+}
+
+/** The "National capital" card under the map: department heads, then Congress by chamber, each with its star in words. */
+function blts_national_card_html() {
+	$rows = blts_national_list();
+	$h    = '<div id="blts-national" class="blts-mapcard blts-nat"><h3>National capital: Washington, DC</h3>';
+	$sec  = function ( $title, $keys ) use ( $rows ) {
+		$o = '<h4>' . esc_html( $title ) . '</h4><ul>';
+		foreach ( $keys as $k ) {
+			$r  = $rows[ $k ];
+			$w  = 'gold' === $r['state'] ? $r['n'] . ( 1 === $r['n'] ? ' team watching' : ' teams watching' ) : str_replace( 'the legislature', 'it', blts_star_words( $r['state'] ) );
+			$o .= '<li><svg class="doti" viewBox="-16 -16 32 32" aria-hidden="true">' . blts_star_shape( $r['state'], $r['n'] ) . '</svg> <b>' . esc_html( $r['label'] ) . '</b>: ' . esc_html( $w ) . '</li>';
+		}
+		return $o . '</ul>';
+	};
+	$dept = array_values( array_filter( array_keys( $rows ), function ( $k ) { return 0 === strpos( $k, 'US-dept-' ); } ) );
+	$h   .= $sec( 'Executive departments (always at work)', $dept );
+	$h   .= $sec( 'Congress, by chamber', array( 'US-senate', 'US-house' ) );
+	$h   .= '<p class="blts-mapnote">Teams opt in with a "watches" line in their team file, for example "US-dept-war" or "US-house". A department with no active team watching shows red. "Secretary of War" is the Department of Defense\'s secondary title (Executive Order 14347, 2025).</p>';
+	return $h . '</div>';
 }
 
