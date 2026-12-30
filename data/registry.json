@@ -494,6 +494,56 @@
       "work": []
     },
     {
+      "slug": "team-california",
+      "name": "Team California",
+      "level": "state",
+      "place": "California",
+      "topics": [
+        "property-tax",
+        "california",
+        "california-legislature"
+      ],
+      "goal": "Watch the California Legislature between elections, bill by bill, and support the county teams in California, starting with Team Riverside County.",
+      "deadline": null,
+      "days_left": null,
+      "repo": "RuntimeRepublic/Team-California",
+      "members_path": "members",
+      "roster": "callsign",
+      "status": "",
+      "activity_path": "data/activity.json",
+      "controls": [
+        "all"
+      ],
+      "record": [],
+      "bills": [],
+      "seats": null,
+      "not_covered": "",
+      "watches": [],
+      "story": [
+        "Team California started December 30, 2026, right after Team Riverside County, to give California members a state team. The Legislature's 2027-28 session has been in session since December 7, 2026, and runs until November 30, 2028, so the capital star is red until a team watches it. First job: pick the committees and bills to watch, and grow county teams across the state. (Draft by Claude for the team to rewrite.)"
+      ],
+      "calendar": [],
+      "state": {
+        "measures": [
+          {
+            "name": "Seats filled",
+            "now": 0,
+            "target": 13,
+            "by": "2027-06-30"
+          },
+          {
+            "name": "County teams in California",
+            "now": 1,
+            "target": 5,
+            "by": "2027-06-30"
+          }
+        ]
+      },
+      "activity": null,
+      "ideas": [],
+      "work": []
+    },
+    {
       "slug": "team-kansas",
       "name": "Team Kansas",
       "level": "state",
