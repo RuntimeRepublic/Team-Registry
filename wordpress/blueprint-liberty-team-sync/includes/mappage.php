@@ -198,13 +198,13 @@ function blts_capital_stars() {
 function blts_star_shape( $state, $n = 0 ) {
 	$pts = array();
 	for ( $i = 0; $i < 10; $i++ ) {
-		$r     = $i % 2 ? 4.4 : 10;
+		$r     = $i % 2 ? 6.6 : 15; // 0.49.1: bigger, so the number inside can be read
 		$a     = -M_PI / 2 + $i * M_PI / 5;
 		$pts[] = round( $r * cos( $a ), 2 ) . ',' . round( $r * sin( $a ), 2 );
 	}
 	$p    = implode( ' ', $pts );
 	$mark = function ( $t, $fill ) {
-		return '<text y="3.6" text-anchor="middle" font-size="' . ( strlen( $t ) > 1 ? 7 : 9 ) . '" font-weight="700" font-family="sans-serif" fill="' . $fill . '">' . esc_html( $t ) . '</text>';
+		return '<text y="4.6" text-anchor="middle" font-size="' . ( strlen( $t ) > 1 ? 10 : 13 ) . '" font-weight="800" font-family="sans-serif" fill="' . $fill . '">' . esc_html( $t ) . '</text>';
 	};
 	switch ( $state ) {
 		case 'gold':
@@ -243,7 +243,7 @@ function blts_capital_stars_svg() {
 function blts_star_legend() {
 	$h = '<p class="dotkey">';
 	foreach ( array( array( 'gold', 2 ), array( 'red', 0 ), array( 'warn', 0 ), array( 'hollow', 0 ), array( 'subdued', 0 ) ) as $k ) {
-		$h .= '<span><svg class="doti" viewBox="-11 -11 22 22" aria-hidden="true">' . blts_star_shape( $k[0], $k[1] ) . '</svg> ' . esc_html( 'gold' === $k[0] ? 'Teams watching (number of teams)' : blts_star_words( $k[0] ) ) . '</span>';
+		$h .= '<span><svg class="doti" viewBox="-16 -16 32 32" aria-hidden="true">' . blts_star_shape( $k[0], $k[1] ) . '</svg> ' . esc_html( 'gold' === $k[0] ? 'Teams watching (number of teams)' : blts_star_words( $k[0] ) ) . '</span>';
 	}
 	return $h . '</p>';
 }
