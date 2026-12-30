@@ -368,6 +368,27 @@ add_action( 'wp_footer', function () {
 			g.innerHTML = '<a href="https://github.com/signup" target="_blank" rel="noopener" style="display:inline-block;margin:6px 8px 6px 0;padding:8px 16px;background:#D4A017;color:#1B2A4A!important;border-radius:6px;font-weight:700;text-decoration:none!important">Create my free GitHub account \u2197</a>'
 				+ '<span style="font-size:14px">Opens in a new tab. Use the same email as here, then come back and type your new GitHub username in the box above.</span>';
 			h.insertAdjacentElement('afterend', g);
+			// 0.47.0: the 74-second "Why You Need GitHub" video, above the box, while the box is empty.
+			var v = document.createElement('div');
+			v.className = 'blts-gh-video';
+			v.style.cssText = 'max-width:560px;margin:0 0 12px';
+			var t = document.createElement('p');
+			t.style.cssText = 'margin:0 0 6px;font-weight:700';
+			t.textContent = 'Why do I need GitHub? Watch this first (74 seconds).';
+			var w = document.createElement('div');
+			w.style.cssText = 'position:relative;padding-top:56.25%;border:2px solid #1B2A4A;border-radius:6px;overflow:hidden';
+			var f = document.createElement('iframe');
+			f.src = <?php echo wp_json_encode( BLTS_GH_VIDEO_EMBED ); ?>;
+			f.title = 'Why You Need GitHub to Join a Team';
+			f.loading = 'lazy';
+			f.allow = 'accelerometer; encrypted-media; gyroscope; picture-in-picture; web-share';
+			f.setAttribute('allowfullscreen', '');
+			f.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+			f.style.cssText = 'position:absolute;top:0;left:0;width:100%;height:100%;border:0';
+			w.appendChild(f);
+			v.appendChild(t);
+			v.appendChild(w);
+			box.insertBefore(v, box.firstChild);
 		}
 		var note = <?php echo wp_json_encode( $note ); ?>;
 		if (note) {
