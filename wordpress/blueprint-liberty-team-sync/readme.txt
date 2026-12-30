@@ -146,6 +146,8 @@ Install: Plugins > Add New > Upload Plugin > choose blueprint-liberty-team-sync.
 
 0.41.2: Private team repos (James, 2026-12-29). When GitHub answers 401, 403 or 404, Team Sync tries once more with a read-only fine-grained token from wp-config.php (define BLTS_TEAMS_TOKEN; Contents: read on the private team repos only). Public repos are still read without a key. The token is sent only to api.github.com and raw.githubusercontent.com.
 
+0.52.0: Riverside County, California gets local stars: the county seat, all 28 city halls and all 23 school district offices (9 marked approximate). New watch value for school districts that have names instead of numbers, like "CA-school-riverside-unified". Open it at /map/?st=CA&county=riverside.
+
 0.51.2: Fix: pages were blank for admins (0.51.1 reused a variable name in the Teams menu and broke the header).
 
 0.51.1: Admins see every state with a team, member or member at large in the Teams menu's "Working on" picker, plus an "All states" choice. States with members but no team say so.

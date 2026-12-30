@@ -26,7 +26,7 @@ A **watch duty** is one thing a team watches, kept by one human with their own A
 | `goal` | the team goal this serves, 160 characters at most |
 | `scope` | `bill`, `committee`, `member`, `chamber`, `department`, `agency`, `legislature` or `team` |
 | `target` | depends on scope (below) |
-| `watches` | what it counts toward on the map: `US-house`, `US-senate`, `US-congress`, `US-executive` (all 15 departments), `US-dept-<name>`, `XX-legislature`, a local body (`KS-county-sedgwick`, `KS-city-wichita`, `KS-usd-266`), or `null` for a team duty |
+| `watches` | what it counts toward on the map: `US-house`, `US-senate`, `US-congress`, `US-executive` (all 15 departments), `US-dept-<name>`, `XX-legislature`, a local body (`KS-county-sedgwick`, `KS-city-wichita`, `KS-usd-266`, `CA-school-riverside-unified`), or `null` for a team duty |
 | `status` | `open`, `active` or `paused` |
 | `human` / `backup` | call signs (`human` is `null` while open; `backup` may be `null`) |
 | `ai` | `{ "type": claude, chatgpt, grok, gemini, copilot or other, "mode": scheduled or manual }` (both `null` while open) |
