@@ -223,7 +223,7 @@ function blts_finish_html( $uid ) {
 		$h .= '<li class="' . ( $s[2] ? 'is-done' : 'is-open' ) . '"><span class="blts-mark" aria-hidden="true">' . ( $s[2] ? blts_mark( true ) : blts_mark( false ) ) . '</span> ' . esc_html( $s[1] ) . ( $s[2] ? ' <span class="screen-reader-text">(done)</span>' : '' );
 		if ( $s[0] === $f['next'] && isset( $help[ $s[0] ] ) ) {
 			$x  = $help[ $s[0] ];
-			$h .= '<div class="blts-next">' . ( 'github' === $s[0] ? blts_gh_video_html() : '' )
+			$h .= '<div class="blts-next">' . ( 'github' === $s[0] && ! blts_on_github_edit_page() ? blts_gh_video_html() : '' )
 				. '<p>' . esc_html( $x[2] ) . '</p><a class="blts-btn" href="' . esc_url( $x[1] ) . '"'
 				. ( 'github' === $s[0] ? ' target="_blank" rel="noopener"' : '' ) . '>' . esc_html( $x[0] ) . ( 'github' === $s[0] ? ' &#8599;' : '' ) . '</a></div>';
 		}
