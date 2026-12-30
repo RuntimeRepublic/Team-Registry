@@ -101,21 +101,19 @@ add_shortcode( 'blts_map', function () {
 	$full = is_user_logged_in() && function_exists( 'blts_is_team_member' ) && blts_is_team_member( get_current_user_id() );
 	$sts  = blts_map_state_list();
 	$h    = blts_css() . blts_page_css() . '<div class="blts blts-mappage">';
-	$h   .= '<div class="blts-mapbar"><h2 style="margin:0">' . esc_html( '' !== $name ? $name : 'United States' ) . '</h2>';
-	$h   .= '<label>Show: <select onchange="if(this.value){location.href=this.value}">';
-	$h   .= '<option value="' . esc_url( blts_map_page_url() ) . '"' . selected( $st, '', false ) . '>United States</option>';
-	foreach ( $sts as $code => $row ) {
-		$h .= '<option value="' . esc_url( blts_map_page_url( $code ) ) . '"' . selected( $st, $code, false ) . '>' . esc_html( $row['name'] . ' (' . blts_map_counts_text( $row ) . ')' ) . '</option>';
+	// 0.48.1: the heading sits in the dark map card (it was white on the light page), and the map's own
+	// Country / State pickers do the choosing, so there is no second picker here.
+	$h   .= '<div class="blts-mapbar"><h2>' . esc_html( '' !== $name ? $name : 'United States' ) . '</h2>';
+	if ( '' !== $st && isset( $sts[ $st ] ) ) {
+		$h .= '<span>' . esc_html( blts_map_counts_text( $sts[ $st ] ) ) . '</span> <a href="' . esc_url( blts_map_page_url() ) . '">Whole country</a>';
 	}
-	$h .= '</select></label></div>';
+	$h .= '</div>';
 	$opts = array( 'uids' => function_exists( 'blts_team_member_uids' ) ? blts_team_member_uids() : array(), 'white' => true );
 	if ( '' !== $st ) {
 		$opts['team'] = array( 'level' => 'state', 'place' => $name, 'slug' => '' );
 	}
 	$h .= blts_map_html( array(), $full, $opts );
-	if ( '' !== $st && isset( $sts[ $st ] ) ) {
-		$h .= '<p class="muted">' . esc_html( $name . ': ' . blts_map_counts_text( $sts[ $st ] ) . '. Counts only; no one is named.' ) . '</p>';
-	}
+	$h .= '<p class="muted">Counts only; no one is named.</p>';
 	$h .= '<p class="muted">Every team and its details: <a href="' . esc_url( home_url( '/team-registry/' ) ) . '">Team Registry</a>.</p>';
-	return $h . '<style>.blts-mapbar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin:0 0 10px}.blts-mapbar select{padding:4px 8px}</style></div>';
+	return $h . '<style>.blts-mapbar{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;background:#0f1a30;color:#e8edf7;border:1px solid #33497a;border-radius:10px;padding:8px 14px;margin:0 0 10px}.blts-mapbar h2{margin:0;color:#D4A017!important;font-size:22px}.blts-mapbar a{color:#D4A017!important}</style></div>';
 } );

@@ -146,6 +146,8 @@ Install: Plugins > Add New > Upload Plugin > choose blueprint-liberty-team-sync.
 
 0.41.2: Private team repos (James, 2026-12-29). When GitHub answers 401, 403 or 404, Team Sync tries once more with a read-only fine-grained token from wp-config.php (define BLTS_TEAMS_TOKEN; Contents: read on the private team repos only). Public repos are still read without a key. The token is sent only to api.github.com and raw.githubusercontent.com.
 
+0.48.1: The Map page is one full-width column (no sidebar), its heading sits in a dark bar so it can be read, and the extra state picker is gone (the map has its own).
+
 0.48.0: The header's Map icon opens a new Map page (made once by the plugin: title "Map", slug "map", shortcode [blts_map]) with the national map first. The Map panel lists United States, then every state with a team or a member, with counts only. ?st=KS zooms the map to one state.
 
 0.47.3: On the profile edit page the video shows once (above the GitHub username box), not again in the finish-line panel below the form.
