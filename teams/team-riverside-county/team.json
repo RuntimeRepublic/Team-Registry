@@ -1,0 +1,23 @@
+{
+  "format": "team-file/2",
+  "slug": "team-riverside-county",
+  "name": "Team Riverside County",
+  "level": "county",
+  "place": "Riverside County, California",
+  "topics": [
+    "property-tax",
+    "california",
+    "riverside-county"
+  ],
+  "goal": "Watch the Riverside County Board of Supervisors, city councils and school boards between elections, and get the Riverside County property tax report to Level 2, Verified.",
+  "deadline": "2027-03-31",
+  "repo": "RuntimeRepublic/Team-CA-Riverside-County",
+  "members_path": "members",
+  "roster": "callsign",
+  "activity_path": "data/activity.json",
+  "approved": "2026-12-30",
+  "controls": [
+    "all"
+  ],
+  "record": []
+}
