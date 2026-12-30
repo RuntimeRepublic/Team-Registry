@@ -203,7 +203,9 @@ function blts_gh_video_html() {
 		. '<iframe src="' . esc_url( BLTS_GH_VIDEO_EMBED ) . '" title="Why You Need GitHub to Join a Team" loading="lazy"'
 		. ' allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen'
 		. ' referrerpolicy="strict-origin-when-cross-origin" style="position:absolute;top:0;left:0;width:100%;height:100%;border:0"></iframe>'
-		. '</div></div>';
+		. '</div>'
+		. '<p style="margin:6px 0 0;font-size:14px">Video won\'t play? <a href="' . esc_url( BLTS_GH_VIDEO_WATCH ) . '" target="_blank" rel="noopener" style="color:#D4A017!important;font-weight:700">Watch it on YouTube &#8599;</a></p>'
+		. '</div>';
 }
 
 function blts_finish_html( $uid ) {
@@ -401,6 +403,18 @@ add_action( 'wp_footer', function () {
 			w.appendChild(f);
 			v.appendChild(t);
 			v.appendChild(w);
+			// 0.47.2: a plain link under the player, for when YouTube blocks the embed (bot check, ad blockers).
+			var y = document.createElement('p');
+			y.style.cssText = 'margin:6px 0 0;font-size:14px';
+			y.appendChild(document.createTextNode('Video won\u2019t play? '));
+			var ya = document.createElement('a');
+			ya.href = <?php echo wp_json_encode( BLTS_GH_VIDEO_WATCH ); ?>;
+			ya.target = '_blank';
+			ya.rel = 'noopener';
+			ya.style.cssText = 'color:#D4A017;font-weight:700';
+			ya.textContent = 'Watch it on YouTube \u2197';
+			y.appendChild(ya);
+			v.appendChild(y);
 			box.insertBefore(v, box.firstChild);
 		}
 		var note = <?php echo wp_json_encode( $note ); ?>;
