@@ -40,7 +40,7 @@ function teamProblems(t, slug) {
   if (t.record !== undefined && !stages(t.record)) out.push('record: the Runtime stages the team has worked on, numbers 1 to 5 (1 Tax once, 2 Spend once, 3 Answer every 4 months, 4 Clawback, 5 See it all).');
   if (t.bills !== undefined && (!Array.isArray(t.bills) || t.bills.some((b) => !b || !b.id || String(b.id).length > 40 || (b.stages !== undefined && !stages(b.stages))))) out.push('bills: a list like [{ "id": "H.R. 25", "stages": [1] }]; id up to 40 characters, stages 1 to 5.');
   if (t.seats !== undefined && !(Number.isInteger(t.seats) && t.seats >= 1 && t.seats <= 50)) out.push('seats: the team\'s seat limit, a whole number from 1 to 50.');
-  if (t.watches !== undefined && (!Array.isArray(t.watches) || t.watches.some((w) => !/^[A-Z]{2}-legislature$/.test(w)))) out.push('watches: a list like ["KS-legislature"] (two-letter state code, then -legislature). It turns that capital\'s star gold on the map while the team is active.');
+  if (t.watches !== undefined && (!Array.isArray(t.watches) || t.watches.some((w) => !/^([A-Z]{2}-legislature|US-congress|US-senate|US-house|US-dept-[a-z]+)$/.test(w)))) out.push('watches: a list like ["KS-legislature"] (two-letter state code, then -legislature). It turns that capital\'s star gold on the map while the team is active.');
   if (t.not_covered !== undefined && (typeof t.not_covered !== 'string' || t.not_covered.length > 160)) out.push('not_covered: one honest line, 160 characters at most, on what the team\'s work doesn\'t fix.');
   return out;
 }

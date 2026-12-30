@@ -8,6 +8,9 @@
     "fairtax",
     "federal-taxes"
   ],
+  "watches": [
+    "US-congress"
+  ],
   "goal": "Pass the FairTax (H.R. 25, and its new number in the 120th Congress) by April 15, 2028.",
   "deadline": "2028-04-15",
   "seasons": [
