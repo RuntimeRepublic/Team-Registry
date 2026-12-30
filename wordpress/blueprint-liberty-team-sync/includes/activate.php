@@ -60,3 +60,10 @@ add_action( 'bp_before_profile_edit_content', function () {
 		. 'Step 2: check your ZIP code and your County, State below (we filled in the county from your ZIP; change it if it is wrong), then click <strong>Save Changes</strong>. Only you can see them.'
 		. '</div>';
 } );
+
+// 0.46.1: the activation page said "Please provide a valid activation key." even when the key from the
+// email was already filled in, which read like an error. Say what to do instead.
+add_filter( 'gettext_buddypress', function ( $t, $text ) {
+	return 'Please provide a valid activation key.' === $text
+		? 'Almost done! Click Activate to turn on your account. (If the box below is empty, paste the key from your email.)' : $t;
+}, 10, 2 );
