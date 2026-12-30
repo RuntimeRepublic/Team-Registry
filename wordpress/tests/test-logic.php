@@ -306,4 +306,19 @@ check( 'districts: blank county gets the fallback, no state', blts_district_look
 $real = json_decode( file_get_contents( __DIR__ . '/../blueprint-liberty-team-sync/assets/district-lookups.json' ), true );
 check( 'districts: lookup file parses, every link is https', is_array( $real ) && 0 === strpos( $real['fallback']['url'], 'https://' ) && array_reduce( $real['states'], function ( $ok, $e ) { return $ok && 0 === strpos( $e['url'], 'https://' ); }, true ) );
 
+// 0.55.0 team votes
+$R = array( 'a', 'b', 'c', 'd' ); $o = 1000000; $d = 86400;
+$v1 = blts_vote_tally( array( array( 'login' => 'A', 'choice' => 'yes', 'at' => $o + 10 ), array( 'login' => 'b', 'choice' => 'yes', 'at' => $o + 20 ) ), $R, $o, $o + 3 * $d );
+check( 'votes: open for 7 days, counts, half needed', $v1['open'] && 2 === $v1['yes'] && 2 === $v1['needed'] && 4 === $v1['days_left'] && 'open' === $v1['result'] );
+$v2 = blts_vote_tally( array( array( 'login' => 'a', 'choice' => 'yes', 'at' => $o + 10 ), array( 'login' => 'b', 'choice' => 'no', 'at' => $o + 20 ) ), $R, $o, $o + 8 * $d );
+check( 'votes: a tie does not pass', ! $v2['open'] && 'failed' === $v2['result'] && 'tie' === $v2['reason'] );
+$v3 = blts_vote_tally( array( array( 'login' => 'a', 'choice' => 'yes', 'at' => $o + 10 ) ), $R, $o, $o + 8 * $d );
+check( 'votes: fewer than half voting does not pass', 'failed' === $v3['result'] && 'not enough members voted' === $v3['reason'] );
+$v4 = blts_vote_tally( array( array( 'login' => 'a', 'choice' => 'no', 'at' => $o + 10 ), array( 'login' => 'a', 'choice' => 'yes', 'at' => $o + 50 ), array( 'login' => 'b', 'choice' => 'yes', 'at' => $o + 20 ), array( 'login' => 'zed', 'choice' => 'no', 'at' => $o + 20 ), array( 'login' => 'c', 'choice' => 'no', 'at' => $o + 8 * $d ) ), $R, $o, $o + 9 * $d );
+check( 'votes: latest vote counts, outsiders and late votes ignored, passes', 'passed' === $v4['result'] && 2 === $v4['yes'] && 0 === $v4['no'] && 'yes' === $v4['choices']['a'] );
+$v5 = blts_vote_tally( array( array( 'login' => 'a', 'choice' => 'yes', 'at' => $o + 10 ), array( 'login' => 'b', 'choice' => 'yes', 'at' => $o + 2 * $d ) ), $R, $o, $o + $d + 5, $o + $d );
+check( 'votes: closing the issue ends the vote early', ! $v5['open'] && 1 === $v5['voters'] );
+check( 'votes: title parse', blts_vote_title( '[team-america] Vote: Adopt the Kansas watch' ) === array( 'team-america', 'Adopt the Kansas watch' ) && null === blts_vote_title( 'Vote: no team' ) );
+check( 'votes: marker parse', blts_vote_marker( "x\n<!-- blts-vote login=JHodges07 choice=no -->" ) === array( 'login' => 'jhodges07', 'choice' => 'no' ) && null === blts_vote_marker( '<!-- blts-vote login=bad_name choice=yes -->' ) );
+
 exit( $fail ? 1 : 0 );
