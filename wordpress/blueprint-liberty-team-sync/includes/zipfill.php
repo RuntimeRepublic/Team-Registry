@@ -52,7 +52,8 @@ add_action( 'wp_footer', function () {
 		function go(){
 			if(data){fill();return}
 			if(busy)return;busy=true;
-			fetch(<?php echo wp_json_encode( $src ); ?>,{credentials:'omit'}).then(function(r){return r.json()}).then(function(j){data=j;fill()}).catch(function(){note.textContent='Please type your county and state.'});
+			// 0.44.1: send the site's own cookies (same-origin), so SiteGround's bot check lets the request through.
+			fetch(<?php echo wp_json_encode( $src ); ?>,{credentials:'same-origin',cache:'force-cache'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){if(!j||!j.z)throw 0;data=j;fill()}).catch(function(){busy=false;note.textContent='Please type your county and state.'});
 		}
 		z.addEventListener('input',go);z.addEventListener('change',go);
 		if((z.value||'').replace(/\D/g,'').length===5)go();
