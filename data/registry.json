@@ -262,7 +262,8 @@
       "seats": 9,
       "not_covered": "H.R. 25 doesn't touch spending, debt or property tax; teams on the other Runtime stages finish the job.",
       "watches": [
-        "US-congress"
+        "US-congress",
+        "US-executive"
       ],
       "story": [
         "Team America formed in November 2026 around one goal: pass the FairTax by April 15, 2028. The FairTax (H.R. 25 in the 119th Congress) would replace the federal income tax, payroll taxes and the IRS with one national sales tax and a monthly prebate. It has been introduced in Congress for more than twenty years and has never come to a vote.",
