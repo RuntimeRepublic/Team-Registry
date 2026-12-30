@@ -146,6 +146,8 @@ Install: Plugins > Add New > Upload Plugin > choose blueprint-liberty-team-sync.
 
 0.41.2: Private team repos (James, 2026-12-29). When GitHub answers 401, 403 or 404, Team Sync tries once more with a read-only fine-grained token from wp-config.php (define BLTS_TEAMS_TOKEN; Contents: read on the private team repos only). Public repos are still read without a key. The token is sent only to api.github.com and raw.githubusercontent.com.
 
+0.51.2: Fix: pages were blank for admins (0.51.1 reused a variable name in the Teams menu and broke the header).
+
 0.51.1: Admins see every state with a team, member or member at large in the Teams menu's "Working on" picker, plus an "All states" choice. States with members but no team say so.
 
 0.51.0: County views show a star for the county seat, every city hall and every school district office (Sedgwick County first: 1 + 20 + 10), red with "!" until a team watches, gold with the number of teams. New watch values like "KS-county-sedgwick", "KS-city-wichita", "KS-usd-266". The Map menu lists counties with a team or member under their state, and /map/?st=KS&county=sedgwick opens the county view.
