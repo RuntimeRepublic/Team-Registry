@@ -102,7 +102,7 @@ if ( ! defined( 'BLTS_LOGIC' ) ) {
 			'status'        => in_array( $t['status'] ?? '', array( 'on-track', 'needs-help', 'paused' ), true ) ? $t['status'] : '',
 			// 0.49.0: which legislatures the team watches, like "KS-legislature" or "US-congress" (capital stars).
 			'watches'       => array_values( array_filter( array_map( 'strval', (array) ( $t['watches'] ?? array() ) ), function ( $w ) {
-				return (bool) preg_match( '/^([A-Z]{2}-legislature|US-congress|US-senate|US-house|US-dept-[a-z]+)$/', $w ); // 0.49.2: Congress too
+				return (bool) preg_match( '/^([A-Z]{2}-legislature|US-congress|US-executive|US-senate|US-house|US-dept-[a-z]+)$/', $w ); // 0.49.2: Congress too
 			} ) ),
 		);
 	}
@@ -1435,7 +1435,7 @@ if ( ! function_exists( 'blts_national_rows' ) ) {
 
 if ( ! function_exists( 'blts_watch_keys' ) ) {
 	/**
-	 * 0.49.2: what one "watches" value counts toward. "KS-legislature" => KS. "US-congress" => the DC star and both chambers.
+	 * 0.49.2: what one "watches" value counts toward. "KS-legislature" => KS. "US-congress" => the DC star and both chambers. "US-executive" => the DC star and all 15 departments.
 	 * "US-senate" / "US-house" => the DC star and that chamber. "US-dept-war" => that department's row only.
 	 */
 	function blts_watch_keys( $w ) {
@@ -1445,6 +1445,9 @@ if ( ! function_exists( 'blts_watch_keys' ) ) {
 		}
 		if ( 'US-congress' === $w ) {
 			return array( 'US', 'US-senate', 'US-house' );
+		}
+		if ( 'US-executive' === $w ) { // 0.49.4: the whole executive branch = all 15 department rows
+			return array_merge( array( 'US' ), array_values( array_filter( array_keys( blts_national_rows() ), function ( $k ) { return 0 === strpos( $k, 'US-dept-' ); } ) ) );
 		}
 		if ( in_array( $w, array( 'US-senate', 'US-house' ), true ) ) {
 			return array( 'US', $w );
