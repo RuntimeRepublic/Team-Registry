@@ -146,6 +146,8 @@ Install: Plugins > Add New > Upload Plugin > choose blueprint-liberty-team-sync.
 
 0.41.2: Private team repos (James, 2026-12-29). When GitHub answers 401, 403 or 404, Team Sync tries once more with a read-only fine-grained token from wp-config.php (define BLTS_TEAMS_TOKEN; Contents: read on the private team repos only). Public repos are still read without a key. The token is sent only to api.github.com and raw.githubusercontent.com.
 
+0.49.4: New watch value "US-executive" covers all 15 executive departments. Team America now watches Congress and the executive branch.
+
 0.49.3: Run now (and every plugin update) reloads the session dates and Map menu counts, so a new state or Congress in data/sessions.json shows right away instead of after 6 hours.
 
 0.49.2: Washington, DC shows as the national capital: a star in a gold ring, with the same rules for Congress (session dates in data/sessions.json as "US"; teams opt in with "watches": ["US-congress"]; Team America is first). A gold leader line runs from the DC star to a "Washington, DC" label in the Atlantic, and a National capital card under the map lists the 15 department heads (always at work: red until a team watches, gold with a number when one does) and then Congress by chamber (Senate, House). Teams opt in with "US-dept-war", "US-senate", "US-house" and the like; "US-congress" counts for both chambers. The Map page title reads "United States – Teams and Robots" (or the state name).

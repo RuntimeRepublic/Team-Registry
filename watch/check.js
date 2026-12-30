@@ -23,7 +23,7 @@ const CADENCES = ['daily', 'weekly'];
 const NEWSLETTER = ['lead', 'on-board', 'committee', 'washington', 'action', 'none'];
 const SIGNALS = ['progress', 'setback', 'watch', 'action'];
 const STATUS = ['open', 'active', 'paused'];
-const WATCHES = /^([A-Z]{2}-legislature|US-congress|US-senate|US-house|US-dept-[a-z]+)$/;
+const WATCHES = /^([A-Z]{2}-legislature|US-congress|US-executive|US-senate|US-house|US-dept-[a-z]+)$/;
 const CALLSIGN = /^[A-Za-z0-9]{3,20}$/;
 const SLUG = /^[a-z0-9](?:[a-z0-9-]{0,78}[a-z0-9])?$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -51,7 +51,7 @@ function checkDuty(d) {
     const t = d.target || {};
     for (const k of SCOPES[d.scope]) if (t[k] === undefined || t[k] === '') e.push(`target.${k} is required for scope "${d.scope}".`);
   }
-  if (d.watches !== null && !WATCHES.test(d.watches || '')) e.push('watches: like "US-house", "US-senate", "US-congress", "US-dept-treasury" or "KS-legislature", or null for a team duty.');
+  if (d.watches !== null && !WATCHES.test(d.watches || '')) e.push('watches: like "US-house", "US-senate", "US-congress", "US-executive", "US-dept-treasury" or "KS-legislature", or null for a team duty.');
   if (!STATUS.includes(d.status)) e.push(`status must be one of: ${STATUS.join(', ')}.`);
   if (d.status === 'open') {
     if (d.human !== null) e.push('an open duty has "human": null until an active member takes it.');
