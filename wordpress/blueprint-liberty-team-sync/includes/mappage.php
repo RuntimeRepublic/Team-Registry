@@ -112,8 +112,8 @@ add_shortcode( 'blts_map', function () {
 	if ( '' !== $st ) {
 		$opts['team'] = array( 'level' => 'state', 'place' => $name, 'slug' => '' );
 	}
-	$h .= blts_map_html( array(), $full, $opts );
-	$h .= '<p class="muted">Counts only; no one is named.</p>';
+	// 0.48.2: the legend and the county list sit in the dark card with the map (they were light gray on the light page).
+	$h .= '<div class="blts-mapcard">' . blts_map_html( array(), $full, $opts ) . '<p class="blts-mapnote">Counts only; no one is named.</p></div>';
 	$h .= '<p class="muted">Every team and its details: <a href="' . esc_url( home_url( '/team-registry/' ) ) . '">Team Registry</a>.</p>';
-	return $h . '<style>.blts-mapbar{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;background:#0f1a30;color:#e8edf7;border:1px solid #33497a;border-radius:10px;padding:8px 14px;margin:0 0 10px}.blts-mapbar h2{margin:0;color:#D4A017!important;font-size:22px}.blts-mapbar a{color:#D4A017!important}</style></div>';
+	return $h . '<style>.blts-mapbar{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;background:#0f1a30;color:#e8edf7;border:1px solid #33497a;border-radius:10px;padding:8px 14px;margin:0 0 10px}.blts-mapbar h2{margin:0;color:#D4A017!important;font-size:22px}.blts-mapbar a{color:#D4A017!important}.blts-mapcard{background:#0f1a30;color:#e8edf7;border:1px solid #33497a;border-radius:10px;padding:10px 12px 6px}.blts-mapcard,.blts-mapcard p,.blts-mapcard li,.blts-mapcard span,.blts-mapcard small,.blts-mapcard .muted{color:#e8edf7!important;opacity:1!important}.blts-mapcard a{color:#D4A017!important}.blts-mapnote{margin:6px 0 4px;font-size:13px}</style></div>';
 } );
