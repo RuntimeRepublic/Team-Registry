@@ -134,18 +134,28 @@ function blts_teams_panel( $it ) {
 			$sts[ $s ] = true;
 		}
 	}
+	// 0.51.1 (James): an admin sees every state with a team, a member or a member at large, and an "All states" choice.
+	$admin = current_user_can( 'manage_options' );
+	if ( $admin && function_exists( 'blts_map_state_list' ) ) {
+		foreach ( blts_map_state_list() as $row ) {
+			$sts[ $row['name'] ] = $sts[ $row['name'] ] ?? false;
+		}
+	}
 	ksort( $sts, SORT_STRING | SORT_FLAG_CASE );
 	$def = '';
 	if ( $uid && function_exists( 'blts_member_county' ) ) {
 		$def = blts_state_name( blts_member_county( $uid )[1] );
 	}
-	if ( ! isset( $sts[ $def ] ) ) {
-		$def = $sts ? array_key_first( $sts ) : '';
+	if ( empty( $sts[ $def ] ) ) {
+		$def = $sts ? (string) array_key_first( array_filter( $sts ) ) : '';
 	}
 	if ( $sts ) {
 		$h .= '<label class="rrpick">Working on: <select class="rrstate" data-def="' . esc_attr( $def ) . '">';
-		foreach ( array_keys( $sts ) as $s ) {
-			$h .= '<option value="' . esc_attr( $s ) . '"' . selected( $s, $def, false ) . '>' . esc_html( $s ) . '</option>';
+		if ( $admin ) {
+			$h .= '<option value="*">All states</option>';
+		}
+		foreach ( $sts as $s => $has ) {
+			$h .= '<option value="' . esc_attr( $s ) . '"' . selected( $s, $def, false ) . '>' . esc_html( $s . ( $has ? '' : ' (members, no team yet)' ) ) . '</option>';
 		}
 		$h .= '</select></label>';
 	}
@@ -316,7 +326,7 @@ add_action( 'wp_body_open', function () {
 		// 0.43.0: Teams menu state picker; the pick is remembered in this browser.
 		var pick=nav.querySelector('.rrstate');
 		if(pick){
-			var show=function(st){nav.querySelectorAll('.rrteams li[data-st]').forEach(function(li){var v=li.getAttribute('data-st');li.classList.toggle('rrhide',v!==''&&v!==st)})};
+			var show=function(st){nav.querySelectorAll('.rrteams li[data-st]').forEach(function(li){var v=li.getAttribute('data-st');li.classList.toggle('rrhide',st!=='*'&&v!==''&&v!==st)})};
 			var saved='';try{saved=localStorage.getItem('rrState')||''}catch(x){}
 			if(saved&&pick.querySelector('option[value="'+saved.replace(/"/g,'')+'"]'))pick.value=saved;
 			show(pick.value);
