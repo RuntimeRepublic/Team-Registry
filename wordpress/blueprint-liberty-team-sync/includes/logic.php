@@ -102,7 +102,7 @@ if ( ! defined( 'BLTS_LOGIC' ) ) {
 			'status'        => in_array( $t['status'] ?? '', array( 'on-track', 'needs-help', 'paused' ), true ) ? $t['status'] : '',
 			// 0.49.0: which legislatures the team watches, like "KS-legislature" or "US-congress" (capital stars).
 			'watches'       => array_values( array_filter( array_map( 'strval', (array) ( $t['watches'] ?? array() ) ), function ( $w ) {
-				return (bool) preg_match( '/^([A-Z]{2}-legislature|US-congress|US-executive|US-senate|US-house|US-dept-[a-z]+)$/', $w ); // 0.49.2: Congress too
+				return (bool) preg_match( '/^([A-Z]{2}-legislature|[A-Z]{2}-(county|city)-[a-z0-9-]+|[A-Z]{2}-usd-[0-9]{3}|US-congress|US-executive|US-senate|US-house|US-dept-[a-z]+)$/', $w ); // 0.49.2: Congress too
 			} ) ),
 		);
 	}
@@ -1449,6 +1449,9 @@ if ( ! function_exists( 'blts_watch_keys' ) ) {
 		if ( 'US-executive' === $w ) { // 0.49.4: the whole executive branch = all 15 department rows
 			return array_merge( array( 'US' ), array_values( array_filter( array_keys( blts_national_rows() ), function ( $k ) { return 0 === strpos( $k, 'US-dept-' ); } ) ) );
 		}
+		if ( preg_match( '/^[A-Z]{2}-(county|city)-[a-z0-9-]+$|^[A-Z]{2}-usd-[0-9]{3}$/', $w ) ) { // 0.51.0: county seat, city hall, school district office
+			return array( $w );
+		}
 		if ( in_array( $w, array( 'US-senate', 'US-house' ), true ) ) {
 			return array( 'US', $w );
 		}
@@ -1467,6 +1470,12 @@ if ( ! function_exists( 'blts_watch_label' ) ) {
 		$fixed = array( 'US-congress' => 'Congress', 'US-executive' => 'Executive branch (15 departments)', 'US-senate' => 'U.S. Senate', 'US-house' => 'U.S. House' );
 		if ( isset( $fixed[ $w ] ) ) {
 			return $fixed[ $w ];
+		}
+		if ( preg_match( '/^([A-Z]{2})-(county|city)-([a-z0-9-]+)$/', $w, $m ) ) {
+			return ucwords( str_replace( '-', ' ', $m[3] ) ) . ( 'county' === $m[2] ? ' County Commission' : ' City Council' ) . ', ' . $m[1];
+		}
+		if ( preg_match( '/^([A-Z]{2})-usd-([0-9]{3})$/', $w, $m ) ) {
+			return 'USD ' . $m[2] . ' Board of Education, ' . $m[1];
 		}
 		$rows = blts_national_rows();
 		return isset( $rows[ $w ] ) ? $rows[ $w ] : '';
@@ -1549,5 +1558,33 @@ if ( ! function_exists( 'blts_watch_sort' ) ) {
 		} );
 		$filled = count( array_filter( $rows, function ( $r ) { return 'active' === $r['status']; } ) );
 		return array( 'rows' => $rows, 'total' => count( $rows ), 'active' => $filled, 'open' => count( array_filter( $rows, function ( $r ) { return 'open' === $r['status']; } ) ) );
+	}
+}
+
+if ( ! function_exists( 'blts_map_counties' ) ) {
+	/**
+	 * 0.51.0: counties for the Map menu, by state: ST => array( county => array( name, teams, members ) ), sorted by name.
+	 * $team_keys: "KS|sedgwick" for each county, city or school team. $county_counts: "KS|sedgwick" => members. Counts only.
+	 */
+	function blts_map_counties( $team_keys, $county_counts ) {
+		$raw = array();
+		foreach ( (array) $team_keys as $k ) {
+			if ( preg_match( '/^([A-Z]{2})\|(.+)$/', (string) $k, $m ) ) {
+				$raw[ $m[1] ][ $m[2] ]['t'] = ( $raw[ $m[1] ][ $m[2] ]['t'] ?? 0 ) + 1;
+			}
+		}
+		foreach ( (array) $county_counts as $k => $n ) {
+			if ( (int) $n > 0 && preg_match( '/^([A-Z]{2})\|(.+)$/', (string) $k, $m ) ) {
+				$raw[ $m[1] ][ $m[2] ]['m'] = ( $raw[ $m[1] ][ $m[2] ]['m'] ?? 0 ) + (int) $n;
+			}
+		}
+		$out = array();
+		foreach ( $raw as $st => $cs ) {
+			ksort( $cs );
+			foreach ( $cs as $c => $v ) {
+				$out[ $st ][ $c ] = array( 'name' => ucwords( $c ) . ( 'LA' === $st ? ' Parish' : ' County' ), 'teams' => (int) ( $v['t'] ?? 0 ), 'members' => (int) ( $v['m'] ?? 0 ) );
+			}
+		}
+		return $out;
 	}
 }
