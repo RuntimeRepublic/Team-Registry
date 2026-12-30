@@ -1,0 +1,11 @@
+{
+  "format": "watch-report/1",
+  "duty": "team-america-hr25-bill",
+  "week": "2027-01-04",
+  "by": "Longbow (AI: Claude)",
+  "items": [
+    { "date": "2027-01-03", "what": "The 120th Congress convened. The FairTax has not been refiled yet, so it has no new bill number.", "source": "https://www.congress.gov/", "signal": "watch", "unverified": true }
+  ],
+  "summary": "Congress is back; the FairTax still needs to be refiled and given its new number.",
+  "checked_by": null
+}
