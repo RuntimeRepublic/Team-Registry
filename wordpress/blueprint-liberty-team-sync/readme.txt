@@ -146,7 +146,9 @@ Install: Plugins > Add New > Upload Plugin > choose blueprint-liberty-team-sync.
 
 0.41.2: Private team repos (James, 2026-12-29). When GitHub answers 401, 403 or 404, Team Sync tries once more with a read-only fine-grained token from wp-config.php (define BLTS_TEAMS_TOKEN; Contents: read on the private team repos only). Public repos are still read without a key. The token is sent only to api.github.com and raw.githubusercontent.com.
 
-0.47.0: The 74-second "Why You Need GitHub" video (YouTube, privacy-enhanced embed) shows in the "Your finish line" panel at the "Create a free GitHub account" step (that button now opens GitHub in a new tab), and above the GitHub username box on the profile edit page while the box is empty.
+0.47.1: The same video also shows in the "Your finish line" panel at the "Create a free GitHub account" step (that button now opens GitHub in a new tab).
+
+0.47.0: The 74-second "Why You Need GitHub" video (YouTube, privacy-enhanced embed) shows above the GitHub username box on the profile edit page while the box is empty.
 
 0.46.2: The GitHub username box on the profile edit page has a "Create my free GitHub account" button that opens GitHub's sign-up page in a new tab (shown until the username is filled in).
 

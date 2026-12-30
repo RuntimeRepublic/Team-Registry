@@ -195,7 +195,7 @@ function blts_mark( $done ) {
 		: '<svg class="blts-mk" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="#e8edf7" stroke-width="1.5"/></svg>';
 }
 
-/** 0.47.0: the 74-second "Why You Need GitHub" video (YouTube, privacy-enhanced), lazy-loaded, 16:9. */
+/** 0.47.1: the 74-second "Why You Need GitHub" video (YouTube, privacy-enhanced), lazy-loaded, 16:9. */
 function blts_gh_video_html() {
 	return '<div class="blts-gh-video" style="max-width:560px;margin:4px 0 10px">'
 		. '<p style="margin:0 0 6px;font-weight:700">Why do I need GitHub? Watch this first (74 seconds).</p>'
