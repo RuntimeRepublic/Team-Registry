@@ -1,0 +1,22 @@
+{
+  "format": "team-file/2",
+  "slug": "team-california",
+  "name": "Team California",
+  "level": "state",
+  "place": "California",
+  "topics": [
+    "property-tax",
+    "california",
+    "california-legislature"
+  ],
+  "goal": "Watch the California Legislature between elections, bill by bill, and support the county teams in California, starting with Team Riverside County.",
+  "repo": "RuntimeRepublic/Team-California",
+  "members_path": "members",
+  "roster": "callsign",
+  "activity_path": "data/activity.json",
+  "approved": "2026-12-30",
+  "controls": [
+    "all"
+  ],
+  "record": []
+}

@@ -15,6 +15,13 @@
       "end": null,
       "source": "https://www.ksrevisor.gov/kanconst/093_002_0008.html",
       "source_note": "Kansas Constitution Art. 2, Sec. 8: regular session begins the second Monday in January. 2027 has no set end date."
+    },
+    "CA": {
+      "body": "California State Legislature",
+      "start": "2026-12-07",
+      "end": "2028-11-30",
+      "source": "https://www.dgs.ca.gov/Resources/SAM/TOC/6000/6905",
+      "source_note": "California Constitution Art. IV, Sec. 3(a): the regular session begins at noon on the first Monday in December of each even-numbered year and adjourns sine die at midnight on November 30 two years later. The 2027-28 session convened December 7, 2026."
     }
   }
 }
