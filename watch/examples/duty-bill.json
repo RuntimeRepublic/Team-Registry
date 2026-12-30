@@ -1,0 +1,18 @@
+{
+  "format": "watch-duty/1",
+  "id": "team-america-hr25-bill",
+  "team": "team-america",
+  "goal": "H.R. 25 (FairTax) passed by 2028-04-15",
+  "scope": "bill",
+  "target": { "congress": 119, "bill": "H.R. 25", "follow_refile": true },
+  "watches": "US-house",
+  "status": "active",
+  "human": "Longbow",
+  "backup": null,
+  "ai": { "type": "claude", "mode": "scheduled" },
+  "cadence": "daily",
+  "sources": ["https://www.congress.gov/bill/119th-congress/house-bill/25/all-info"],
+  "report_to": "watch/reports/",
+  "newsletter": "lead",
+  "voted": null
+}
