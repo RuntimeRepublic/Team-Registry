@@ -146,6 +146,8 @@ Install: Plugins > Add New > Upload Plugin > choose blueprint-liberty-team-sync.
 
 0.41.2: Private team repos (James, 2026-12-29). When GitHub answers 401, 403 or 404, Team Sync tries once more with a read-only fine-grained token from wp-config.php (define BLTS_TEAMS_TOKEN; Contents: read on the private team repos only). Public repos are still read without a key. The token is sent only to api.github.com and raw.githubusercontent.com.
 
+0.53.0: Lots for the City of Riverside, California (pilot): parcel number, acres, assessed value (land + structures) and tax rate area, no names or addresses. Clicking a lot shows the 1% Prop 13 general levy estimate; voter-approved rates by tax rate area come later.
+
 0.52.1: Riverside County gets streets and street names (Census TIGER 2024 roads). The Streets and Lots boxes now show only where that data exists, so counties without lots no longer offer an empty Lots layer.
 
 0.52.0: Riverside County, California gets local stars: the county seat, all 28 city halls and all 23 school district offices (9 marked approximate). New watch value for school districts that have names instead of numbers, like "CA-school-riverside-unified". Open it at /map/?st=CA&county=riverside.

@@ -18,6 +18,24 @@
       },
       "lookup": "https://ssc.sedgwickcounty.org/propertytax/",
       "source_name": "Sedgwick County My Local Taxes parcel layer"
+    },
+    {
+      "id": "CA-riverside",
+      "state": "CA",
+      "county": "riverside",
+      "service": "https://gis.countyofriverside.us/arcgis_mapping/rest/services/OpenData/Assessor/MapServer/50",
+      "where": "CITY='RIVERSIDE'",
+      "fields": {
+        "pin": "APN",
+        "acres": "ACREAGE",
+        "land": "LAND",
+        "structures": "STRUCTURES",
+        "tra": "TAX_RATE_AREA"
+      },
+      "lookup": "",
+      "base_rate": 1.0,
+      "source_name": "Riverside County Assessor parcel layer (OpenData PARCELS_CREST), pilot: parcels with a City of Riverside site address",
+      "kept": "APN, acres, assessed land + structure value, tax rate area; no names or addresses"
     }
   ]
 }

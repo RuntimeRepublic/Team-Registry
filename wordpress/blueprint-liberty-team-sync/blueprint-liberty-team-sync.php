@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Blueprint Liberty Team Sync
  * Description: National team registry. Reads the Team-Registry feed from GitHub (data/registry.json), creates each team's private BuddyPress group, and copies its members from GitHub. Shows onboarding, a GitHub work log and a county map by call sign to signed-in members; the public sees counts only. The site is read-only: the work happens in GitHub and AI.
- * Version: 0.52.1
+ * Version: 0.53.0
  * Author: Lean Office Pro LLC for Runtime Republic
  * Requires Plugins: buddypress
  * License: GPL-2.0-or-later
@@ -1298,7 +1298,7 @@ function blts_map_html( $logins, $names = true, $opts = array() ) {
 		. 'var out=document.getElementById("' . $id . '-spot");'
 		. 'function esc(t){return String(t).replace(/[<>"]/g,function(c){return {"<":"&lt;",">":"&gt;","\\"":"&quot;"}[c]})}'
 		. 'function spot(cx,cy){var p=pt(cx,cy);if(cmpBox&&cmpBox.checked)cmpClick(p);else spotAt(p)}'
-		. 'function spotAt(p0){if(!out||!Object.keys(TX).length)return;var pend=[];Object.keys(TX).forEach(function(st){Object.keys(TX[st]).forEach(function(c){var q="kind=tax&st="+st+"&county="+encodeURIComponent(c);if(LOADED[q]!==true)pend.push(q)})});if(pend.length){out.innerHTML="<p class=\\"muted\\">Loading taxing districts…</p>";var left=pend.length;pend.forEach(function(q){load(q,function(){if(--left===0)spotAt(p0)})});return}var p=p0,P=new DOMPoint(p[0],p[1]),hit=null;'
+		. 'function spotAt(p0){if(!out)return;var L0=lotAt(new DOMPoint(p0[0],p0[1]));if(L0&&L0.getAttribute("data-t")){caLot(L0,p0);return}if(!Object.keys(TX).length)return;var pend=[];Object.keys(TX).forEach(function(st){Object.keys(TX[st]).forEach(function(c){var q="kind=tax&st="+st+"&county="+encodeURIComponent(c);if(LOADED[q]!==true)pend.push(q)})});if(pend.length){out.innerHTML="<p class=\\"muted\\">Loading taxing districts…</p>";var left=pend.length;pend.forEach(function(q){load(q,function(){if(--left===0)spotAt(p0)})});return}var p=p0,P=new DOMPoint(p[0],p[1]),hit=null;'
 		. 'svg.querySelectorAll(".tx").forEach(function(g){var rows=[],inCity=false;g.querySelectorAll("path[data-layer]").forEach(function(el){if(el.isPointInFill(P)){rows.push(el);if(el.getAttribute("data-layer")==="city")inCity=true}});if(rows.length)hit={g:g,rows:rows,inCity:inCity}});'
 		. 'if(!hit){out.innerHTML="<p class=\\"muted\\">Click inside a county with taxing district data (Sedgwick County, KS) to see every government taxing that spot.</p>";return}'
 		. 'var k=hit.g.getAttribute("data-key").split("|"),M=TX[k[0]][k[1]],tot=0,lot=lotAt(P),isHome=!!(lot&&typeof home!=="undefined"&&home&&lot.isPointInFill(new DOMPoint(home[0],home[1]))),AS=lot?parseFloat(lot.getAttribute("data-s")||"0"):0,usd=function(n){return "$"+Math.round(n).toLocaleString("en-US")},dol=function(m){return AS>0?"<td>"+usd(m*AS/1000)+"</td>":""},h="";'
@@ -1309,6 +1309,10 @@ function blts_map_html( $logins, $names = true, $opts = array() ) {
 		. 'if(m===""){txt=L==="recreation"?"in school total":"no levy";h+="<tr><td>"+esc(el.getAttribute("data-name"))+" <span class=\\"muted\\">"+esc(lab)+"</span></td><td>"+txt+"</td>"+(AS>0?"<td></td>":"")+"</tr>"}else{m=parseFloat(m);tot+=m;h+="<tr><td>"+esc(el.getAttribute("data-name"))+" <span class=\\"muted\\">"+esc(lab)+"</span></td><td>"+m.toFixed(3)+"</td>"+dol(m)+"</tr>"}});'
 		. 'var sp=lot?parseFloat(lot.getAttribute("data-sp")||"0"):0,sw=lot?parseFloat(lot.getAttribute("data-sw")||"0"):0,extra=0,exm=0;if(AS>0&&lot&&lot.getAttribute("data-c")==="R"){hit.rows.forEach(function(el){var g=parseFloat(el.getAttribute("data-g20")||"0");if(el.getAttribute("data-layer")==="unsd"&&g>0){var apv=parseFloat(lot.getAttribute("data-v")||"0");exm=Math.min(apv,75000)*0.115*g/1000}});if(exm>0){extra-=exm;h+="<tr><td>Residential school exemption <span class=\"muted\">first $75,000 of value, 20-mill school levy (K.S.A. 79-201x)</span></td><td></td><td>−"+usd(exm)+"</td></tr>"}}if(AS>0){if(sp){extra+=sp;h+="<tr><td>Special assessments</td><td></td><td>"+usd(sp)+"</td></tr>"}if(sw){extra+=sw;h+="<tr><td>Solid waste fee</td><td></td><td>"+usd(sw)+"</td></tr>"}}'
 		. 'h+="<tr><th>Total</th><th>"+tot.toFixed(3)+"</th>"+(AS>0?"<th>"+usd(tot*AS/1000+extra)+"</th>":"")+"</tr></table><p class=\\"muted\\">One mill is $1 of tax per $1,000 of assessed value."+(AS>0?" Estimate: the County assessed value × "+esc(M.year)+" mills, plus specials and fees"+(exm>0?", less the $75,000 residential exemption from the 20-mill school levy":"")+". Other credits and refunds are not applied. If the County value is from an earlier year than the levies, the estimate can be off.":" Tick Lots and click a lot to see its estimated tax.")+" This data was pulled from the best available online sources and may not match county records. Your tax statement is the final word. Sources: <a href=\\""+esc(M.source)+"\\" target=\\"_blank\\" rel=\\"noopener\\">County Clerk levy sheet</a>"+(lot?"; County appraisal values (My Local Taxes)":"")+".</p>";out.innerHTML=h}'
+		// 0.53.0 (James): California lots (Riverside pilot). Assessed value x the 1% general levy (Cal. Const. Art. XIII A, Sec. 1); voter-approved rates by tax rate area come later.
+		. 'function caLot(lot,p0){SEL=lot;SELP=p0;selDraw();var usd=function(n){return "$"+Math.round(n).toLocaleString("en-US")},AS=parseFloat(lot.getAttribute("data-s")||"0"),t=lot.getAttribute("data-t")||"",a=lot.getAttribute("data-a"),h="<div class=\\"lotcard\\"><b>Selected lot · parcel "+esc(lot.getAttribute("data-pin")||"")+"</b><div>"+(a?esc(a)+" acres · ":"")+(AS?"Assessed "+usd(AS)+" (land + structures)":"No assessed value: exempt or not taxed")+(t?" · Tax rate area "+esc(t):"")+"</div></div>";'
+		. 'h+="<h4>Estimated property tax for this lot (California)</h4><table><tr><th>Levy</th><th>Rate</th><th>Est. tax</th></tr><tr><td>General levy (Prop 13, Cal. Const. Art. XIII A)</td><td>1%</td><td>"+(AS?usd(AS*0.01):"")+"</td></tr><tr><td>Voter-approved rates for tax rate area "+esc(t)+" <span class=\\"muted\\">bonds and other debt</span></td><td colspan=\\"2\\">not added yet</td></tr></table>";'
+		. 'h+="<p class=\\"muted\\">Estimate: the County assessed value × the 1% general levy only. Not yet included: voter-approved rates for this tax rate area, special assessments and fixed charges, and the $7,000 homeowners\' exemption. Data from the Riverside County Assessor parcel layer; it may not match county records. Your tax bill is the final word.</p>";out.innerHTML=h}'
 		. 'function lotAt(P){if(!ltRoot||ltRoot.style.display==="none")return null;var f=null;ltRoot.querySelectorAll(".ltt path").forEach(function(el){if(!f&&el.isPointInFill(P))f=el});return f}'
 		. 'var SVGNS="http://www.w3.org/2000/svg",selG=document.createElementNS(SVGNS,"g"),SEL=null,SELP=null,CMP=[],cmpBox=bar.querySelector(".cmp-lots");selG.setAttribute("class","selg");selG.setAttribute("pointer-events","none");svg.appendChild(selG);'
 		. 'function lotCtr(el){var b=el.getBBox();return [b.x+b.width/2,b.y+b.height/2]}'
@@ -1749,7 +1753,8 @@ function blts_lots_svg( $id, $part ) {
 		}
 		$pin  = preg_replace( '/[^A-Za-z0-9-]/', '', (string) ( $l['p'] ?? '' ) );
 		$v    = isset( $l['v'] ) && is_numeric( $l['v'] ) ? (int) $l['v'] : null;
-		$tip  = 'Parcel PIN ' . $pin . ( isset( $l['a'] ) && is_numeric( $l['a'] ) ? ' · ' . number_format( (float) $l['a'], 2 ) . ' acres' : '' ) . ( $v ? ' · appraised $' . number_format( $v ) : '' );
+		$asd  = ! $v && isset( $l['s'] ) && is_numeric( $l['s'] ) ? (int) $l['s'] : null; // 0.53.0: California lots carry assessed value only
+		$tip  = 'Parcel ' . $pin . ( isset( $l['a'] ) && is_numeric( $l['a'] ) ? ' · ' . number_format( (float) $l['a'], 2 ) . ' acres' : '' ) . ( $v ? ' · appraised $' . number_format( $v ) : '' ) . ( $asd ? ' · assessed $' . number_format( $asd ) : '' );
 		$att  = ' data-pin="' . esc_attr( $pin ) . '"';
 		foreach ( array( 'a', 'v', 's', 'sp', 'sw' ) as $k ) {
 			if ( isset( $l[ $k ] ) && is_numeric( $l[ $k ] ) ) {
@@ -1758,6 +1763,9 @@ function blts_lots_svg( $id, $part ) {
 		}
 		if ( isset( $l['c'] ) && preg_match( '/^[A-Z]{1,3}$/', (string) $l['c'] ) ) {
 			$att .= ' data-c="' . esc_attr( $l['c'] ) . '"';
+		}
+		if ( isset( $l['t'] ) && preg_match( '/^[0-9-]{3,8}$/', (string) $l['t'] ) ) {
+			$att .= ' data-t="' . esc_attr( $l['t'] ) . '"'; // 0.53.0: California tax rate area
 		}
 		$svg .= '<path d="' . esc_attr( $dd ) . '"' . $att . ' vector-effect="non-scaling-stroke"><title>' . esc_html( $tip ) . '</title></path>';
 	}
