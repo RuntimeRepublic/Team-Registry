@@ -1,0 +1,42 @@
+{
+ "format": "week-plan/1",
+ "updated": "2026-12-30",
+ "this_week": "2026-12-28",
+ "how": "Weeks run Monday to Sunday, Central time. minimum = actions needed that week; 0 = a rest week. Work in a rest week still counts, and covers the next week that needs an action. Log work with prompts/my-week.md. Built automatically; do not edit by hand.",
+ "slug": "team-riverside-county",
+ "name": "Team Riverside County",
+ "repo": "RuntimeRepublic/Team-CA-Riverside-County",
+ "follows": [],
+ "weeks": [
+  {"week":"2026-12-28","ends":"2027-01-03","season":"Base rule","minimum":1,"rest":false,"counts":["second-check","letter","team-vote","help-member","bill-card","hearing","testimony","budget-read","rate-check","records-request","reading","lesson","scorecard","idea","voter-info"],"note":"","set_by":null},
+  {"week":"2027-01-04","ends":"2027-01-10","season":"Base rule","minimum":1,"rest":false,"counts":["second-check","letter","team-vote","help-member","bill-card","hearing","testimony","budget-read","rate-check","records-request","reading","lesson","scorecard","idea","voter-info"],"note":"","set_by":null},
+  {"week":"2027-01-11","ends":"2027-01-17","season":"Base rule","minimum":1,"rest":false,"counts":["second-check","letter","team-vote","help-member","bill-card","hearing","testimony","budget-read","rate-check","records-request","reading","lesson","scorecard","idea","voter-info"],"note":"","set_by":null},
+  {"week":"2027-01-18","ends":"2027-01-24","season":"Base rule","minimum":1,"rest":false,"counts":["second-check","letter","team-vote","help-member","bill-card","hearing","testimony","budget-read","rate-check","records-request","reading","lesson","scorecard","idea","voter-info"],"note":"","set_by":null},
+  {"week":"2027-01-25","ends":"2027-01-31","season":"Base rule","minimum":1,"rest":false,"counts":["second-check","letter","team-vote","help-member","bill-card","hearing","testimony","budget-read","rate-check","records-request","reading","lesson","scorecard","idea","voter-info"],"note":"","set_by":null},
+  {"week":"2027-02-01","ends":"2027-02-07","season":"Base rule","minimum":1,"rest":false,"counts":["second-check","letter","team-vote","help-member","bill-card","hearing","testimony","budget-read","rate-check","records-request","reading","lesson","scorecard","idea","voter-info"],"note":"","set_by":null},
+  {"week":"2027-02-08","ends":"2027-02-14","season":"Base rule","minimum":1,"rest":false,"counts":["second-check","letter","team-vote","help-member","bill-card","hearing","testimony","budget-read","rate-check","records-request","reading","lesson","scorecard","idea","voter-info"],"note":"","set_by":null},
+  {"week":"2027-02-15","ends":"2027-02-21","season":"Base rule","minimum":1,"rest":false,"counts":["second-check","letter","team-vote","help-member","bill-card","hearing","testimony","budget-read","rate-check","records-request","reading","lesson","scorecard","idea","voter-info"],"note":"","set_by":null},
+  {"week":"2027-02-22","ends":"2027-02-28","season":"Base rule","minimum":1,"rest":false,"counts":["second-check","letter","team-vote","help-member","bill-card","hearing","testimony","budget-read","rate-check","records-request","reading","lesson","scorecard","idea","voter-info"],"note":"","set_by":null},
+  {"week":"2027-03-01","ends":"2027-03-07","season":"Base rule","minimum":1,"rest":false,"counts":["second-check","letter","team-vote","help-member","bill-card","hearing","testimony","budget-read","rate-check","records-request","reading","lesson","scorecard","idea","voter-info"],"note":"","set_by":null},
+  {"week":"2027-03-08","ends":"2027-03-14","season":"Base rule","minimum":1,"rest":false,"counts":["second-check","letter","team-vote","help-member","bill-card","hearing","testimony","budget-read","rate-check","records-request","reading","lesson","scorecard","idea","voter-info"],"note":"","set_by":null},
+  {"week":"2027-03-15","ends":"2027-03-21","season":"Base rule","minimum":1,"rest":false,"counts":["second-check","letter","team-vote","help-member","bill-card","hearing","testimony","budget-read","rate-check","records-request","reading","lesson","scorecard","idea","voter-info"],"note":"","set_by":null},
+  {"week":"2027-03-22","ends":"2027-03-28","season":"Base rule","minimum":1,"rest":false,"counts":["second-check","letter","team-vote","help-member","bill-card","hearing","testimony","budget-read","rate-check","records-request","reading","lesson","scorecard","idea","voter-info"],"note":"","set_by":null}
+ ],
+ "activities": [
+  {"id":"second-check","name":"Second check","always":true,"done":"You checked another member's card, post or number against the official source and wrote what you found."},
+  {"id":"letter","name":"Letter to an official","always":true,"done":"One letter, one issue, sent. Log the office and the issue, never a home address."},
+  {"id":"team-vote","name":"Team vote","always":true,"done":"You voted in your team's vote on GitHub."},
+  {"id":"help-member","name":"Help a member","always":true,"done":"You walked a new member through an onboarding step or a card."},
+  {"id":"bill-card","name":"Bill card","done":"A bill card opened or updated with the bill number, a plain summary and an official link."},
+  {"id":"hearing","name":"Hearing or meeting","done":"You watched or attended a committee, commission, council or board meeting and wrote 3 facts with the time or page."},
+  {"id":"testimony","name":"Testimony","done":"You filed testimony or spoke, and linked the public record."},
+  {"id":"budget-read","name":"Read a budget or audit","done":"You read one section of a government budget or audit and wrote 3 facts with page numbers."},
+  {"id":"rate-check","name":"Tax rate check","done":"You compared a proposed tax rate with the revenue-neutral rate, using the official notice."},
+  {"id":"records-request","name":"Records request","done":"You sent an open records request, or posted what came back. No private information."},
+  {"id":"reading","name":"Reading","done":"You read at least one chapter of a solid book on economics, history or government and wrote 3 sentences in your own words: the idea, why it matters to your team, and one question."},
+  {"id":"lesson","name":"Lesson","done":"You finished one Runtime Republic lesson and wrote one thing you will use."},
+  {"id":"scorecard","name":"Scorecard","done":"You added sourced votes or actions to an official's record. Facts only."},
+  {"id":"idea","name":"Bill idea or brainstorm","done":"You posted an idea in Discussions with the problem, the fix and the rule or statute it touches."},
+  {"id":"voter-info","name":"Voter information","done":"You posted election dates or offices from an official election office. No support for or against a candidate."}
+ ]
+}
