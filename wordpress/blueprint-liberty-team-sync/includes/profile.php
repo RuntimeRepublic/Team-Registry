@@ -35,7 +35,7 @@ add_filter( 'generate_sidebar_layout', function ( $layout ) {
 // 0.27.0 tool pages (James, 2026-12-27): pages that are tools, not reading, get one column like member pages.
 // Their slugs can be changed with the blts_tool_pages filter.
 function blts_is_tool_page() {
-	$slugs = (array) apply_filters( 'blts_tool_pages', array( 'how-to-train-your-ai', 'team-registry' ) );
+	$slugs = (array) apply_filters( 'blts_tool_pages', array( 'how-to-train-your-ai', 'team-registry', 'map' ) );
 	return is_page( $slugs );
 }
 
