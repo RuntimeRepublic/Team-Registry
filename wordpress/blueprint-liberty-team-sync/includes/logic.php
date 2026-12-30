@@ -102,7 +102,7 @@ if ( ! defined( 'BLTS_LOGIC' ) ) {
 			'status'        => in_array( $t['status'] ?? '', array( 'on-track', 'needs-help', 'paused' ), true ) ? $t['status'] : '',
 			// 0.49.0: which legislatures the team watches, like "KS-legislature" or "US-congress" (capital stars).
 			'watches'       => array_values( array_filter( array_map( 'strval', (array) ( $t['watches'] ?? array() ) ), function ( $w ) {
-				return (bool) preg_match( '/^([A-Z]{2}-legislature|[A-Z]{2}-(county|city)-[a-z0-9-]+|[A-Z]{2}-usd-[0-9]{3}|US-congress|US-executive|US-senate|US-house|US-dept-[a-z]+)$/', $w ); // 0.49.2: Congress too
+				return (bool) preg_match( '/^([A-Z]{2}-legislature|[A-Z]{2}-(county|city)-[a-z0-9-]+|[A-Z]{2}-usd-[0-9]{3}|[A-Z]{2}-school-[a-z0-9-]+|US-congress|US-executive|US-senate|US-house|US-dept-[a-z]+)$/', $w ); // 0.49.2: Congress too
 			} ) ),
 		);
 	}
@@ -1449,7 +1449,7 @@ if ( ! function_exists( 'blts_watch_keys' ) ) {
 		if ( 'US-executive' === $w ) { // 0.49.4: the whole executive branch = all 15 department rows
 			return array_merge( array( 'US' ), array_values( array_filter( array_keys( blts_national_rows() ), function ( $k ) { return 0 === strpos( $k, 'US-dept-' ); } ) ) );
 		}
-		if ( preg_match( '/^[A-Z]{2}-(county|city)-[a-z0-9-]+$|^[A-Z]{2}-usd-[0-9]{3}$/', $w ) ) { // 0.51.0: county seat, city hall, school district office
+		if ( preg_match( '/^[A-Z]{2}-(county|city|school)-[a-z0-9-]+$|^[A-Z]{2}-usd-[0-9]{3}$/', $w ) ) { // 0.51.0: county seat, city hall, school district office
 			return array( $w );
 		}
 		if ( in_array( $w, array( 'US-senate', 'US-house' ), true ) ) {
@@ -1473,6 +1473,9 @@ if ( ! function_exists( 'blts_watch_label' ) ) {
 		}
 		if ( preg_match( '/^([A-Z]{2})-(county|city)-([a-z0-9-]+)$/', $w, $m ) ) {
 			return ucwords( str_replace( '-', ' ', $m[3] ) ) . ( 'county' === $m[2] ? ' County Commission' : ' City Council' ) . ', ' . $m[1];
+		}
+		if ( preg_match( '/^([A-Z]{2})-school-([a-z0-9-]+)$/', $w, $m ) ) { // 0.52.0: school districts named, not numbered (California)
+			return ucwords( str_replace( '-', ' ', $m[2] ) ) . ' Board of Education, ' . $m[1];
 		}
 		if ( preg_match( '/^([A-Z]{2})-usd-([0-9]{3})$/', $w, $m ) ) {
 			return 'USD ' . $m[2] . ' Board of Education, ' . $m[1];
