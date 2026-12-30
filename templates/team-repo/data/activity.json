@@ -1,0 +1,7 @@
+{
+  "format": "activity/1",
+  "updated": "{{DATE}}",
+  "team": "{{SLUG}}",
+  "events": [],
+  "onboarding": []
+}

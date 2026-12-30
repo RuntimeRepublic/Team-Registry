@@ -1,0 +1,58 @@
+name: New county team
+# Actions > New county team > Run workflow: type the state and county. It creates the team repo from
+# templates/team-repo and opens a pull request here that registers the team. Merging = approving the team.
+on:
+  workflow_dispatch:
+    inputs:
+      state:
+        description: "State, 2 letters (example: CA)"
+        required: true
+      county:
+        description: "County name (example: Riverside)"
+        required: true
+      admin:
+        description: "First admin's call sign"
+        required: true
+        default: Longbow
+      visibility:
+        description: "Team repo visibility"
+        type: choice
+        options: [private, public]
+        default: private
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  make:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node .github/new-team/make.js --selftest
+      - id: make
+        name: Create the team repo and the registry files
+        env:
+          TEAM_REPO_TOKEN: ${{ secrets.TEAM_REPO_TOKEN }}
+          ST: ${{ inputs.state }}
+          COUNTY: ${{ inputs.county }}
+          ADMIN: ${{ inputs.admin }}
+          VISIBILITY: ${{ inputs.visibility }}
+        run: node .github/new-team/make.js
+      - name: Check the new team file
+        run: node .github/check/check.js .
+      - name: Open the registry pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SLUG: ${{ steps.make.outputs.slug }}
+          REPO: ${{ steps.make.outputs.repo }}
+          NAME: ${{ steps.make.outputs.name }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "new-team-$SLUG"
+          git add "teams/$SLUG"
+          git commit -m "[Team-Registry] - Added - $NAME"
+          git push -f origin "new-team-$SLUG"
+          gh api repos/${{ github.repository }}/pulls -f head="new-team-$SLUG" -f base=main -f title="Add $NAME" -f body="Made by the New county team Action. Team repo: https://github.com/RuntimeRepublic/$REPO. Set \"approved\" to today's date in team.json and merge to approve the team."
