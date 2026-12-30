@@ -46,7 +46,9 @@ function pathOf(geom) {
   return { d, box: [minx, miny, maxx, maxy] };
 }
 
+const failed = [];
 for (const c of cfg.counties) {
+ try {
   const tiles = new Map();
   const years = {};
   let n = 0, off = 0, minx = Infinity, miny = Infinity, maxx = -Infinity, maxy = -Infinity;
@@ -92,4 +94,7 @@ for (const c of cfg.counties) {
     }));
     for (const [k, t] of tiles) fs.writeFileSync(`${dir}/t/${k}.json`, JSON.stringify({ format: 'lots/1', lots: t }));
   }
+ } catch (e) { failed.push(c.id); console.error(`${c.id}: skipped, ${e.message}`); } // one county's server being down should not stop the others
 }
+if (failed.length === cfg.counties.length) throw new Error('Every county failed: ' + failed.join(', '));
+if (failed.length) console.log('::warning::Lots skipped for ' + failed.join(', ') + ' (their old files are kept).');
