@@ -1591,3 +1591,30 @@ if ( ! function_exists( 'blts_map_counties' ) ) {
 		return $out;
 	}
 }
+
+if ( ! function_exists( 'blts_missing_districts' ) ) {
+	/**
+	 * 0.54.0 (James, 2026-12-30): names of My Districts boxes that are still empty.
+	 * $values is name => value. "None" or "At-large" counts as filled, so a member whose
+	 * city has no council districts can still clear the reminder.
+	 */
+	function blts_missing_districts( $values ) {
+		$out = array();
+		foreach ( (array) $values as $name => $v ) {
+			if ( '' === trim( wp_strip_all_tags_safe( (string) $v ) ) ) {
+				$out[] = (string) $name;
+			}
+		}
+		return $out;
+	}
+
+	/** The state lookup entry for a "County, State" value, or the national fallback. */
+	function blts_district_lookup( $county_state, $lookups ) {
+		$k  = blts_county_key( $county_state );
+		$st = $k ? substr( $k, 0, 2 ) : '';
+		if ( $st && isset( $lookups['states'][ $st ]['url'] ) ) {
+			return array( 'st' => $st ) + $lookups['states'][ $st ];
+		}
+		return array( 'st' => $st ) + (array) ( $lookups['fallback'] ?? array() );
+	}
+}

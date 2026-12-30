@@ -296,4 +296,14 @@ check( 'local stars: county, city and school watch values', blts_watch_keys( 'KS
 check( 'named school district watch values (0.52.0)', blts_watch_keys( 'CA-school-riverside-unified' ) === array( 'CA-school-riverside-unified' ) && blts_watch_label( 'CA-school-corona-norco-unified' ) === 'Corona Norco Unified Board of Education, CA' && blts_valid_team( array( 'slug' => 'w', 'name' => 'W', 'repo' => 'a/b', 'level' => 'county', 'watches' => array( 'CA-school-alvord-unified', 'CA-school-Bad' ) ) )['watches'] === array( 'CA-school-alvord-unified' ) );
 $mc = blts_map_counties( array( 'KS|sedgwick', 'KS|sheridan', 'bad' ), array( 'KS|sedgwick' => 2, 'CA|riverside' => 1, 'KS|ford' => 0 ) );
 check( 'map menu: counties by state with counts', $mc['KS']['sedgwick'] === array( 'name' => 'Sedgwick County', 'teams' => 1, 'members' => 2 ) && $mc['CA']['riverside']['members'] === 1 && ! isset( $mc['KS']['ford'] ) && array_keys( $mc['KS'] ) === array( 'sedgwick', 'sheridan' ) );
+// 0.54.0 My Districts reminder
+check( 'districts: empty and blank boxes are missing', blts_missing_districts( array( 'County, State' => 'Sedgwick County, KS', 'U.S. House district' => '', 'City council district' => '  ' ) ) === array( 'U.S. House district', 'City council district' ) );
+check( 'districts: None and At-large count as filled', blts_missing_districts( array( 'City council district' => 'None', 'School board member district' => 'At-large' ) ) === array() );
+$lks = array( 'fallback' => array( 'name' => 'USA.gov', 'url' => 'https://www.usa.gov/elected-officials' ), 'states' => array( 'KS' => array( 'name' => 'VoterView', 'url' => 'https://myvoteinfo.voteks.org/VoterView' ) ) );
+check( 'districts: Kansas member gets VoterView', blts_district_lookup( 'Sedgwick County, KS', $lks )['url'] === 'https://myvoteinfo.voteks.org/VoterView' );
+check( 'districts: state with no entry gets the fallback, with its state', blts_district_lookup( 'Maricopa County, Arizona', $lks ) === array( 'st' => 'AZ', 'name' => 'USA.gov', 'url' => 'https://www.usa.gov/elected-officials' ) );
+check( 'districts: blank county gets the fallback, no state', blts_district_lookup( '', $lks )['st'] === '' );
+$real = json_decode( file_get_contents( __DIR__ . '/../blueprint-liberty-team-sync/assets/district-lookups.json' ), true );
+check( 'districts: lookup file parses, every link is https', is_array( $real ) && 0 === strpos( $real['fallback']['url'], 'https://' ) && array_reduce( $real['states'], function ( $ok, $e ) { return $ok && 0 === strpos( $e['url'], 'https://' ); }, true ) );
+
 exit( $fail ? 1 : 0 );
