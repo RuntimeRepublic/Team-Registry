@@ -362,6 +362,13 @@ add_action( 'wp_footer', function () {
 		h.className = 'description';
 		h.textContent = 'Your GitHub username, for example NewGuy-RR. Not your email. No account yet? Make a free one at github.com/signup with the same email you use here.';
 		i.insertAdjacentElement('afterend', h);
+		// 0.46.2: a button straight to GitHub's sign-up page, in a new tab, so they don't have to type the address.
+		if (<?php echo (int) $empty; ?>) {
+			var g = document.createElement('p');
+			g.innerHTML = '<a href="https://github.com/signup" target="_blank" rel="noopener" style="display:inline-block;margin:6px 8px 6px 0;padding:8px 16px;background:#D4A017;color:#1B2A4A!important;border-radius:6px;font-weight:700;text-decoration:none!important">Create my free GitHub account \u2197</a>'
+				+ '<span style="font-size:14px">Opens in a new tab. Use the same email as here, then come back and type your new GitHub username in the box above.</span>';
+			h.insertAdjacentElement('afterend', g);
+		}
 		var note = <?php echo wp_json_encode( $note ); ?>;
 		if (note) {
 			var n = document.createElement('p');

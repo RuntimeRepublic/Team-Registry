@@ -146,6 +146,8 @@ Install: Plugins > Add New > Upload Plugin > choose blueprint-liberty-team-sync.
 
 0.41.2: Private team repos (James, 2026-12-29). When GitHub answers 401, 403 or 404, Team Sync tries once more with a read-only fine-grained token from wp-config.php (define BLTS_TEAMS_TOKEN; Contents: read on the private team repos only). Public repos are still read without a key. The token is sent only to api.github.com and raw.githubusercontent.com.
 
+0.46.2: The GitHub username box on the profile edit page has a "Create my free GitHub account" button that opens GitHub's sign-up page in a new tab (shown until the username is filled in).
+
 0.46.1: The activation page now says "Almost done! Click Activate to turn on your account." instead of "Please provide a valid activation key.", which read like an error when the key was already filled in.
 
 0.46.0: The ZIP-to-county table is now written into the sign-up and profile edit pages, so the county fills in on every browser (some browsers and SiteGround's bot check blocked the separate file). The table is half the size (assets/zip-county.json replaces zip-county-us.json). On the sign-up form, Complete Sign Up turns dark blue with a check mark once every required box is filled in correctly.
