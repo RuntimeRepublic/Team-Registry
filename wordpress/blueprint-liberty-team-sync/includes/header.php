@@ -137,8 +137,8 @@ function blts_teams_panel( $it ) {
 	// 0.51.1 (James): an admin sees every state with a team, a member or a member at large, and an "All states" choice.
 	$admin = current_user_can( 'manage_options' );
 	if ( $admin && function_exists( 'blts_map_state_list' ) ) {
-		foreach ( blts_map_state_list() as $row ) {
-			$sts[ $row['name'] ] = $sts[ $row['name'] ] ?? false;
+		foreach ( blts_map_state_list() as $st_row ) { // 0.51.2: not $row, which is the team-row closure used below
+			$sts[ $st_row['name'] ] = $sts[ $st_row['name'] ] ?? false;
 		}
 	}
 	ksort( $sts, SORT_STRING | SORT_FLAG_CASE );
