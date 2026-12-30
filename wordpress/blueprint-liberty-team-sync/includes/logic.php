@@ -1618,3 +1618,73 @@ if ( ! function_exists( 'blts_missing_districts' ) ) {
 		return array( 'st' => $st ) + (array) ( $lookups['fallback'] ?? array() );
 	}
 }
+
+if ( ! function_exists( 'blts_vote_tally' ) ) {
+	/**
+	 * 0.55.0 (James, 2026-12-30; claude/Team-Votes-Brainstorm.md): team Yes/No votes.
+	 * Rule: open 7 days from the issue's start (closing the issue ends it early); at least half the team's
+	 * roster must vote; more Yes than No passes. One vote per member: the latest one counts, whether it came
+	 * from the website or a GitHub reaction. Only roster logins count; votes after the end are ignored.
+	 * $ballots: list of array( login, choice 'yes'|'no', at unix time ). Times are unix seconds.
+	 */
+	function blts_vote_tally( $ballots, $roster, $opened, $now, $closed = 0 ) {
+		$ends = (int) $opened + 7 * 86400;
+		if ( $closed && (int) $closed < $ends ) {
+			$ends = (int) $closed;
+		}
+		$set    = array_flip( array_map( 'strtolower', (array) $roster ) );
+		$latest = array();
+		foreach ( (array) $ballots as $b ) {
+			$login  = strtolower( (string) ( $b['login'] ?? '' ) );
+			$choice = (string) ( $b['choice'] ?? '' );
+			$at     = (int) ( $b['at'] ?? 0 );
+			if ( ! isset( $set[ $login ] ) || ! in_array( $choice, array( 'yes', 'no' ), true ) || $at > $ends ) {
+				continue;
+			}
+			if ( ! isset( $latest[ $login ] ) || $at >= $latest[ $login ]['at'] ) {
+				$latest[ $login ] = array( 'choice' => $choice, 'at' => $at );
+			}
+		}
+		$yes     = count( array_filter( $latest, function ( $v ) { return 'yes' === $v['choice']; } ) );
+		$voters  = count( $latest );
+		$members = count( $set );
+		$needed  = max( 1, (int) ceil( $members / 2 ) );
+		$open    = (int) $now < $ends;
+		$no      = $voters - $yes;
+		$result  = 'open';
+		$reason  = '';
+		if ( ! $open ) {
+			if ( $voters < $needed ) {
+				$result = 'failed';
+				$reason = 'not enough members voted';
+			} elseif ( $yes > $no ) {
+				$result = 'passed';
+			} else {
+				$result = 'failed';
+				$reason = $yes === $no ? 'tie' : 'more No than Yes';
+			}
+		}
+		$choices = array();
+		foreach ( $latest as $l => $v ) {
+			$choices[ $l ] = $v['choice'];
+		}
+		return array( 'yes' => $yes, 'no' => $no, 'voters' => $voters, 'members' => $members, 'needed' => $needed, 'open' => $open,
+			'result' => $result, 'reason' => $reason, 'ends' => $ends, 'days_left' => $open ? (int) ceil( ( $ends - (int) $now ) / 86400 ) : 0, 'choices' => $choices );
+	}
+
+	/** "[team-america] Vote: Adopt the watch" => array( 'team-america', 'Adopt the watch' ), or null. */
+	function blts_vote_title( $title ) {
+		if ( preg_match( '/^\[([a-z0-9-]{1,60})\]\s*vote\s*:\s*(.{1,200})$/i', trim( (string) $title ), $m ) ) {
+			return array( strtolower( $m[1] ), trim( $m[2] ) );
+		}
+		return null;
+	}
+
+	/** The hidden marker the website puts in its vote comment, or null. */
+	function blts_vote_marker( $body ) {
+		if ( preg_match( '/<!-- blts-vote login=([A-Za-z0-9-]{1,39}) choice=(yes|no) -->/', (string) $body, $m ) ) {
+			return array( 'login' => strtolower( $m[1] ), 'choice' => $m[2] );
+		}
+		return null;
+	}
+}

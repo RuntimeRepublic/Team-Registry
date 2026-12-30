@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Blueprint Liberty Team Sync
  * Description: National team registry. Reads the Team-Registry feed from GitHub (data/registry.json), creates each team's private BuddyPress group, and copies its members from GitHub. Shows onboarding, a GitHub work log and a county map by call sign to signed-in members; the public sees counts only. The site is read-only: the work happens in GitHub and AI.
- * Version: 0.54.0
+ * Version: 0.55.0
  * Author: Lean Office Pro LLC for Runtime Republic
  * Requires Plugins: buddypress
  * License: GPL-2.0-or-later
@@ -574,6 +574,7 @@ function blts_sync_team( $gid, $team, $linked ) {
 	$list = blts_gh_json( 'https://api.github.com/repos/' . $team['repo'] . '/contents/' . $team['members_path'] . '?ref=main' );
 	$roster = blts_roster_logins( blts_logins_from_listing( $list ), $team['roster'] ?? 'login', blts_callsign_map() );
 	$GLOBALS['blts_all_roster'] = array_merge( $GLOBALS['blts_all_roster'] ?? array(), array_map( 'strtolower', (array) $roster ) );
+	$GLOBALS['blts_team_rosters'][ $team['slug'] ] = array_values( array_map( 'strtolower', (array) $roster ) ); // 0.55.0: who may vote
 	if ( empty( $roster ) ) {
 		return array( 'team' => $team['slug'], 'ok' => false, 'note' => 'Roster empty or unreadable; nothing changed.' );
 	}
@@ -718,6 +719,9 @@ function blts_run_sync() {
 		if ( isset( $GLOBALS['blts_reg_members'] ) ) {
 			update_option( BLTS_CALLSIGN_OPTION, $GLOBALS['blts_reg_members'], false );
 		}
+	}
+	if ( ! empty( $GLOBALS['blts_team_rosters'] ) ) {
+		update_option( 'blts_team_rosters', $GLOBALS['blts_team_rosters'], false );
 	}
 	if ( ! empty( $GLOBALS['blts_all_roster'] ) ) {
 		update_option( BLTS_ROSTER_OPTION, array_values( array_unique( $GLOBALS['blts_all_roster'] ) ), false );
@@ -1552,6 +1556,7 @@ function blts_team_page_html( $team, $teams ) {
 		'members'  => array( 'Members', blts_members_html( $team, (array) ( $a['onboarding'] ?? array() ) ) . '<h4>Team map</h4>' . blts_map_html( array(), blts_is_team_member( get_current_user_id() ) || current_user_can( 'manage_options' ), array( 'team' => $team, 'uids' => blts_group_team_uids( $team['slug'] ), 'white' => true ) ) ),
 		'action'   => array( 'Action', blts_events_html( blts_filter_events( $ev, array( 'action-card', 'letter-card', 'action-vote' ) ), 15 ) ),
 		'ideas'    => array( 'Ideas', blts_ideas_html( $x ) . blts_prompt_box( 'brainstorm.md', 'Start a brainstorm' ) ),
+		'vote'     => array( 'Vote', function_exists( 'blts_vote_tab_html' ) ? blts_vote_tab_html( $team ) : '' ), // 0.55.0
 		'news'     => array( 'News', blts_events_html( blts_filter_events( $ev, array( 'news' ) ), 15 ) . blts_prompt_box( 'news-item.md', 'Post a newspaper item' ) ),
 		'calendar' => array( 'Calendar', blts_calendar_html( $x ) . blts_prompt_box( 'calendar-date.md', 'Add a calendar date' ) ),
 		'log'      => array( 'Log', blts_events_html( blts_log_events( $ev, $x['work'] ?? array() ), 40 ) . blts_prompt_box( 'first-job.md', 'New here? Do your first job (15 minutes)' ) . blts_prompt_box( 'my-week.md', 'See what counts this week and log it' ) ),
@@ -2035,4 +2040,5 @@ require_once __DIR__ . "/includes/zipfill.php";
 require_once __DIR__ . "/includes/activate.php";
 require_once __DIR__ . "/includes/mappage.php"; // 0.48.0: /map/ page and the Map menu by state
 require_once __DIR__ . "/includes/watchtab.php"; // 0.50.0: Watch tab on team pages
+require_once __DIR__ . "/includes/votes.php"; // 0.55.0: Vote tab (site buttons or GitHub reactions)
 require_once __DIR__ . "/includes/districts.php"; // 0.54.0: My Districts panel and reminder bar
