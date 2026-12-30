@@ -262,4 +262,8 @@ $lg = blts_log_events( array( array( 'date' => '2026-12-27', 'title' => 'c' ), a
 check( 'log: both sources, newest first', array( 'c', 'w', 'd' ) === array_column( $lg, 'title' ) && array() === blts_log_events( null, null ) );
 check( 'menu: team state for the picker (national blank, state, county)', '' === blts_team_state( $tm['a'] ) && 'Kansas' === blts_team_state( $tm['b'] ) && 'Kansas' === blts_team_state( $tm['d'] ) && 'Other' === blts_team_state( array( 'level' => 'county', 'place' => 'Nowhere' ) ) );
 check( 'menu: state code to name', 'Kansas' === blts_state_name( 'ks' ) && 'Texas' === blts_state_name( 'TX' ) && '' === blts_state_name( 'ZZ' ) );
+// 0.48.0: Map menu by state.
+$ms = blts_map_states( array( '', 'Kansas', 'KS', 'California', 'Other' ), array( 'KS|sedgwick' => 3, 'HI|honolulu' => 1, 'KS|sheridan' => 0, 'bad' => 4 ) );
+check( 'map menu: states with a team or member, sorted by name', array_keys( $ms ) === array( 'CA', 'HI', 'KS' ) );
+check( 'map menu: counts teams and members per state', $ms['KS'] === array( 'name' => 'Kansas', 'teams' => 2, 'members' => 3 ) && $ms['HI']['teams'] === 0 && $ms['HI']['members'] === 1 && $ms['CA']['members'] === 0 );
 exit( $fail ? 1 : 0 );
