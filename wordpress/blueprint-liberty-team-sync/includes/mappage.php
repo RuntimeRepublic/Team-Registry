@@ -153,7 +153,9 @@ function blts_watchers() {
 	$out    = array();
 	foreach ( ( function_exists( 'blts_teams' ) ? blts_teams() : array() ) as $t ) {
 		foreach ( (array) ( $t['watches'] ?? array() ) as $w ) {
-			if ( ! preg_match( '/^([A-Z]{2})-legislature$/', (string) $w, $m ) ) {
+			if ( 'US-congress' === (string) $w ) {
+				$m = array( '', 'US' ); // 0.49.2: the national capital
+			} elseif ( ! preg_match( '/^([A-Z]{2})-legislature$/', (string) $w, $m ) ) {
 				continue;
 			}
 			$tw = array();
@@ -174,7 +176,7 @@ function blts_capital_stars() {
 	static $caps = null;
 	if ( null === $caps ) {
 		$d    = json_decode( (string) file_get_contents( dirname( __DIR__ ) . '/assets/capitals.json' ), true );
-		$caps = is_array( $d ) ? (array) ( $d['capitals'] ?? array() ) : array();
+		$caps = is_array( $d ) ? (array) ( $d['capitals'] ?? array() ) + (array) ( $d['national'] ?? array() ) : array(); // 0.49.2: Washington, DC
 	}
 	$today = function_exists( 'blts_today' ) ? blts_today() : gmdate( 'Y-m-d' );
 	$sess  = blts_sessions();
@@ -187,7 +189,9 @@ function blts_capital_stars() {
 			'city'  => (string) $c['city'],
 			'x'     => (float) $c['x'],
 			'y'     => (float) $c['y'],
-			'state' => blts_star_state( $sess[ $st ] ?? null, $today, $n, isset( $have[ $st ] ) ),
+			// Congress: "people" means anyone on the site placed in any state, or any national team.
+			'state' => blts_star_state( $sess[ $st ] ?? null, $today, $n, 'US' === $st ? ( (bool) $have || (bool) array_filter( blts_teams(), function ( $t ) { return 'federal' === ( $t['level'] ?? '' ); } ) ) : isset( $have[ $st ] ) ),
+			'nat'   => 'US' === $st,
 			'n'     => $n,
 		);
 	}
@@ -195,7 +199,7 @@ function blts_capital_stars() {
 }
 
 /** One star, centered on 0,0, in screen pixels (shape plus mark, never color alone). */
-function blts_star_shape( $state, $n = 0 ) {
+function blts_star_shape( $state, $n = 0, $nat = false ) {
 	$pts = array();
 	for ( $i = 0; $i < 10; $i++ ) {
 		$r     = $i % 2 ? 6.6 : 15; // 0.49.1: bigger, so the number inside can be read
@@ -203,20 +207,21 @@ function blts_star_shape( $state, $n = 0 ) {
 		$pts[] = round( $r * cos( $a ), 2 ) . ',' . round( $r * sin( $a ), 2 );
 	}
 	$p    = implode( ' ', $pts );
+	$ring = $nat ? '<circle r="19" fill="#0f1a30" fill-opacity="0.85" stroke="#D4A017" stroke-width="2"/>' : ''; // 0.49.2: national capital = star in a gold ring
 	$mark = function ( $t, $fill ) {
 		return '<text y="4.6" text-anchor="middle" font-size="' . ( strlen( $t ) > 1 ? 10 : 13 ) . '" font-weight="800" font-family="sans-serif" fill="' . $fill . '">' . esc_html( $t ) . '</text>';
 	};
 	switch ( $state ) {
 		case 'gold':
-			return '<polygon points="' . $p . '" fill="#D4A017" stroke="#0f1a30" stroke-width="1.2"/>' . $mark( (string) $n, '#0f1a30' );
+			return $ring . '<polygon points="' . $p . '" fill="#D4A017" stroke="#0f1a30" stroke-width="1.2"/>' . $mark( (string) $n, '#0f1a30' );
 		case 'red':
-			return '<polygon points="' . $p . '" fill="#C62828" stroke="#FFFFFF" stroke-width="1.2"/>' . $mark( '!', '#FFFFFF' );
+			return $ring . '<polygon points="' . $p . '" fill="#C62828" stroke="#FFFFFF" stroke-width="1.2"/>' . $mark( '!', '#FFFFFF' );
 		case 'warn':
-			return '<polygon points="' . $p . '" fill="#0f1a30" stroke="#FFFFFF" stroke-width="1.6"/>' . $mark( '!', '#FFFFFF' );
+			return $ring . '<polygon points="' . $p . '" fill="#0f1a30" stroke="#FFFFFF" stroke-width="1.6"/>' . $mark( '!', '#FFFFFF' );
 		case 'hollow':
-			return '<polygon points="' . $p . '" fill="none" stroke="#FFFFFF" stroke-width="1.6"/>';
+			return $ring . '<polygon points="' . $p . '" fill="none" stroke="#FFFFFF" stroke-width="1.6"/>';
 	}
-	return '<polygon points="' . $p . '" fill="none" stroke="#8fa3c8" stroke-width="1" stroke-opacity="0.5"/>'; // subdued
+	return $ring . '<polygon points="' . $p . '" fill="none" stroke="#8fa3c8" stroke-width="1" stroke-opacity="0.5"/>'; // subdued
 }
 
 function blts_star_words( $s ) {
@@ -234,8 +239,9 @@ function blts_star_words( $s ) {
 function blts_capital_stars_svg() {
 	$h = '';
 	foreach ( blts_capital_stars() as $st => $c ) {
-		$tip = $c['city'] . ', ' . blts_state_name( $st ) . ': ' . blts_star_words( $c['state'] ) . ( 'gold' === $c['state'] ? ' (' . $c['n'] . ( 1 === $c['n'] ? ' team)' : ' teams)' ) : '' );
-		$h  .= '<g class="mdot cap" data-x="' . $c['x'] . '" data-y="' . $c['y'] . '" data-dx="0" data-dy="0" transform="translate(' . $c['x'] . ' ' . $c['y'] . ')"><title>' . esc_html( $tip ) . '</title>' . blts_star_shape( $c['state'], $c['n'] ) . '</g>';
+		$where = ! empty( $c['nat'] ) ? 'Washington, DC (Congress)' : $c['city'] . ', ' . blts_state_name( $st );
+		$tip   = $where . ': ' . str_replace( 'the legislature', ! empty( $c['nat'] ) ? 'Congress' : 'the legislature', blts_star_words( $c['state'] ) ) . ( 'gold' === $c['state'] ? ' (' . $c['n'] . ( 1 === $c['n'] ? ' team)' : ' teams)' ) : '' );
+		$h  .= '<g class="mdot cap" data-x="' . $c['x'] . '" data-y="' . $c['y'] . '" data-dx="0" data-dy="0" transform="translate(' . $c['x'] . ' ' . $c['y'] . ')"><title>' . esc_html( $tip ) . '</title>' . blts_star_shape( $c['state'], $c['n'], ! empty( $c['nat'] ) ) . '</g>';
 	}
 	return $h;
 }
@@ -245,6 +251,7 @@ function blts_star_legend() {
 	foreach ( array( array( 'gold', 2 ), array( 'red', 0 ), array( 'warn', 0 ), array( 'hollow', 0 ), array( 'subdued', 0 ) ) as $k ) {
 		$h .= '<span><svg class="doti" viewBox="-16 -16 32 32" aria-hidden="true">' . blts_star_shape( $k[0], $k[1] ) . '</svg> ' . esc_html( 'gold' === $k[0] ? 'Teams watching (number of teams)' : blts_star_words( $k[0] ) ) . '</span>';
 	}
+	$h .= '<span><svg class="doti" viewBox="-21 -21 42 42" aria-hidden="true">' . blts_star_shape( 'hollow', 0, true ) . '</svg> National capital (Congress), same rules</span>';
 	return $h . '</p>';
 }
 

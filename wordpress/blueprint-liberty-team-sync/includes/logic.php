@@ -100,9 +100,9 @@ if ( ! defined( 'BLTS_LOGIC' ) ) {
 			'activity_path' => $activity,
 			'roster'        => ( 'callsign' === ( $t['roster'] ?? '' ) ) ? 'callsign' : 'login',
 			'status'        => in_array( $t['status'] ?? '', array( 'on-track', 'needs-help', 'paused' ), true ) ? $t['status'] : '',
-			// 0.49.0: which legislatures the team watches, like "KS-legislature" (capital stars).
+			// 0.49.0: which legislatures the team watches, like "KS-legislature" or "US-congress" (capital stars).
 			'watches'       => array_values( array_filter( array_map( 'strval', (array) ( $t['watches'] ?? array() ) ), function ( $w ) {
-				return (bool) preg_match( '/^[A-Z]{2}-legislature$/', $w );
+				return (bool) preg_match( '/^([A-Z]{2}-legislature|US-congress)$/', $w ); // 0.49.2: Congress too
 			} ) ),
 		);
 	}

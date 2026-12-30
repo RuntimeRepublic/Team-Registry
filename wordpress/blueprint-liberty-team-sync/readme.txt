@@ -146,6 +146,8 @@ Install: Plugins > Add New > Upload Plugin > choose blueprint-liberty-team-sync.
 
 0.41.2: Private team repos (James, 2026-12-29). When GitHub answers 401, 403 or 404, Team Sync tries once more with a read-only fine-grained token from wp-config.php (define BLTS_TEAMS_TOKEN; Contents: read on the private team repos only). Public repos are still read without a key. The token is sent only to api.github.com and raw.githubusercontent.com.
 
+0.49.2: Washington, DC shows as the national capital: a star in a gold ring, with the same rules for Congress (session dates in data/sessions.json as "US"; teams opt in with "watches": ["US-congress"]; Team America is first).
+
 0.49.1: Capital stars are 50% bigger with a larger, bolder number, so the count of watching teams can be read.
 
 0.49.0: State capital stars on the Map page. Gold with a number = active teams watching that legislature (in session or within 30 days); red with "!" = in session and no one watching; hollow with "!" = session within 30 days and no one watching yet; hollow = not in session; faint = no team or member in that state. Teams opt in with a "watches" line in team.json; session dates come from data/sessions.json in Team-Registry (Kansas first).

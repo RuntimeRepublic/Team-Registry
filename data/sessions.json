@@ -1,7 +1,14 @@
 {
   "format": "sessions/1",
-  "note": "Regular session dates for each state legislature, used for the capital stars on the BlueprintLiberty.com map. Add a state by pull request with an official link. An end of null means the session runs until the legislature adjourns; set the end date when it is known. A state that is not listed shows a hollow star.",
+  "note": "Regular session dates for each state legislature and Congress (US), used for the capital stars on the BlueprintLiberty.com map. Add a state by pull request with an official link. An end of null means the session runs until the legislature adjourns; set the end date when it is known. A state that is not listed shows a hollow star.",
   "states": {
+    "US": {
+      "body": "United States Congress",
+      "start": "2027-01-03",
+      "end": null,
+      "source": "https://constitution.congress.gov/constitution/amendment-20/",
+      "source_note": "20th Amendment, Sec. 2: Congress assembles at noon on January 3 unless a law sets another day. The 120th Congress convenes January 3, 2027."
+    },
     "KS": {
       "body": "Kansas Legislature",
       "start": "2027-01-11",

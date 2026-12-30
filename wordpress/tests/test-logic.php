@@ -277,5 +277,5 @@ check( 'stars: 30 days before with active teams is gold', 'gold' === blts_star_s
 check( 'stars: more than 30 days before is hollow', 'hollow' === blts_star_state( $ks_s, '2026-12-11', 3, true ) );
 check( 'stars: after the end date is hollow', 'hollow' === blts_star_state( array( 'start' => '2026-01-12', 'end' => '2026-05-29' ), '2026-07-01', 0, true ) );
 check( 'stars: team active with work in the last 4 weeks', blts_team_is_active( array( 'a' => array( '2026-12-07' ) ), '2026-12-30' ) && ! blts_team_is_active( array( 'a' => array( '2026-11-30' ) ), '2026-12-30' ) && ! blts_team_is_active( array(), '2026-12-30' ) );
-check( 'stars: team file keeps only "XX-legislature" watches', blts_valid_team( array( 'slug' => 'w', 'name' => 'W', 'repo' => 'a/b', 'level' => 'state', 'watches' => array( 'KS-legislature', 'bad', 'ks-legislature' ) ) )['watches'] === array( 'KS-legislature' ) );
+check( 'stars: team file keeps only "XX-legislature" and "US-congress" watches', blts_valid_team( array( 'slug' => 'w', 'name' => 'W', 'repo' => 'a/b', 'level' => 'state', 'watches' => array( 'KS-legislature', 'bad', 'ks-legislature', 'US-congress', 'us-congress' ) ) )['watches'] === array( 'KS-legislature', 'US-congress' ) );
 exit( $fail ? 1 : 0 );
