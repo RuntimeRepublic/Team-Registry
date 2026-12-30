@@ -16,14 +16,16 @@ const G = cfg.grid;
 const r4 = (v) => Math.round(v * 10000) / 10000;
 
 async function getJson(url) {
+  let why = '';
   for (let i = 0; i < 4; i++) {
     try {
-      const r = await fetch(url, { headers: { 'User-Agent': 'RuntimeRepublic-Team-Registry' } });
+      const r = await fetch(url, { headers: { 'User-Agent': 'RuntimeRepublic-Team-Registry' }, signal: AbortSignal.timeout(60000) });
       if (r.ok) return await r.json();
-    } catch (e) { /* retry */ }
+      why = 'HTTP ' + r.status;
+    } catch (e) { why = (e.cause && e.cause.code) || e.name + ': ' + e.message; }
     await new Promise((res) => setTimeout(res, 2000 * (i + 1)));
   }
-  throw new Error('Failed: ' + url);
+  throw new Error('Failed (' + why + '): ' + url);
 }
 
 // Relative SVG path with 4-decimal map units (about 1.5 feet at county scale).
