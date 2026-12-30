@@ -195,6 +195,17 @@ function blts_mark( $done ) {
 		: '<svg class="blts-mk" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="#e8edf7" stroke-width="1.5"/></svg>';
 }
 
+/** 0.47.1: the 74-second "Why You Need GitHub" video (YouTube, privacy-enhanced), lazy-loaded, 16:9. */
+function blts_gh_video_html() {
+	return '<div class="blts-gh-video" style="max-width:560px;margin:4px 0 10px">'
+		. '<p style="margin:0 0 6px;font-weight:700">Why do I need GitHub? Watch this first (74 seconds).</p>'
+		. '<div style="position:relative;padding-top:56.25%;border:2px solid #D4A017;border-radius:6px;overflow:hidden">'
+		. '<iframe src="' . esc_url( BLTS_GH_VIDEO_EMBED ) . '" title="Why You Need GitHub to Join a Team" loading="lazy"'
+		. ' allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen'
+		. ' referrerpolicy="strict-origin-when-cross-origin" style="position:absolute;top:0;left:0;width:100%;height:100%;border:0"></iframe>'
+		. '</div></div>';
+}
+
 function blts_finish_html( $uid ) {
 	$f    = blts_finish_for( $uid );
 	$edit = blts_user_url( $uid ) . 'profile/edit/';
@@ -210,7 +221,9 @@ function blts_finish_html( $uid ) {
 		$h .= '<li class="' . ( $s[2] ? 'is-done' : 'is-open' ) . '"><span class="blts-mark" aria-hidden="true">' . ( $s[2] ? blts_mark( true ) : blts_mark( false ) ) . '</span> ' . esc_html( $s[1] ) . ( $s[2] ? ' <span class="screen-reader-text">(done)</span>' : '' );
 		if ( $s[0] === $f['next'] && isset( $help[ $s[0] ] ) ) {
 			$x  = $help[ $s[0] ];
-			$h .= '<div class="blts-next"><p>' . esc_html( $x[2] ) . '</p><a class="blts-btn" href="' . esc_url( $x[1] ) . '">' . esc_html( $x[0] ) . '</a></div>';
+			$h .= '<div class="blts-next">' . ( 'github' === $s[0] ? blts_gh_video_html() : '' )
+				. '<p>' . esc_html( $x[2] ) . '</p><a class="blts-btn" href="' . esc_url( $x[1] ) . '"'
+				. ( 'github' === $s[0] ? ' target="_blank" rel="noopener"' : '' ) . '>' . esc_html( $x[0] ) . ( 'github' === $s[0] ? ' &#8599;' : '' ) . '</a></div>';
 		}
 		$h .= '</li>';
 	}
