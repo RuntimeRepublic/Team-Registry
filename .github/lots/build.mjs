@@ -51,7 +51,7 @@ for (const c of cfg.counties) {
   const years = {};
   let n = 0, off = 0, minx = Infinity, miny = Infinity, maxx = -Infinity, maxy = -Infinity;
   for (;;) {
-    const q = `${c.service}/query?where=1%3D1&outFields=${Object.values(c.fields).join(',')}&outSR=4326&f=geojson&orderByFields=OBJECTID&resultRecordCount=1000&resultOffset=${off}&geometryPrecision=6`;
+    const q = `${c.service}/query?where=${encodeURIComponent(c.where || '1=1')}&outFields=${Object.values(c.fields).join(',')}&outSR=4326&f=geojson&orderByFields=OBJECTID&resultRecordCount=1000&resultOffset=${off}&geometryPrecision=6`;
     const g = await getJson(q);
     const feats = g.features || [];
     for (const f of feats) {
@@ -64,6 +64,8 @@ for (const c of cfg.counties) {
       const P = f.properties, F = c.fields;
       const lot = { p: String(P[F.pin] ?? '').trim(), a: num(P[F.acres], 2), d };
       if (F.value) { lot.v = num(P[F.value]); lot.s = num(P[F.assessed]); const sp = num(P[F.specials], 2), sw = num(P[F.waste], 2); if (sp) lot.sp = sp; if (sw) lot.sw = sw; }
+      else if (F.land) { const s = (num(P[F.land]) || 0) + (num(P[F.structures]) || 0); if (s) lot.s = s; } // California: assessed value = land + structures (Prop 13)
+      if (F.tra && /^[0-9-]{3,8}$/.test(String(P[F.tra] ?? '').trim())) lot.t = String(P[F.tra]).trim();
       if (F.class && /^[A-Z]{1,3}$/.test(String(P[F.class] ?? ''))) lot.c = String(P[F.class]);
       if (F.year && P[F.year]) years[P[F.year]] = (years[P[F.year]] || 0) + 1;
       tiles.get(k).push(lot);
@@ -84,8 +86,8 @@ for (const c of cfg.counties) {
     fs.writeFileSync(`${dir}/index.json`, JSON.stringify({
       format: 'lots-index/1', id: c.id, state: c.state, county: c.county, grid: G,
       bbox: [minx, miny, maxx, maxy].map(r4), tiles: [...tiles.keys()].sort(), count: n,
-      lookup: c.lookup, year: Number(Object.keys(years).sort((x, y) => years[y] - years[x])[0]) || null,
-      source: { name: c.source_name || `${c.id} county GIS parcels`, url: c.service, kept: 'PIN, acres, class, appraised and assessed value, specials, solid waste fee; no names or addresses' },
+      lookup: c.lookup, base_rate: c.base_rate || null, year: Number(Object.keys(years).sort((x, y) => years[y] - years[x])[0]) || null,
+      source: { name: c.source_name || `${c.id} county GIS parcels`, url: c.service, kept: c.kept || 'PIN, acres, class, appraised and assessed value, specials, solid waste fee; no names or addresses' },
       built: new Date().toISOString().slice(0, 10)
     }));
     for (const [k, t] of tiles) fs.writeFileSync(`${dir}/t/${k}.json`, JSON.stringify({ format: 'lots/1', lots: t }));
