@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Blueprint Liberty Team Sync
  * Description: National team registry. Reads the Team-Registry feed from GitHub (data/registry.json), creates each team's private BuddyPress group, and copies its members from GitHub. Shows onboarding, a GitHub work log and a county map by call sign to signed-in members; the public sees counts only. The site is read-only: the work happens in GitHub and AI.
- * Version: 0.48.2
+ * Version: 0.49.0
  * Author: Lean Office Pro LLC for Runtime Republic
  * Requires Plugins: buddypress
  * License: GPL-2.0-or-later
@@ -1206,6 +1206,11 @@ function blts_map_html( $logins, $names = true, $opts = array() ) {
 	if ( $focus ) {
 		$svg .= '<path class="place" d="' . esc_attr( $focus['d'] ) . '" fill="none" stroke="#D4A017" stroke-width="2.5" pointer-events="none" vector-effect="non-scaling-stroke"/>';
 	}
+	// 0.49.0: state capital stars, under the member dots (James, 2026-12-30).
+	$stars_on = ! empty( $opts['capitals'] ) && function_exists( 'blts_capital_stars_svg' );
+	if ( $stars_on ) {
+		$svg .= blts_capital_stars_svg();
+	}
 	$list = '';
 	foreach ( $r['pins'] as $pin ) {
 		list( $st, $county ) = explode( '|', $pin['key'] );
@@ -1387,7 +1392,7 @@ function blts_map_html( $logins, $names = true, $opts = array() ) {
 	}
 	$spot = $tax_meta ? '<div class="spot" id="' . esc_attr( $id ) . '-spot"><p class="muted">Tip: click any spot in a county with taxing data (Sedgwick County, KS) to see every government taxing it and the total mills.</p></div>' : '';
 	$hmsg = $home_mode ? '<p class="muted" id="' . esc_attr( $id ) . '-home"></p><div id="' . esc_attr( $id ) . '-lotcard"></div>' : '';
-	return $bar . $hmsg . $svg . blts_dot_legend( $names, (bool) $white ) . $lots_note . $spot . $js . ( $list ? '<ul>' . $list . '</ul>' : '' ) . $note;
+	return $bar . $hmsg . $svg . blts_dot_legend( $names, (bool) $white ) . ( $stars_on ? blts_star_legend() : '' ) . $lots_note . $spot . $js . ( $list ? '<ul>' . $list . '</ul>' : '' ) . $note;
 }
 
 /**

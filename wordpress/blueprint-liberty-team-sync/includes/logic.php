@@ -100,6 +100,10 @@ if ( ! defined( 'BLTS_LOGIC' ) ) {
 			'activity_path' => $activity,
 			'roster'        => ( 'callsign' === ( $t['roster'] ?? '' ) ) ? 'callsign' : 'login',
 			'status'        => in_array( $t['status'] ?? '', array( 'on-track', 'needs-help', 'paused' ), true ) ? $t['status'] : '',
+			// 0.49.0: which legislatures the team watches, like "KS-legislature" (capital stars).
+			'watches'       => array_values( array_filter( array_map( 'strval', (array) ( $t['watches'] ?? array() ) ), function ( $w ) {
+				return (bool) preg_match( '/^[A-Z]{2}-legislature$/', $w );
+			} ) ),
 		);
 	}
 
@@ -1358,3 +1362,49 @@ if ( ! function_exists( 'blts_map_states' ) ) {
 		return $out;
 	}
 }
+
+if ( ! function_exists( 'blts_star_state' ) ) {
+	/**
+	 * 0.49.0: a capital's star (James, 2026-12-30).
+	 * $session: array( start => YYYY-MM-DD, end => YYYY-MM-DD or null ) or null when the dates aren't on file.
+	 * $today: YYYY-MM-DD. $active: active teams watching. $people: the state has a team or a member.
+	 * Returns 'subdued' (no team or member in the state), 'hollow' (out of session, more than 30 days away, or no dates),
+	 * 'warn' (within 30 days before a session, no active team watching), 'gold' (in session or within 30 days, with
+	 * active teams watching) or 'red' (in session, no active team watching).
+	 */
+	function blts_star_state( $session, $today, $active, $people ) {
+		if ( ! $people ) {
+			return 'subdued';
+		}
+		$start = is_array( $session ) ? (string) ( $session['start'] ?? '' ) : '';
+		if ( ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $start ) ) {
+			return 'hollow';
+		}
+		$end = (string) ( $session['end'] ?? '' );
+		$end = preg_match( '/^\d{4}-\d{2}-\d{2}$/', $end ) ? $end : '';
+		$pre = gmdate( 'Y-m-d', strtotime( $start . ' -30 days' ) );
+		if ( $today >= $start && ( '' === $end || $today <= $end ) ) {
+			return $active > 0 ? 'gold' : 'red';
+		}
+		if ( $today >= $pre && $today < $start ) {
+			return $active > 0 ? 'gold' : 'warn';
+		}
+		return 'hollow';
+	}
+}
+
+if ( ! function_exists( 'blts_team_is_active' ) ) {
+	/** 0.49.0: a team is active with at least one active week (team work on GitHub) by any member in the last 4 weeks. $weeks: lists of Mondays. */
+	function blts_team_is_active( $weeks, $today ) {
+		$cut = gmdate( 'Y-m-d', strtotime( $today . ' -28 days' ) );
+		foreach ( (array) $weeks as $list ) {
+			foreach ( (array) $list as $w ) {
+				if ( is_string( $w ) && $w >= $cut && $w <= $today ) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+}
+
