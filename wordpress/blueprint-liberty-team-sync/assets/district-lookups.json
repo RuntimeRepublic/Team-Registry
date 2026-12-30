@@ -1,0 +1,8 @@
+{
+ "note": "Best page in each state for a voter to see all of their districts. Add states as teams start. checked = date someone confirmed the link works.",
+ "fallback": {"name": "USA.gov: find your elected officials", "url": "https://www.usa.gov/elected-officials", "covers": "Links to your state's and local officials", "checked": ""},
+ "states": {
+  "KS": {"name": "Kansas VoterView (Kansas Secretary of State)", "url": "https://myvoteinfo.voteks.org/VoterView", "covers": "Look yourself up, then open Districts: every district on your ballot", "checked": "2026-12-25"},
+  "CA": {"name": "California Legislature: Find Your Representative", "url": "https://findyourrep.legislature.ca.gov/", "covers": "State Senate and Assembly only. For county, city and school board districts, ask your county elections office", "checked": "2026-12-30"}
+ }
+}

@@ -201,3 +201,5 @@ Install: Plugins > Add New > Upload Plugin > choose blueprint-liberty-team-sync.
 0.43.0: The Teams menu has a "Working on" state picker. National teams always show; state and county teams show only for the picked state. It starts on the state in your profile, and your pick is remembered in this browser.
 
 0.42.0: (PR #43, rebased) Each tab on a team page has its own address (#status, #members, #action, #ideas, #news, #calendar, #log), so a link can open it. The Log tab also shows work logged in Team-Registry, with the My week and First job prompts. Fix: Refresh from GitHub returns to the team page instead of the home page.
+
+0.54.0: My Districts panel on Settings > Profile Visibility (James, 2026-12-30). Members see their own district values with Add/Edit buttons and a link to their state's best district lookup page (assets/district-lookups.json; Kansas VoterView, California Find Your Representative, USA.gov otherwise). A gold bar on every page says how many districts are missing until all are filled; None or At-large counts as filled. Only one gold bar shows at a time: GitHub username first.
