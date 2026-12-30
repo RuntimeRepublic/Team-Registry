@@ -23,6 +23,20 @@ jobs:
       - name: Install map tools
         working-directory: .github/districts
         run: npm install --no-audit --no-fund
+      - name: Fill in missing middle certificates
+        # Some county servers leave out the middle certificate in their chain.
+        # Fetch it from the address the server's own certificate names, and use it
+        # only if it checks out against the runner's trusted roots.
+        run: |
+          : > /tmp/extra-ca.pem
+          for host in $(node -e "for (const c of require('./.github/lots/counties.json').counties) console.log(new URL(c.service).host)" | sort -u); do
+            url=$(echo | timeout 20 openssl s_client -connect "$host:443" -servername "$host" 2>/dev/null | openssl x509 -noout -ext authorityInfoAccess 2>/dev/null | sed -n 's/.*CA Issuers - URI:\(.*\)/\1/p' | head -1)
+            [ -n "$url" ] || continue
+            curl -fsSL --max-time 30 "$url" -o /tmp/mid.der || continue
+            openssl x509 -inform DER -in /tmp/mid.der -out /tmp/mid.pem 2>/dev/null || cp /tmp/mid.der /tmp/mid.pem
+            if openssl verify /tmp/mid.pem >/dev/null 2>&1; then cat /tmp/mid.pem >> /tmp/extra-ca.pem; echo "$host: added middle certificate"; fi
+          done
+          if [ -s /tmp/extra-ca.pem ]; then echo "NODE_EXTRA_CA_CERTS=/tmp/extra-ca.pem" >> "$GITHUB_ENV"; fi
       - name: Check (pull requests download and build, but don't save)
         if: github.event_name == 'pull_request'
         run: node .github/lots/build.mjs --check

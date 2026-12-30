@@ -16,14 +16,16 @@ const G = cfg.grid;
 const r4 = (v) => Math.round(v * 10000) / 10000;
 
 async function getJson(url) {
+  let why = '';
   for (let i = 0; i < 4; i++) {
     try {
-      const r = await fetch(url, { headers: { 'User-Agent': 'RuntimeRepublic-Team-Registry' } });
+      const r = await fetch(url, { headers: { 'User-Agent': 'RuntimeRepublic-Team-Registry' }, signal: AbortSignal.timeout(60000) });
       if (r.ok) return await r.json();
-    } catch (e) { /* retry */ }
+      why = 'HTTP ' + r.status;
+    } catch (e) { why = (e.cause && e.cause.code) || e.name + ': ' + e.message; }
     await new Promise((res) => setTimeout(res, 2000 * (i + 1)));
   }
-  throw new Error('Failed: ' + url);
+  throw new Error('Failed (' + why + '): ' + url);
 }
 
 // Relative SVG path with 4-decimal map units (about 1.5 feet at county scale).
@@ -46,7 +48,9 @@ function pathOf(geom) {
   return { d, box: [minx, miny, maxx, maxy] };
 }
 
+const failed = [];
 for (const c of cfg.counties) {
+ try {
   const tiles = new Map();
   const years = {};
   let n = 0, off = 0, minx = Infinity, miny = Infinity, maxx = -Infinity, maxy = -Infinity;
@@ -92,4 +96,7 @@ for (const c of cfg.counties) {
     }));
     for (const [k, t] of tiles) fs.writeFileSync(`${dir}/t/${k}.json`, JSON.stringify({ format: 'lots/1', lots: t }));
   }
+ } catch (e) { failed.push(c.id); console.error(`${c.id}: skipped, ${e.message}`); } // one county's server being down should not stop the others
 }
+if (failed.length === cfg.counties.length) throw new Error('Every county failed: ' + failed.join(', '));
+if (failed.length) console.log('::warning::Lots skipped for ' + failed.join(', ') + ' (their old files are kept).');
