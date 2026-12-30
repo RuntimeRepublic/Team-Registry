@@ -115,6 +115,9 @@ add_shortcode( 'blts_map', function () {
 	}
 	// 0.48.2: the legend and the county list sit in the dark card with the map (they were light gray on the light page).
 	$h .= '<div class="blts-mapcard">' . blts_map_html( array(), $full, $opts ) . '<p class="blts-mapnote">Counts only; no one is named.</p></div>';
+	if ( '' !== $st ) {
+		$h .= blts_state_card_html( $st, $name ); // 0.50.1 (James): a state view puts that state above the national capital
+	}
 	$h .= blts_national_card_html(); // 0.49.2
 	$h .= '<p class="muted">Every team and its details: <a href="' . esc_url( home_url( '/team-registry/' ) ) . '">Team Registry</a>.</p>';
 	return $h . '<style>.blts-mapbar{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;background:#0f1a30;color:#e8edf7;border:1px solid #33497a;border-radius:10px;padding:8px 14px;margin:0 0 10px}.blts-mapbar h2{margin:0;color:#D4A017!important;font-size:22px}.blts-mapbar a{color:#D4A017!important}.blts-mapcard{background:#0f1a30;color:#e8edf7;border:1px solid #33497a;border-radius:10px;padding:10px 12px 6px}.blts-mapcard,.blts-mapcard p,.blts-mapcard li,.blts-mapcard span,.blts-mapcard small,.blts-mapcard .muted{color:#e8edf7!important;opacity:1!important}.blts-mapcard a{color:#D4A017!important}.blts-mapnote{margin:6px 0 4px;font-size:13px}.blts-nat{margin-top:12px}.blts-nat h3{color:#D4A017!important;margin:0 0 6px}.blts-nat h4{color:#e8edf7!important;margin:8px 0 4px}.blts-nat ul{list-style:none;margin:0;padding:0;columns:2 300px}.blts-nat li{padding:2px 0;break-inside:avoid}.blts-nat .doti{width:20px;height:20px;vertical-align:-5px}</style></div>';
@@ -281,6 +284,43 @@ function blts_national_list() {
 		$out[ $k ] = array( 'label' => $label, 'n' => $n, 'state' => blts_star_state( $session, $today, $n, true ) );
 	}
 	return $out;
+}
+
+/** 0.50.1: the state capital card for ?st=XX: the legislature's star, who watches it, session dates, and the state's teams. */
+function blts_state_card_html( $st, $name ) {
+	$caps = blts_capital_stars();
+	if ( ! isset( $caps[ $st ] ) ) {
+		return '';
+	}
+	$c                           = $caps[ $st ];
+	$GLOBALS['blts_watch_names'] = array();
+	blts_watchers();
+	$nm   = array_unique( (array) ( $GLOBALS['blts_watch_names'][ $st ] ?? array() ) );
+	$sess = blts_sessions()[ $st ] ?? null;
+	$w    = 'gold' === $c['state'] ? $c['n'] . ( 1 === $c['n'] ? ' team watching' : ' teams watching' ) . ( $nm ? ' (' . implode( ', ', $nm ) . ')' : '' ) : blts_star_words( $c['state'] );
+	$h    = '<div id="blts-statecap" class="blts-mapcard blts-nat"><h3>' . esc_html( 'State capital: ' . $c['city'] . ', ' . $name ) . '</h3><ul style="columns:1">';
+	$h   .= '<li><svg class="doti" viewBox="-16 -16 32 32" aria-hidden="true">' . blts_star_shape( $c['state'], $c['n'] ) . '</svg> <b>' . esc_html( $name . ' Legislature' ) . '</b>: ' . esc_html( $w ) . '</li>';
+	if ( $sess ) {
+		$when = gmdate( 'F j, Y', strtotime( $sess['start'] ) );
+		$h   .= '<li><b>Session:</b> ' . esc_html( 'begins ' . $when . ( $sess['end'] ? ', ends ' . gmdate( 'F j, Y', strtotime( $sess['end'] ) ) : ', no set end date' ) ) . ( $sess['source'] ? ' (<a href="' . esc_url( $sess['source'] ) . '" target="_blank" rel="noopener">official source</a>)' : '' ) . '</li>';
+	} else {
+		$h .= '<li><b>Session:</b> dates not on file yet. Add them to data/sessions.json by pull request with an official link.</li>';
+	}
+	$h .= '</ul>';
+	$mine = array();
+	foreach ( ( function_exists( 'blts_teams' ) ? blts_teams() : array() ) as $t ) {
+		$ts = blts_team_state( $t );
+		if ( $ts === $st || $ts === $name ) {
+			$gid    = function_exists( 'groups_get_id' ) ? (int) groups_get_id( $t['slug'] ) : 0;
+			$g      = $gid && function_exists( 'groups_get_group' ) ? groups_get_group( $gid ) : null;
+			$url    = $g && ! empty( $g->id ) ? ( function_exists( 'bp_get_group_url' ) ? bp_get_group_url( $g ) : bp_get_group_permalink( $g ) ) : 'https://github.com/' . $t['repo'];
+			$wl     = array_filter( array_map( 'blts_watch_label', (array) ( $t['watches'] ?? array() ) ) );
+			$mine[] = '<li><a href="' . esc_url( $url ) . '">' . esc_html( (string) $t['name'] ) . '</a>' . ( $wl ? ': watches ' . esc_html( implode( ', ', $wl ) ) : '' ) . '</li>';
+		}
+	}
+	$h .= '<h4>' . esc_html( $name ) . ' teams (' . count( $mine ) . ')</h4>' . ( $mine ? '<ul>' . implode( '', $mine ) . '</ul>' : '<p class="blts-mapnote">No team here yet. Start one from Teams.</p>' );
+	$h .= '<p class="blts-mapnote">A team watches its legislature with a "watches" line in its team file, for example "' . esc_html( $st ) . '-legislature".</p>';
+	return $h . '</div>';
 }
 
 /** The "National capital" card under the map: department heads, then Congress by chamber, each with its star in words. */
