@@ -146,6 +146,8 @@ Install: Plugins > Add New > Upload Plugin > choose blueprint-liberty-team-sync.
 
 0.41.2: Private team repos (James, 2026-12-29). When GitHub answers 401, 403 or 404, Team Sync tries once more with a read-only fine-grained token from wp-config.php (define BLTS_TEAMS_TOKEN; Contents: read on the private team repos only). Public repos are still read without a key. The token is sent only to api.github.com and raw.githubusercontent.com.
 
+0.44.1: Fix: the ZIP lookup now sends the site's own cookies, so SiteGround's bot check no longer blocks it (the county did not fill in for some visitors). A failed lookup can be retried by editing the ZIP.
+
 0.44.0: On the sign-up and profile edit forms, typing a 5-digit ZIP fills in County, State for any U.S. county (for example 92501 to Riverside County, CA). The lookup runs in the browser from a file in the plugin; the ZIP is never sent anywhere. A county typed by hand is never overwritten. Also fixes the giant Caps Lock icon under the password box.
 
 0.43.0: The Teams menu has a "Working on" state picker. National teams always show; state and county teams show only for the picked state. It starts on the state in your profile, and your pick is remembered in this browser.
