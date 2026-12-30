@@ -3,7 +3,7 @@
  * 0.45.0: after a new member clicks Activate (the link in the activation email), they are
  * signed in and taken straight to their own profile edit page to keep going, instead of the
  * "your account is active, now sign in" page. If they left County, State empty, it is filled
- * in from the ZIP they gave at sign-up (same file the sign-up form uses), and they confirm it.
+ * in from the ZIP they gave at sign-up (same table the sign-up form uses), and they confirm it.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -11,15 +11,18 @@ defined( 'ABSPATH' ) || exit;
 /** County, State for a 5-digit ZIP from the plugin's ZIP file, or ''. */
 function blts_county_for_zip( $zip ) {
 	$zip = function_exists( 'blts_zip5' ) ? blts_zip5( (string) $zip ) : '';
-	if ( '' === $zip ) {
+	$d   = '' !== $zip && function_exists( 'blts_zip_table_raw' ) ? json_decode( blts_zip_table_raw(), true ) : null;
+	if ( ! is_array( $d ) || empty( $d['g'] ) ) {
 		return '';
 	}
-	$raw = @file_get_contents( dirname( __DIR__ ) . '/assets/zip-county-us.json' ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
-	$d   = $raw ? json_decode( $raw, true ) : null;
-	if ( ! is_array( $d ) || ! isset( $d['z'][ $zip ] ) ) {
-		return '';
+	foreach ( $d['g'] as $i => $run ) {
+		for ( $k = 0, $n = strlen( $run ); $k < $n; $k += 5 ) {
+			if ( substr( $run, $k, 5 ) === $zip ) {
+				return (string) ( $d['c'][ $i ] ?? '' );
+			}
+		}
 	}
-	return (string) ( $d['c'][ (int) $d['z'][ $zip ] ] ?? '' );
+	return '';
 }
 
 // Runs last, after the call sign, Members at Large and profile data are saved.
