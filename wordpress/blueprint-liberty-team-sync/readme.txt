@@ -232,3 +232,5 @@ Install: Plugins > Add New > Upload Plugin > choose blueprint-liberty-team-sync.
 0.65.1: "See an example letter" (James, 2026-12-31): a button under the goal meter and in walkthrough step 4 opens a SAMPLE-watermarked two-page letter built live from the GitHub back file (same layout as a real letter), so listeners see the goal before they start. No file stored.
 
 0.65.2: Letter PDF fixes from James's Edge test (2026-12-31): navy header and count banner now print without turning on "Background graphics" (print-color-adjust: exact); the back file is re-read every 15 minutes (was 1 hour) and right away on Run now, so a merged change to the back shows up at once; lighter SAMPLE watermark.
+
+0.65.3: The page always makes the official letter PDF (James, 2026-12-31, after a test where Claude built its own PDF with a different layout). The AI always ends with the paste-back block; the old "My AI can't make a PDF" box is replaced by "Also let my AI make its own PDF draft" (off by default, labeled as not matching the official layout).
