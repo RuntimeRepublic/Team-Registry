@@ -341,7 +341,7 @@ function blts_on_github_edit_page() {
 // The gold banner: on every page for a signed-in member until the GitHub username is filled. It can't be closed.
 add_action( 'wp_body_open', function () {
 	$uid = get_current_user_id();
-	if ( ! blts_needs_github( $uid ) || blts_on_github_edit_page() ) {
+	if ( ! blts_needs_github( $uid ) || blts_on_github_edit_page() || ( function_exists( 'blts_on_listener_page' ) && blts_on_listener_page() ) ) {
 		return;
 	}
 	echo '<div id="blts-ghbar" role="region" aria-label="Your next step" style="background:#D4A017;color:#1B2A4A;padding:10px 16px;text-align:center;font-weight:600;font-size:15px;line-height:1.5">'

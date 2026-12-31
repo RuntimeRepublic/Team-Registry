@@ -106,7 +106,7 @@ add_action( 'bp_before_member_home_content', function () {
 // Gold bar on every page until the name is verified (same look as the "add your GitHub username" bar).
 add_action( 'wp_body_open', function () {
 	$uid = get_current_user_id();
-	if ( ! blts_needs_verify( $uid ) || user_can( $uid, 'edit_posts' ) || ( function_exists( 'bp_is_my_profile' ) && bp_is_my_profile() ) ) {
+	if ( ! blts_needs_verify( $uid ) || user_can( $uid, 'edit_posts' ) || ( function_exists( 'bp_is_my_profile' ) && bp_is_my_profile() ) || ( function_exists( 'blts_on_listener_page' ) && blts_on_listener_page() ) ) {
 		return;
 	}
 	echo '<div role="region" aria-label="Your next step" style="background:#D4A017;color:#1B2A4A;padding:10px 16px;text-align:center;font-weight:600;font-size:15px;line-height:1.5">'
