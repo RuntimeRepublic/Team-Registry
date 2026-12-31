@@ -1933,3 +1933,201 @@ function blts_lp_count( $bars ) {
 function blts_lp_services() {
 	return array( 'claude' => 'Claude', 'chatgpt' => 'ChatGPT', 'grok' => 'Grok', 'gemini' => 'Gemini', 'copilot' => 'Copilot', 'other' => 'Other' );
 }
+
+/* ---------- 0.67.0 office replies (pure logic) ---------- */
+
+/**
+ * Is this an official congressional email we accept for the confirm link?
+ * Returns array( ok, note ). House staff share mail.house.gov, so the address can't say which office;
+ * Senate staff addresses are usually per office (name@lastname.senate.gov; UNVERIFIED for every office),
+ * so a Senate address that doesn't contain the senator's last name gets a note for the call-back.
+ */
+function blts_reply_email_check( $email, $chamber, $office ) {
+	$email = strtolower( trim( (string) $email ) );
+	if ( ! preg_match( '/^[a-z0-9._%+\-]+@([a-z0-9\-]+\.)*(house|senate)\.gov$/', $email ) ) {
+		return array( false, 'Use your official house.gov or senate.gov email.' );
+	}
+	$dom = substr( $email, strpos( $email, '@' ) + 1 );
+	$is  = substr( $dom, -10 ) === 'senate.gov' ? 'senate' : 'house';
+	if ( $chamber && $chamber !== $is ) {
+		return array( false, 'That email is for the other chamber.' );
+	}
+	if ( 'senate' === $is ) {
+		$words = array_filter( preg_split( '/[^a-z]+/', strtolower( (string) $office ) ), function ( $w ) {
+			return strlen( $w ) > 2 && ! in_array( $w, array( 'sen', 'senator', 'the', 'honorable', 'office', 'of', 'and' ), true );
+		} );
+		$sub = substr( $dom, 0, -11 );
+		foreach ( $words as $w ) {
+			if ( '' !== $sub && false !== strpos( $sub, $w ) ) {
+				return array( true, '' );
+			}
+		}
+		return array( true, 'Senate address does not name this office; check on the call-back.' );
+	}
+	return array( true, 'House addresses are shared by all offices; the call-back confirms which office.' );
+}
+
+function blts_reply_positions() {
+	return array( 'cosponsor' => 'Will cosponsor', 'support' => 'Supports', 'undecided' => 'Undecided or reviewing', 'oppose' => 'Opposes' );
+}
+
+/* ---------- 0.68.0 Office Holder pages (pure logic). Decisions: claude/Office-Holder-Page-Brainstorm.md ---------- */
+
+/** A seat ID: state + 2-digit district (ks-04), at-large (wy-al), or Senate seat by class (ks-sen-c2). */
+function blts_op_id_ok( $id ) {
+	return (bool) preg_match( '/^[a-z]{2}-(\d{2}|al|sen-c[123])$/', (string) $id );
+}
+
+/** "Rep. Ron Estes (KS-4)" style label for an office entry. */
+function blts_op_label( $o ) {
+	$where = strtoupper( (string) ( $o['state'] ?? '' ) ) . ( ! empty( $o['district'] ) && 'senate' !== ( $o['chamber'] ?? '' ) ? '-' . ltrim( (string) $o['district'], '0' ) : '' );
+	return trim( ( $o['title'] ?? '' ) . ' ' . ( $o['name'] ?? '' ) ) . ( '' !== $where ? ' (' . $where . ')' : '' );
+}
+
+/** Does a letter card's typed office ("Rep. Estes, KS-4") belong to this office? Uses the entry's match words and its district code. */
+function blts_op_matches( $text, $o ) {
+	$t = ' ' . strtolower( preg_replace( '/[^a-z0-9]+/i', ' ', (string) $text ) ) . ' ';
+	$needles = array_filter( array_map( 'strval', (array) ( $o['match'] ?? array() ) ) );
+	if ( 'senate' !== ( $o['chamber'] ?? '' ) && ! empty( $o['state'] ) && '' !== (string) ( $o['district'] ?? '' ) ) {
+		$d         = ltrim( (string) $o['district'], '0' );
+		$needles[] = $o['state'] . '-' . $d;
+		$needles[] = $o['state'] . '-' . str_pad( $d, 2, '0', STR_PAD_LEFT );
+	}
+	foreach ( $needles as $n ) {
+		$n = trim( strtolower( preg_replace( '/[^a-z0-9]+/i', ' ', $n ) ) );
+		if ( '' !== $n && false !== strpos( $t, ' ' . $n . ' ' ) ) {
+			return true;
+		}
+	}
+	return false;
+}
+
+/** A back-file bar value on the 0-10 scale used on office pages. */
+function blts_op_to10( $v, $scale ) {
+	$v = (float) $v;
+	if ( 'pct' === $scale ) {
+		return round( max( 0, min( 100, $v ) ) / 10, 1 );
+	}
+	if ( 'level' === $scale ) {
+		return round( max( 0, min( 5, $v ) ) * 2, 1 );
+	}
+	return round( max( 0, min( 1, $v ) ) * 10, 1 );
+}
+
+/**
+ * Constituents' scores for an office: confirmed letter cards to it in the last $days days that carry bars.
+ * $scales: bar key => scale (from the back file). Returns n, show (n >= $min), avg (key => 0-10), days (key => list of
+ * daily averages, oldest first, null on days with no letters).
+ */
+function blts_op_sender_scores( $cards, $o, $scales, $now, $days = 10, $min = 5 ) {
+	$from = $now - $days * 86400;
+	$sum  = array();
+	$day  = array();
+	$n    = 0;
+	foreach ( (array) $cards as $c ) {
+		if ( 'confirmed' !== ( $c['st'] ?? '' ) || empty( $c['bars'] ) || (int) ( $c['t'] ?? 0 ) < $from || ! blts_op_matches( $c['office'] ?? '', $o ) ) {
+			continue;
+		}
+		$n++;
+		$i = min( $days - 1, max( 0, (int) floor( ( (int) $c['t'] - $from ) / 86400 ) ) );
+		foreach ( $scales as $k => $sc ) {
+			if ( isset( $c['bars'][ $k ]['v'] ) ) {
+				$v               = blts_op_to10( $c['bars'][ $k ]['v'], $sc );
+				$sum[ $k ][]     = $v;
+				$day[ $k ][ $i ][] = $v;
+			}
+		}
+	}
+	$avg  = array();
+	$line = array();
+	foreach ( $scales as $k => $sc ) {
+		$avg[ $k ]  = empty( $sum[ $k ] ) ? null : round( array_sum( $sum[ $k ] ) / count( $sum[ $k ] ), 1 );
+		$line[ $k ] = array();
+		for ( $i = 0; $i < $days; $i++ ) {
+			$line[ $k ][] = empty( $day[ $k ][ $i ] ) ? null : round( array_sum( $day[ $k ][ $i ] ) / count( $day[ $k ][ $i ] ), 1 );
+		}
+	}
+	return array( 'n' => $n, 'show' => $n >= $min, 'avg' => $avg, 'days' => $line );
+}
+
+/** Letter counts to an office by campaign (back id): sent (logged), confirmed, and logged in the last 10 days. Counts only. */
+function blts_op_letter_counts( $cards, $o, $now ) {
+	$out = array();
+	foreach ( (array) $cards as $c ) {
+		if ( ! blts_op_matches( $c['office'] ?? '', $o ) ) {
+			continue;
+		}
+		$k = (string) ( $c['back'] ?? '' );
+		$k = '' === $k ? 'other' : $k;
+		$out[ $k ] = $out[ $k ] ?? array( 'sent' => 0, 'confirmed' => 0, 'recent' => 0 );
+		$out[ $k ]['sent']++;
+		$out[ $k ]['confirmed'] += 'confirmed' === ( $c['st'] ?? '' ) ? 1 : 0;
+		$out[ $k ]['recent']    += (int) ( $c['t'] ?? 0 ) >= $now - 10 * 86400 ? 1 : 0;
+	}
+	return $out;
+}
+
+/** How an office stands on a bill: code => array( symbol, words ). Symbols and words, never color alone. */
+function blts_op_votes() {
+	return array(
+		'yea'       => array( '&#10004;', 'Yea' ),
+		'nay'       => array( '&#10006;', 'Nay' ),
+		'nv'        => array( '&#9675;', 'Not voting' ),
+		'present'   => array( '&#9675;', 'Present' ),
+		'sponsor'   => array( '&#9733;', 'Sponsor' ),
+		'cosponsor' => array( '&#9734;', 'Cosponsor' ),
+		'not-co'    => array( '&#8212;', 'Not a cosponsor' ),
+	);
+}
+
+/** The steps a bill goes through, in order (index = bill's "step"). */
+function blts_op_steps() {
+	return array( 'Introduced', 'In committee', 'Reported', 'Passed House', 'Senate committee', 'Passed Senate', 'To President', 'Law' );
+}
+
+/** The six AGCL rating columns: key => short label. */
+function blts_op_cols() {
+	return array( 'property' => 'Property', 'spending' => 'Spending', 'safety' => 'Safety', 'simplicity' => 'Simplicity', 'supremacy' => 'Supremacy', 'telemetry' => 'Telemetry' );
+}
+
+/** A bill's ratings cleaned to 0-10 (one decimal), or null if it hasn't been rated. */
+function blts_op_rating( $bill ) {
+	$r = $bill['ratings'] ?? null;
+	if ( ! is_array( $r ) ) {
+		return null;
+	}
+	$out = array();
+	foreach ( blts_op_cols() as $k => $l ) {
+		if ( ! isset( $r[ $k ] ) || ! is_numeric( $r[ $k ] ) ) {
+			return null;
+		}
+		$out[ $k ] = round( max( 0, min( 10, (float) $r[ $k ] ) ), 1 );
+	}
+	return $out;
+}
+
+/** An https link whose host is one of $hosts or a subdomain of one; '' otherwise. */
+function blts_op_link( $url, $hosts ) {
+	$url = (string) $url;
+	if ( ! preg_match( '~^https://([^/?#]+)~i', $url, $m ) ) {
+		return '';
+	}
+	$h = strtolower( $m[1] );
+	foreach ( (array) $hosts as $ok ) {
+		if ( $h === $ok || substr( $h, -strlen( '.' . $ok ) ) === '.' . $ok ) {
+			return $url;
+		}
+	}
+	return '';
+}
+
+/** Candidate entries that meet the rule: a name, a status, a date and an https source. Others are left out. */
+function blts_op_candidates( $list ) {
+	$out = array();
+	foreach ( (array) $list as $c ) {
+		if ( ! empty( $c['name'] ) && ! empty( $c['status'] ) && preg_match( '/^\d{4}-\d{2}-\d{2}$/', (string) ( $c['date'] ?? '' ) ) && 0 === strpos( (string) ( $c['source'] ?? '' ), 'https://' ) ) {
+			$out[] = $c;
+		}
+	}
+	return $out;
+}

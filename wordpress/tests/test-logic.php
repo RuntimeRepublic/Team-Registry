@@ -369,4 +369,31 @@ check( 'letter: count line and changed bars', 3 === $cn['better'] && 0 === $cn['
 check( 'letter: worse counted', 1 === blts_lp_count( blts_lp_clean_bars( array( 'telemetry' => 2 ), $bb ) )['worse'] );
 check( 'letter: clamp scales', 0.0 === blts_lp_clamp( -3, '0-1' ) && 100.0 === blts_lp_clamp( 120, 'pct' ) && 5.0 === blts_lp_clamp( 9, 'level' ) );
 
+// 0.67.0 office replies
+check( 'reply: only house.gov / senate.gov', ! blts_reply_email_check( 'a@gmail.com', 'house', 'Rep. X' )[0] && ! blts_reply_email_check( 'a@house.gov.evil.com', 'house', '' )[0] && blts_reply_email_check( 'jane.doe@mail.house.gov', 'house', 'Rep. Ron Estes' )[0] );
+check( 'reply: chamber must match', ! blts_reply_email_check( 'jane@mail.house.gov', 'senate', 'Sen. X' )[0] );
+check( 'reply: senate office match or note', '' === blts_reply_email_check( 'jane_doe@moran.senate.gov', 'senate', 'Sen. Jerry Moran' )[1] && '' !== blts_reply_email_check( 'jane_doe@other.senate.gov', 'senate', 'Sen. Jerry Moran' )[1] );
+check( 'reply: house always noted for call-back', '' !== blts_reply_email_check( 'jane@mail.house.gov', 'house', 'Rep. Ron Estes' )[1] );
+
+// 0.68.0 Office Holder pages
+check( 'office: seat IDs', blts_op_id_ok( 'ks-04' ) && blts_op_id_ok( 'ks-sen-c2' ) && blts_op_id_ok( 'wy-al' ) && ! blts_op_id_ok( 'ks-4' ) && ! blts_op_id_ok( 'ks-sen-c4' ) && ! blts_op_id_ok( '../x' ) );
+$of = array( 'id' => 'ks-04', 'title' => 'Rep.', 'name' => 'Ron Estes', 'chamber' => 'house', 'state' => 'KS', 'district' => '04', 'match' => array( 'Estes' ) );
+check( 'office: label', 'Rep. Ron Estes (KS-4)' === blts_op_label( $of ) && 'Sen. A B (KS)' === blts_op_label( array( 'title' => 'Sen.', 'name' => 'A B', 'chamber' => 'senate', 'state' => 'KS', 'district' => '' ) ) );
+check( 'office: card text matches by name or district code', blts_op_matches( 'Rep. Ron Estes (KS-4)', $of ) && blts_op_matches( 'KS-04 office', $of ) && blts_op_matches( 'ks 4', $of ) && ! blts_op_matches( 'Rep. Smith (KS-3)', $of ) && ! blts_op_matches( 'KS-40', $of ) && ! blts_op_matches( 'Estesville', $of ) );
+check( 'office: 0-10 scale', 10.0 === blts_op_to10( 1, '0-1' ) && 9.3 === blts_op_to10( 93.2, 'pct' ) && 6.0 === blts_op_to10( 3, 'level' ) && 0.0 === blts_op_to10( -2, '0-1' ) );
+$now = 2000000000;
+$sc  = array( 'property' => '0-1', 'spending' => 'pct' );
+$mk  = function ( $o, $st, $daysago, $p ) use ( $now ) { return array( 'office' => $o, 'st' => $st, 't' => $now - (int) ( $daysago * 86400 ), 'back' => 'hr25-cosponsor', 'bars' => array( 'property' => array( 'v' => $p ), 'spending' => array( 'v' => 80 ) ) ); };
+$cards = array( $mk( 'Rep. Estes', 'confirmed', 1.5, 1 ), $mk( 'KS-4', 'confirmed', 0.2, 0.5 ), $mk( 'Rep. Estes', 'pending', 1, 0 ), $mk( 'Rep. Estes', 'confirmed', 12, 0 ), $mk( 'Rep. Smith (KS-3)', 'confirmed', 1, 0 ) );
+$ss = blts_op_sender_scores( $cards, $of, $sc, $now, 10, 2 );
+check( 'office: scores use confirmed, matching, last 10 days only', 2 === $ss['n'] && $ss['show'] && 7.5 === $ss['avg']['property'] && 8.0 === $ss['avg']['spending'] );
+check( 'office: daily line has 10 days, newest last, blanks null', 10 === count( $ss['days']['property'] ) && 5.0 === $ss['days']['property'][9] && 10.0 === $ss['days']['property'][8] && null === $ss['days']['property'][0] );
+check( 'office: bars hidden below the minimum', ! blts_op_sender_scores( $cards, $of, $sc, $now, 10, 5 )['show'] );
+$lc = blts_op_letter_counts( $cards, $of, $now );
+check( 'office: letter counts by campaign', 4 === $lc['hr25-cosponsor']['sent'] && 3 === $lc['hr25-cosponsor']['confirmed'] && 3 === $lc['hr25-cosponsor']['recent'] );
+check( 'office: rating needs all six, clamped', null === blts_op_rating( array( 'ratings' => array( 'property' => 5 ) ) ) && 10.0 === blts_op_rating( array( 'ratings' => array( 'property' => 12, 'spending' => 1, 'safety' => 2, 'simplicity' => 3, 'supremacy' => 4, 'telemetry' => 5 ) ) )['property'] && null === blts_op_rating( array() ) );
+check( 'office: links only https on allowed hosts', 'https://estes.house.gov/x' === blts_op_link( 'https://estes.house.gov/x', array( 'house.gov' ) ) && '' === blts_op_link( 'http://estes.house.gov/', array( 'house.gov' ) ) && '' === blts_op_link( 'https://evilhouse.gov/', array( 'house.gov' ) ) && '' === blts_op_link( 'https://house.gov.evil.com/', array( 'house.gov' ) ) && '' === blts_op_link( 'javascript:alert(1)', array( 'house.gov' ) ) );
+check( 'office: candidates need name, status, date and https source', 1 === count( blts_op_candidates( array( array( 'name' => 'A', 'status' => 'Filed', 'date' => '2026-12-01', 'source' => 'https://www.fec.gov/x' ), array( 'name' => 'B', 'status' => 'Rumored', 'date' => '', 'source' => 'https://x' ), array( 'name' => 'C', 'status' => 'Exploring', 'date' => '2026-12-01', 'source' => 'http://x' ) ) ) ) );
+check( 'office: steps and vote words', 8 === count( blts_op_steps() ) && 'Not voting' === blts_op_votes()['nv'][1] && 6 === count( blts_op_cols() ) );
+
 exit( $fail ? 1 : 0 );
