@@ -1853,3 +1853,36 @@ function blts_lg_office( $s ) {
 function blts_lg_hows() {
 	return array( 'mail' => 'Mailed (USPS)', 'webform' => 'Office web form', 'email' => 'Email', 'fax' => 'Fax', 'hand' => 'Hand-delivered' );
 }
+
+/**
+ * Listener walkthrough (0.63.0): which of the 7 steps are done, and which to show.
+ * $s keys (booleans): in, member, find, sent, logged, confirmed, gh, verified, asked.
+ * Steps 1-6 are the walkthrough; 7 ("Ready for a team?") is optional and shown after 6.
+ */
+function blts_lg_walk_steps( $s ) {
+	$b    = function ( $k ) use ( $s ) {
+		return ! empty( $s[ $k ] );
+	};
+	$done = array(
+		1 => $b( 'in' ),
+		2 => $b( 'in' ) && $b( 'member' ),
+		3 => $b( 'find' ) || $b( 'sent' ) || $b( 'logged' ),
+		4 => $b( 'sent' ) || $b( 'logged' ),
+		5 => $b( 'logged' ),
+		6 => $b( 'confirmed' ),
+		7 => $b( 'gh' ) && $b( 'verified' ) && $b( 'asked' ),
+	);
+	$current = 7;
+	for ( $i = 1; $i <= 6; $i++ ) {
+		if ( ! $done[ $i ] ) {
+			$current = $i;
+			break;
+		}
+	}
+	return array( 'done' => $done, 'current' => $current, 'finished' => $done[6] );
+}
+
+/** "Sedgwick County, KS" => "KS"; anything else => "". */
+function blts_state_code( $county ) {
+	return preg_match( '/,\s*([A-Za-z]{2})\s*$/', (string) $county, $m ) ? strtoupper( $m[1] ) : '';
+}
