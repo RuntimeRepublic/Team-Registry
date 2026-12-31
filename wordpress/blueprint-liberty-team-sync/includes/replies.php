@@ -1,6 +1,7 @@
 <?php
 /**
- * Office replies with no account (0.67.0, James 2026-12-31). Decisions: claude/Listener-Letter-PDF-and-Video-Brainstorm.md.
+ * Office replies with no account (0.67.0, James 2026-12-31; page reworked 14:28: reply to the sender first, where we look
+ * for a press release on the office's official site, then a simple, formal Office Holder reply form). Decisions: claude/Listener-Letter-PDF-and-Video-Brainstorm.md.
  *
  * The letter's "This issue: reply here" QR opens /reply/?ltr=0007. A staffer fills a short form (office, chamber,
  * position, reply, may-we-publish, official email). Nothing is shown until:
@@ -72,7 +73,7 @@ function blts_rp_page() {
 		blts_rp_put( $id, $r );
 		wp_mail( get_option( 'admin_email' ), 'Office reply needs a call-back: ' . $r['office'] . ' (' . $r['ltr'] . ')',
 			"A reply on {$r['ltr']} from {$r['office']} was confirmed by email (@{$r['dom']}).\n\nCall the office's public phone number (house.gov / senate.gov) to confirm it's theirs, then mark it under Tools > Office Replies:\n" . admin_url( 'tools.php?page=blts-replies' ) );
-		return '<div class="card"><h3>&#10004; Thank you. Your email is confirmed.</h3><p>A Team America volunteer will call your office\'s public number to confirm the reply before it is published. Nothing appears until then.</p></div>';
+		return '<div class="card"><h3>&#10004; Thank you. Your email is confirmed.</h3><p>' . ( ! empty( $r['press_ok'][0] ) ? 'Your press release link checks out; the reply will be published after a final review.' : 'A volunteer will confirm with your office by its public phone number before the reply is published. Nothing appears until then.' ) . '</p></div>';
 	}
 	if ( isset( $_GET['sent'] ) ) {
 		return '<div class="card"><h3>&#10004; Almost done</h3><p>We sent a confirmation link to the email you gave. Click it to confirm. Then a volunteer will call your office\'s public number before anything is published.</p></div>';
@@ -86,26 +87,63 @@ function blts_rp_page() {
 	}
 	$pos = '';
 	foreach ( blts_reply_positions() as $k => $label ) {
-		$pos .= '<label style="display:block"><input type="radio" name="position" value="' . esc_attr( $k ) . '" required> ' . esc_html( $label ) . '</label>';
+		$pos .= '<label class="rp-opt"><input type="radio" name="position" value="' . esc_attr( $k ) . '" required> ' . esc_html( $label ) . '</label>';
 	}
-	$ts = time();
-	return '<div class="card"><h3>Reply to ' . esc_html( $back['ltr'] ) . ': ' . esc_html( $back['title'] ?? '' ) . '</h3>'
-		. '<p><b>The ask:</b> ' . esc_html( $back['ask'] ) . '</p>'
-		. '<p class="muted">For congressional office staff. No account needed. How we make sure a reply really comes from your office: (1) we email a confirm link to your official house.gov or senate.gov address; (2) a volunteer calls your office\'s public phone number to confirm. Nothing is published before both.</p>'
-		. ( '' !== $err ? '<p style="font-weight:bold">&#9888; ' . esc_html( $err ) . '</p>' : '' )
+	$ts   = time();
+	$offs = '';
+	foreach ( function_exists( 'blts_lp_officials' ) ? blts_lp_officials() : array() as $o ) {
+		if ( ! empty( $o['website'] ) ) {
+			$offs .= '<li>' . esc_html( ( $o['title'] ?? '' ) . ' ' . ( $o['name'] ?? '' ) ) . ': <a href="' . esc_url( $o['press'] ?? $o['website'] ) . '" target="_blank" rel="noopener">' . esc_html( preg_replace( '~^https?://~', '', (string) ( $o['press'] ?? $o['website'] ) ) ) . '</a></li>';
+		}
+	}
+	$css = '<style>.rp{border:1px solid #c9c9c9;border-radius:4px;background:#fff;color:#111;font-family:Georgia,"Times New Roman",serif}.rp-hd{background:#1B2A4A;color:#fff;padding:18px 24px;border-bottom:4px solid #D4A017}.rp-hd .k{font:600 11px/1.2 Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#D4A017}.rp-hd h2{color:#fff;margin:6px 0 2px;font-size:24px}.rp-hd p{margin:0;font:14px/1.4 Arial,sans-serif;color:#e8ecf3}'
+		. '.rp-b{padding:18px 24px}.rp-s{border-top:1px solid #e2e2e2;padding:14px 0}.rp-s:first-child{border-top:0}.rp-s h3{margin:0 0 6px;font-size:17px;color:#1B2A4A}.rp-n{display:inline-block;width:22px;height:22px;line-height:22px;text-align:center;border:1.5px solid #1B2A4A;border-radius:50%;font:600 12px Arial,sans-serif;margin-right:6px}'
+		. '.rp label{font:14px/1.5 Arial,sans-serif}.rp .rp-opt{display:block}.rp input[type=text],.rp input[type=email],.rp input[type=url],.rp textarea{width:100%;box-sizing:border-box;border:1px solid #9a9a9a;border-radius:3px;padding:7px;font:15px Arial,sans-serif;background:#fff;color:#111}.rp .rp-f{margin:10px 0}.rp .rp-m{font:12.5px/1.45 Arial,sans-serif;color:#444}.rp button{background:#1B2A4A;color:#fff;border:0;border-radius:3px;padding:10px 18px;font:600 15px Arial,sans-serif;cursor:pointer}.rp-ask{border-left:4px solid #D4A017;padding:6px 12px;background:#faf7ee;font-size:16px}</style>';
+	return $css . '<div class="rp"><div class="rp-hd"><div class="k">Reply from the Office Holder</div><h2>' . esc_html( $back['ltr'] ) . ': ' . esc_html( $back['title'] ?? '' ) . '</h2><p>For congressional offices that received a constituent letter on this issue.</p></div><div class="rp-b">'
+		. '<div class="rp-s"><div class="rp-ask"><b>The request:</b> ' . esc_html( $back['ask'] ) . '</div></div>'
+		. '<div class="rp-s"><h3><span class="rp-n">1</span>Reply to the constituent</h3><p class="rp-m">The best reply goes straight to the person who wrote you: their name and return address are on the front of the letter. Nothing here replaces that.</p></div>'
+		. '<div class="rp-s"><h3><span class="rp-n">2</span>Where we look for your press release</h3><p class="rp-m">If your office takes action (for example, cosponsoring), we look for a press release or statement on your <b>official website</b>' . ( $offs ? ':' : ' (yourname.house.gov or yourname.senate.gov), on its press or news page.' ) . '</p>' . ( $offs ? '<ul class="rp-m">' . $offs . '</ul>' : '' ) . '<p class="rp-m">Official links are listed with the reply and on the letter record. We link to your words; we never copy or edit them.</p></div>'
+		. '<div class="rp-s"><h3><span class="rp-n">3</span>Submit a reply from the Office Holder</h3>'
+		. '<p class="rp-m">No account needed. Before anything is published: (a) we email a confirm link to your official house.gov or senate.gov address, and (b) a volunteer confirms with your office by its public phone number, unless you include a press release link on your official website.</p>'
+		. ( '' !== $err ? '<p style="font:600 14px Arial,sans-serif">&#9888; ' . esc_html( $err ) . '</p>' : '' )
 		. '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">'
 		. '<input type="hidden" name="action" value="blts_reply_send"><input type="hidden" name="ltr" value="' . esc_attr( $back['ltr'] ) . '">'
 		. '<input type="hidden" name="ts" value="' . (int) $ts . '"><input type="hidden" name="sig" value="' . esc_attr( wp_hash( 'blts-rp|' . $ts ) ) . '">'
 		. '<p style="position:absolute;left:-9999px" aria-hidden="true"><label>Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label></p>'
-		. '<p>Office: <label><input type="radio" name="chamber" value="house" checked> U.S. House</label> <label><input type="radio" name="chamber" value="senate"> U.S. Senate</label></p>'
-		. '<p><label>Member\'s name and district or state<br><input type="text" name="office" maxlength="80" required style="width:100%" placeholder="Rep. Jane Doe (KS-4)"></label></p>'
-		. '<p><b>Position</b>' . $pos . '</p>'
-		. '<p><label>Reply (optional, up to 1,500 characters)<br><textarea name="text" rows="6" maxlength="1500" style="width:100%"></textarea></label></p>'
-		. '<p><label>Your name and title (optional)<br><input type="text" name="staff" maxlength="80" style="width:100%"></label></p>'
-		. '<p><label><input type="checkbox" name="publish" value="1"> We may publish this reply\'s text. (If unchecked, only the office\'s position is counted.)</label></p>'
-		. '<p><label>Official email (house.gov or senate.gov) for the confirm link<br><input type="email" name="email" required style="width:100%"></label></p>'
-		. '<p class="muted">Your email is used only for the confirm link and deleted once the reply is confirmed or rejected. It is never shown.</p>'
-		. '<p><button class="button button-primary">Send reply</button></p></form></div>';
+		. '<div class="rp-f"><label><input type="radio" name="chamber" value="house" checked> U.S. House of Representatives</label> &nbsp; <label><input type="radio" name="chamber" value="senate"> U.S. Senate</label></div>'
+		. '<div class="rp-f"><label>Office Holder (name and district or state)<input type="text" name="office" maxlength="80" required placeholder="Rep. Jane Doe (KS-4)"></label></div>'
+		. '<div class="rp-f"><b style="font:600 14px Arial,sans-serif">Position</b>' . $pos . '</div>'
+		. '<div class="rp-f"><label>Press release or statement on your official website (optional)<input type="url" name="press_url" maxlength="300" placeholder="https://yourname.house.gov/media/press-releases/..."></label></div>'
+		. '<div class="rp-f"><label>Reply (optional, up to 1,500 characters)<textarea name="text" rows="5" maxlength="1500"></textarea></label></div>'
+		. '<div class="rp-f"><label>Staff name and title (optional)<input type="text" name="staff" maxlength="80"></label></div>'
+		. '<div class="rp-f"><label><input type="checkbox" name="publish" value="1"> The Office Holder agrees that this reply\'s text may be published. (If unchecked, only the position is counted.)</label></div>'
+		. '<div class="rp-f"><label>Official email (house.gov or senate.gov), for the confirm link only<input type="email" name="email" required></label></div>'
+		. '<p class="rp-m">Your email is deleted once the reply is confirmed or declined, and is never shown.</p>'
+		. '<div class="rp-f"><button>Submit the Office Holder\'s reply</button></div></form></div>'
+		. '<p class="rp-m" style="border-top:1px solid #e2e2e2;padding-top:10px;margin:0">BlueprintLiberty.com, a citizens\' site; not a government website. Letter record: <a href="https://github.com/RuntimeRepublic/Team-America/issues/' . (int) ( $back['issue'] ?? 0 ) . '" target="_blank" rel="noopener">' . esc_html( $back['ltr'] ) . '</a>.</p></div></div>';
+}
+
+/** Is a press release link on an official House or Senate site, and does it mention the bill or the card? Returns array( ok, note ). */
+function blts_rp_check_press( $url, $back ) {
+	$url  = esc_url_raw( (string) $url );
+	$host = strtolower( (string) wp_parse_url( $url, PHP_URL_HOST ) );
+	if ( '' === $url ) {
+		return array( false, '' );
+	}
+	if ( 'https' !== wp_parse_url( $url, PHP_URL_SCHEME ) || ! preg_match( '/(^|\.)(house|senate)\.gov$/', $host ) ) {
+		return array( false, 'Press link is not on an official house.gov or senate.gov site.' );
+	}
+	$r = wp_safe_remote_get( $url, array( 'timeout' => 10, 'redirection' => 3, 'limit_response_size' => 600000 ) );
+	if ( is_wp_error( $r ) || 200 !== (int) wp_remote_retrieve_response_code( $r ) ) {
+		return array( false, 'Press link did not load (' . $host . ').' );
+	}
+	$body = strtolower( wp_strip_all_tags( (string) wp_remote_retrieve_body( $r ) ) );
+	foreach ( array( 'h.r. 25', 'h.r.25', 'fairtax', 'fair tax', strtolower( (string) ( $back['ltr'] ?? '' ) ) ) as $w ) {
+		if ( '' !== $w && false !== strpos( $body, $w ) ) {
+			return array( true, 'Press release on ' . $host . ' mentions the bill.' );
+		}
+	}
+	return array( false, 'Press link loads (' . $host . ') but does not mention H.R. 25 or the FairTax.' );
 }
 
 add_action( 'admin_post_nopriv_blts_reply_send', 'blts_rp_send' );
@@ -155,6 +193,8 @@ function blts_rp_send() {
 		'email'   => $email,
 		'dom'     => substr( $email, strpos( $email, '@' ) + 1 ),
 		'note'    => $check[1],
+		'press'   => esc_url_raw( wp_unslash( $_POST['press_url'] ?? '' ) ), // phpcs:ignore WordPress.Security.NonceVerification
+		'press_ok' => blts_rp_check_press( wp_unslash( $_POST['press_url'] ?? '' ), $back ), // phpcs:ignore WordPress.Security.NonceVerification
 		'tok'     => hash( 'sha256', $key ),
 		'st'      => 'emailed',
 		't'       => time(),
@@ -207,7 +247,7 @@ function blts_rp_file( $r ) {
 	}
 	$body = '**Office reply: ' . $r['office'] . ' (' . ( 'senate' === $r['chamber'] ? 'U.S. Senate' : 'U.S. House' ) . ")**\n\n"
 		. '- Position: ' . blts_reply_positions()[ $r['position'] ] . "\n"
-		. '- Confirmed: official email (@' . $r['dom'] . ') and a call to the office\'s public number, ' . gmdate( 'F j, Y', (int) $r['conf_t'] ) . "\n"
+		. '- Confirmed: official email (@' . $r['dom'] . ') and ' . ( ! empty( $r['press_ok'][0] ) ? 'a press release on the official site: ' . $r['press'] : 'a call to the office\'s public number' ) . ', ' . gmdate( 'F j, Y', (int) $r['conf_t'] ) . "\n"
 		. ( $r['publish'] && '' !== $r['text'] ? "\n> " . str_replace( "\n", "\n> ", $r['text'] ) . "\n" . ( '' !== $r['staff'] ? "\n— " . $r['staff'] . "\n" : '' ) : "\n(The office asked that only its position be counted.)\n" )
 		. "\nPosted by the site after both checks. Offices may correct or withdraw a reply at any time.";
 	$c = blts_vote_api( 'POST', '/repos/RuntimeRepublic/Team-America/issues/' . (int) $back['issue'] . '/comments', array( 'body' => $body ) );
@@ -225,11 +265,11 @@ function blts_rp_admin_page() {
 		$act = '';
 		if ( 'email_ok' === $r['st'] ) {
 			$act = '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="blts_reply_review"><input type="hidden" name="id" value="' . esc_attr( $id ) . '">' . wp_nonce_field( 'blts_rp_' . $id, '_wpnonce', true, false )
-				. '<input type="text" name="call" placeholder="Called: number, who answered" required style="width:200px"> <button class="button button-primary" name="do" value="confirm">Call confirmed: publish</button> <button class="button" name="do" value="reject" formnovalidate>Reject</button></form>';
+				. ( ! empty( $r['press_ok'][0] ) ? '<input type="hidden" name="call" value="Press release on official site">' : '<input type="text" name="call" placeholder="Called: number, who answered" required style="width:200px">' ) . ' <button class="button button-primary" name="do" value="confirm">Call confirmed: publish</button> <button class="button" name="do" value="reject" formnovalidate>Reject</button></form>';
 		}
 		$st = array( 'emailed' => 'Waiting for the email link', 'email_ok' => 'Email confirmed: call the office', 'confirmed' => '&#10004; Confirmed and published', 'rejected' => '&#10006; Rejected' )[ $r['st'] ] ?? esc_html( $r['st'] );
 		echo '<tr><td>' . esc_html( wp_date( 'M j, g:i a', (int) $r['t'] ) ) . '</td><td>' . esc_html( $r['ltr'] ) . '</td><td>' . esc_html( $r['office'] ) . '</td><td>' . esc_html( blts_reply_positions()[ $r['position'] ] ?? '' ) . '</td><td>' . esc_html( wp_trim_words( $r['text'], 25 ) ) . ( $r['publish'] ? '' : ' <i>(position only)</i>' ) . '</td>'
-			. '<td>@' . esc_html( $r['dom'] ) . ( $r['note'] ? '<br><small>' . esc_html( $r['note'] ) . '</small>' : '' ) . '</td><td>' . $st . ( ! empty( $r['rec'] ) ? ' <a href="' . esc_url( $r['rec'] ) . '" target="_blank" rel="noopener">record</a>' : '' ) . $act . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput -- $st is fixed text
+			. '<td>@' . esc_html( $r['dom'] ) . ( $r['note'] ? '<br><small>' . esc_html( $r['note'] ) . '</small>' : '' ) . ( ! empty( $r['press'] ) ? '<br><a href="' . esc_url( $r['press'] ) . '" target="_blank" rel="noopener">press release</a> ' . ( ! empty( $r['press_ok'][0] ) ? '&#10004;' : '&#10006;' ) . ' <small>' . esc_html( $r['press_ok'][1] ?? '' ) . '</small>' : '' ) . '</td><td>' . $st . ( ! empty( $r['rec'] ) ? ' <a href="' . esc_url( $r['rec'] ) . '" target="_blank" rel="noopener">record</a>' : '' ) . $act . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput -- $st is fixed text
 	}
 	if ( ! $all ) {
 		echo '<tr><td colspan="7">No replies yet.</td></tr>';
@@ -247,6 +287,7 @@ function blts_rp_listener_html( $ltr ) {
 		}
 		if ( 'confirmed' === $r['st'] ) {
 			$ok .= '<li><b>' . esc_html( $r['office'] ) . ':</b> ' . esc_html( blts_reply_positions()[ $r['position'] ] ?? '' ) . ' <span class="muted">(' . esc_html( gmdate( 'M j', (int) $r['conf_t'] ) ) . ')</span>'
+				. ( ! empty( $r['press_ok'][0] ) ? ' &middot; <a href="' . esc_url( $r['press'] ) . '" target="_blank" rel="noopener">official press release</a>' : '' )
 				. ( $r['publish'] && '' !== $r['text'] ? '<br><i>' . esc_html( wp_trim_words( $r['text'], 60 ) ) . '</i>' : '' ) . '</li>';
 		} elseif ( in_array( $r['st'], array( 'emailed', 'email_ok' ), true ) ) {
 			$wait++;
