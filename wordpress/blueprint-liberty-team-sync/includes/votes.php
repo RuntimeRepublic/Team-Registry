@@ -71,6 +71,8 @@ function blts_team_votes( $slug, $fresh = false ) {
 		return array( 'error' => true, 'votes' => array() );
 	}
 	$set   = array_flip( $roster );
+	$today  = function_exists( 'blts_today' ) ? blts_today() : gmdate( 'Y-m-d' );
+	$active = blts_active_member_count( $roster, function_exists( 'blts_weeks_map' ) ? (array) blts_weeks_map() : array(), $today );
 	$bot   = blts_vote_bot();
 	$votes = array();
 	foreach ( $list['data'] as $is ) {
@@ -105,7 +107,7 @@ function blts_team_votes( $slug, $fresh = false ) {
 			'title'  => $t[1],
 			'url'    => 'https://github.com/' . BLTS_REGISTRY_REPO . '/issues/' . $n,
 			'by'     => strtolower( (string) $is['user']['login'] ),
-			'tally'  => blts_vote_tally( $ballots, $roster, strtotime( (string) $is['created_at'] ), time(), $closed ),
+			'tally'  => blts_vote_tally( $ballots, $roster, strtotime( (string) $is['created_at'] ), time(), $closed, $active ),
 		);
 		if ( count( $votes ) >= 10 ) {
 			break;
@@ -128,7 +130,7 @@ function blts_vote_tab_html( $team ) {
 	$uid   = get_current_user_id();
 	$mine  = blts_vote_login_for( $uid, $slug );
 	$new   = 'https://github.com/' . BLTS_REGISTRY_REPO . '/issues/new?template=team-vote.md&title=' . rawurlencode( '[' . $slug . '] Vote: ' );
-	$h     = '<p class="muted">Rule: a vote stays open 7 days. At least half the team must vote, and more Yes than No passes. Vote here or with a thumbs-up or thumbs-down on GitHub; your latest vote counts.</p>';
+	$h     = '<p class="muted">Rule: a vote stays open 7 days. It passes when Yes votes are more than half of the team\'s active members (team work in the last 4 weeks), with at least 2 Yes votes. Vote here or with a thumbs-up or thumbs-down on GitHub; your latest vote counts.</p>';
 	$flash = get_user_meta( $uid, 'blts_vote_msg', true );
 	if ( $flash ) {
 		delete_user_meta( $uid, 'blts_vote_msg' );
@@ -146,7 +148,7 @@ function blts_vote_tab_html( $team ) {
 		$h  .= '<div class="story" style="background:#0f1a30;border:1px solid #33497a;border-radius:10px;padding:10px 12px;margin:8px 0">';
 		$h  .= '<b><a href="' . esc_url( $v['url'] ) . '" target="_blank" rel="noopener">' . esc_html( $v['title'] ) . '</a></b>';
 		$h  .= '<br><span>' . $st . '</span> &middot; <span class="muted">started by ' . esc_html( blts_who( $v['by'] ) ) . '</span>';
-		$h  .= '<br>Yes ' . (int) $t['yes'] . ' &middot; No ' . (int) $t['no'] . ' &middot; ' . (int) $t['voters'] . ' of ' . (int) $t['members'] . ' members voted (' . (int) $t['needed'] . ' needed)';
+		$h  .= '<br>Yes ' . (int) $t['yes'] . ' &middot; No ' . (int) $t['no'] . ' &middot; needs ' . (int) $t['needed'] . ' Yes (' . (int) $t['active'] . ' active of ' . (int) $t['members'] . ' members)';
 		if ( $mine && isset( $t['choices'][ $mine ] ) ) {
 			$h .= '<br><b>Your vote: ' . ( 'yes' === $t['choices'][ $mine ] ? 'Yes' : 'No' ) . '</b>';
 		}

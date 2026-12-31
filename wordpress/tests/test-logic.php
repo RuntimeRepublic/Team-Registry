@@ -309,16 +309,20 @@ check( 'districts: lookup file parses, every link is https', is_array( $real ) &
 // 0.55.0 team votes
 $R = array( 'a', 'b', 'c', 'd' ); $o = 1000000; $d = 86400;
 $v1 = blts_vote_tally( array( array( 'login' => 'A', 'choice' => 'yes', 'at' => $o + 10 ), array( 'login' => 'b', 'choice' => 'yes', 'at' => $o + 20 ) ), $R, $o, $o + 3 * $d );
-check( 'votes: open for 7 days, counts, half needed', $v1['open'] && 2 === $v1['yes'] && 2 === $v1['needed'] && 4 === $v1['days_left'] && 'open' === $v1['result'] );
+check( 'votes: open for 7 days; needs more than half of active (whole roster when unknown)', $v1['open'] && 2 === $v1['yes'] && 3 === $v1['needed'] && 4 === $v1['days_left'] && 'open' === $v1['result'] );
 $v2 = blts_vote_tally( array( array( 'login' => 'a', 'choice' => 'yes', 'at' => $o + 10 ), array( 'login' => 'b', 'choice' => 'no', 'at' => $o + 20 ) ), $R, $o, $o + 8 * $d );
-check( 'votes: a tie does not pass', ! $v2['open'] && 'failed' === $v2['result'] && 'tie' === $v2['reason'] );
+check( 'votes: a tie does not pass', ! $v2['open'] && 'failed' === $v2['result'] );
 $v3 = blts_vote_tally( array( array( 'login' => 'a', 'choice' => 'yes', 'at' => $o + 10 ) ), $R, $o, $o + 8 * $d );
-check( 'votes: fewer than half voting does not pass', 'failed' === $v3['result'] && 'not enough members voted' === $v3['reason'] );
-$v4 = blts_vote_tally( array( array( 'login' => 'a', 'choice' => 'no', 'at' => $o + 10 ), array( 'login' => 'a', 'choice' => 'yes', 'at' => $o + 50 ), array( 'login' => 'b', 'choice' => 'yes', 'at' => $o + 20 ), array( 'login' => 'zed', 'choice' => 'no', 'at' => $o + 20 ), array( 'login' => 'c', 'choice' => 'no', 'at' => $o + 8 * $d ) ), $R, $o, $o + 9 * $d );
-check( 'votes: latest vote counts, outsiders and late votes ignored, passes', 'passed' === $v4['result'] && 2 === $v4['yes'] && 0 === $v4['no'] && 'yes' === $v4['choices']['a'] );
+check( 'votes: one Yes never passes (at least 2)', 'failed' === $v3['result'] && 0 === strpos( $v3['reason'], 'not enough Yes votes' ) && 'failed' === blts_vote_tally( array( array( 'login' => 'a', 'choice' => 'yes', 'at' => $o ) ), $R, $o, $o + 8 * $d, 0, 1 )['result'] );
+$v4 = blts_vote_tally( array( array( 'login' => 'a', 'choice' => 'no', 'at' => $o + 10 ), array( 'login' => 'a', 'choice' => 'yes', 'at' => $o + 50 ), array( 'login' => 'b', 'choice' => 'yes', 'at' => $o + 20 ), array( 'login' => 'zed', 'choice' => 'no', 'at' => $o + 20 ), array( 'login' => 'c', 'choice' => 'no', 'at' => $o + 8 * $d ) ), $R, $o, $o + 9 * $d, 0, 2 );
+check( 'votes: latest vote counts, outsiders and late votes ignored, passes with 2 of 2 active', 'passed' === $v4['result'] && 2 === $v4['yes'] && 0 === $v4['no'] && 'yes' === $v4['choices']['a'] );
 $v5 = blts_vote_tally( array( array( 'login' => 'a', 'choice' => 'yes', 'at' => $o + 10 ), array( 'login' => 'b', 'choice' => 'yes', 'at' => $o + 2 * $d ) ), $R, $o, $o + $d + 5, $o + $d );
 check( 'votes: closing the issue ends the vote early', ! $v5['open'] && 1 === $v5['voters'] );
 check( 'votes: title parse', blts_vote_title( '[team-america] Vote: Adopt the Kansas watch' ) === array( 'team-america', 'Adopt the Kansas watch' ) && null === blts_vote_title( 'Vote: no team' ) );
 check( 'votes: marker parse', blts_vote_marker( "x\n<!-- blts-vote login=JHodges07 choice=no -->" ) === array( 'login' => 'jhodges07', 'choice' => 'no' ) && null === blts_vote_marker( '<!-- blts-vote login=bad_name choice=yes -->' ) );
+
+$wm = array( 'A' => array( '2026-12-21' ), 'b' => array( '2026-11-02' ), 'c' => array() );
+check( 'votes: active members = team work in the last 4 weeks', 1 === blts_active_member_count( array( 'a', 'b', 'c', 'd' ), $wm, '2026-12-31' ) );
+check( 'votes: 5 active needs 3 Yes', 3 === blts_vote_tally( array(), $R, $o, $o, 0, 5 )['needed'] && 2 === blts_vote_tally( array(), $R, $o, $o, 0, 0 )['needed'] );
 
 exit( $fail ? 1 : 0 );
