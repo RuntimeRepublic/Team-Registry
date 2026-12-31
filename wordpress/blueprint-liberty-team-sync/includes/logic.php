@@ -1817,3 +1817,39 @@ function blts_nl_text_html( $text ) {
 	}
 	return $out . ( $list ? '</ul>' : '' );
 }
+
+/* ---------- 0.62.0 listener groups (pure logic) ---------- */
+
+/** Goal meter: confirmed count vs target by a deadline. Days are whole days; per_week rounds up. */
+function blts_lg_meter( $done, $target, $today, $deadline ) {
+	$done   = max( 0, (int) $done );
+	$target = max( 1, (int) $target );
+	$days   = (int) floor( ( strtotime( $deadline ) - strtotime( $today ) ) / 86400 );
+	$left   = max( 0, $target - $done );
+	$weeks  = $days > 0 ? $days / 7 : 0;
+	return array(
+		'done'     => $done,
+		'target'   => $target,
+		'pct'      => min( 100, (int) floor( 100 * $done / $target ) ),
+		'left'     => $left,
+		'days'     => $days,
+		'per_week' => $left && $weeks > 0 ? (int) ceil( $left / $weeks ) : 0,
+		'met'      => 0 === $left,
+	);
+}
+
+/** Can $uid confirm this card? Not their own, only while pending, only group members. */
+function blts_lg_can_confirm( $card, $uid, $is_member ) {
+	return $is_member && (int) $uid > 0 && 'pending' === ( $card['st'] ?? '' ) && (int) ( $card['uid'] ?? 0 ) !== (int) $uid;
+}
+
+/** The office line: letters, digits, spaces and . , ' - ( ) only, 80 characters at most. */
+function blts_lg_office( $s ) {
+	$s = trim( preg_replace( "/[^A-Za-z0-9 .,'()\\-]/", '', strip_tags( (string) $s ) ) );
+	$s = preg_replace( '/\s+/', ' ', $s );
+	return substr( $s, 0, 80 );
+}
+
+function blts_lg_hows() {
+	return array( 'mail' => 'Mailed (USPS)', 'webform' => 'Office web form', 'email' => 'Email', 'fax' => 'Fax', 'hand' => 'Hand-delivered' );
+}

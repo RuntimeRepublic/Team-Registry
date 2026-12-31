@@ -341,4 +341,11 @@ check( 'newsletter: unsubscribe signature', blts_nl_sig_ok( 7, blts_nl_sig( 7, '
 check( 'newsletter: text to safe html', '<p>Hi &amp;lt;b&amp;gt;</p><ul><li>one <a href="https://x.org/a">https://x.org/a</a></li></ul>' === blts_nl_text_html( "Hi &lt;b&gt;\n- one https://x.org/a" ) && '<p>5 &gt; 3</p>' === blts_nl_text_html( '5 > 3' ) );
 check( 'newsletter: tags stripped', '<p>alert(1)</p>' === blts_nl_text_html( '<script>alert(1)</script>' ) );
 
+// 0.62.0 listener groups
+$m = blts_lg_meter( 30, 100, '2027-01-01', '2027-04-16' );
+check( 'listeners: meter pace', 30 === $m['pct'] && 70 === $m['left'] && 105 === $m['days'] && 5 === $m['per_week'] && ! $m['met'] );
+check( 'listeners: meter met and past deadline', blts_lg_meter( 120, 100, '2027-05-01', '2027-04-15' )['met'] && 100 === blts_lg_meter( 120, 100, '2027-05-01', '2027-04-15' )['pct'] && 0 === blts_lg_meter( 5, 100, '2027-05-01', '2027-04-15' )['per_week'] );
+check( 'listeners: confirm rules', blts_lg_can_confirm( array( 'uid' => 2, 'st' => 'pending' ), 3, true ) && ! blts_lg_can_confirm( array( 'uid' => 3, 'st' => 'pending' ), 3, true ) && ! blts_lg_can_confirm( array( 'uid' => 2, 'st' => 'confirmed' ), 3, true ) && ! blts_lg_can_confirm( array( 'uid' => 2, 'st' => 'pending' ), 3, false ) );
+check( 'listeners: office cleaned', "Rep. Ron Estes (KS-4)" === blts_lg_office( " Rep.  Ron <b>Estes</b> (KS-4)\n" ) && 80 === strlen( blts_lg_office( str_repeat( 'a', 200 ) ) ) );
+
 exit( $fail ? 1 : 0 );
