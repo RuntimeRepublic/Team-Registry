@@ -1856,7 +1856,7 @@ function blts_lg_hows() {
 
 /**
  * Listener walkthrough (0.63.0): which of the 7 steps are done, and which to show.
- * $s keys (booleans): in, member, find, sent, logged, confirmed, gh, verified, asked.
+ * $s keys (booleans): in, member, house, find, sent, logged, confirmed, gh, verified, asked.
  * Steps 1-6 are the walkthrough; 7 ("Ready for a team?") is optional and shown after 6.
  */
 function blts_lg_walk_steps( $s ) {
@@ -1866,7 +1866,7 @@ function blts_lg_walk_steps( $s ) {
 	$done = array(
 		1 => $b( 'in' ),
 		2 => $b( 'in' ) && $b( 'member' ),
-		3 => $b( 'find' ) || $b( 'sent' ) || $b( 'logged' ),
+		3 => $b( 'house' ) || $b( 'find' ) || $b( 'sent' ) || $b( 'logged' ), // house: U.S. House district already in My Districts
 		4 => $b( 'sent' ) || $b( 'logged' ),
 		5 => $b( 'logged' ),
 		6 => $b( 'confirmed' ),
