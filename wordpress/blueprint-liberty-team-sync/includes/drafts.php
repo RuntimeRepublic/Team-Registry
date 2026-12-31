@@ -6,7 +6,7 @@
  * The site files each draft in the TEAM'S OWN REPO: branch draft/<name>, file drafts/<type>/<name>.md,
  * and one pull request per draft. Every save is a commit (a version), and comments are pull request
  * comments, so private teams stay private and GitHub keeps the record.
- * Token: BLTS_DRAFTS_TOKEN in wp-config.php only (fine-grained; team repos; Contents and Pull requests
+ * Token: the GitHub App (0.58.0), or BLTS_DRAFTS_TOKEN in wp-config.php only (fine-grained; team repos; Contents and Pull requests
  * read/write). Never in a page or GitHub. Text only: media stays out of GitHub (links are fine).
  * Steps: Draft, Team review, Fact check, Team vote; merging the pull request on GitHub = Approved.
  * Publishing to BlueprintLiberty.com stays James's yes. Only the team's roster members (and site admins) see drafts.
@@ -18,6 +18,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 const BLTS_DRAFT_MAX = 100000; // characters
 
 function blts_drafts_token() {
+	if ( function_exists( 'blts_ghapp_token' ) && blts_ghapp_token() ) {
+		return blts_ghapp_token(); // 0.58.0: the GitHub App
+	}
 	return defined( 'BLTS_DRAFTS_TOKEN' ) && '' !== (string) BLTS_DRAFTS_TOKEN && 'PASTE_TOKEN_HERE' !== (string) BLTS_DRAFTS_TOKEN ? (string) BLTS_DRAFTS_TOKEN : '';
 }
 
