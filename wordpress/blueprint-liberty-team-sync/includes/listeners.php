@@ -103,7 +103,8 @@ function blts_lg_page_html( $gid, $uid ) {
 	if ( ! $uid ) {
 		$h .= '<p><a class="button" href="' . esc_url( home_url( '/register/' ) ) . '">Join free</a> <a href="' . esc_url( wp_login_url( blts_lg_url() ) ) . '">or sign in</a> to log your letter.</p>';
 	} elseif ( ! $member ) {
-		$h .= '<p>Click <b>Join Group</b> above (free), then log your letter here.</p>';
+		$h .= '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="blts_lg_join">' . wp_nonce_field( 'blts_lg_join', '_wpnonce', true, false )
+			. '<button class="button button-primary">Join ' . esc_html( $s['name'] ) . ' (free)</button></form><p class="muted">No GitHub needed. Then log your letter here.</p>';
 	} else {
 		$h .= '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="blts_lg_log">' . wp_nonce_field( 'blts_lg_log', '_wpnonce', true, false )
 			. '<p><label>Who you wrote (title, name and district or state)<br><input type="text" name="office" maxlength="80" required placeholder="Rep. Jane Doe (KS-4)" style="width:100%"></label></p>'
@@ -170,6 +171,21 @@ add_action( 'bp_before_group_home_content', function () {
 function blts_lg_back( $msg ) {
 	wp_safe_redirect( add_query_arg( 'blts_lg', rawurlencode( $msg ), blts_lg_url() ) );
 	exit;
+}
+
+add_action( 'admin_post_blts_lg_join', function () {
+	check_admin_referer( 'blts_lg_join' );
+	$uid = get_current_user_id();
+	$gid = blts_lg_gid();
+	if ( $uid && $gid && ! groups_is_user_member( $uid, $gid ) ) {
+		groups_join_group( $gid, $uid ); // the site's join button is turned off for team groups, so the listener group has its own
+	}
+	blts_lg_back( 'Welcome! You\'re in. Log your letter below.' );
+} );
+
+/** True on the listener group's pages (the GitHub reminder bar stays off there: listeners don't need GitHub). */
+function blts_on_listener_page() {
+	return function_exists( 'bp_get_current_group_slug' ) && BLTS_LG_SLUG === bp_get_current_group_slug();
 }
 
 add_action( 'admin_post_blts_lg_job', function () {
