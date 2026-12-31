@@ -1702,3 +1702,54 @@ if ( ! function_exists( 'blts_active_member_count' ) ) {
 		return $n;
 	}
 }
+
+if ( ! function_exists( 'blts_draft_types' ) ) {
+	/** 0.57.0 (James, 2026-12-30; claude/GitHub-Optional-Team-Tools-Brainstorm.md): Drafts tab. */
+	function blts_draft_types() {
+		return array( 'essay' => 'Essay', 'script' => 'Video script', 'movie' => 'Movie / Short plan', 'letter' => 'Letter', 'podcast' => 'Podcast' );
+	}
+
+	/** The steps every draft goes through. Publishing to BlueprintLiberty.com stays James's yes. */
+	function blts_draft_statuses() {
+		return array( 'draft' => 'Draft', 'review' => 'Team review', 'factcheck' => 'Fact check', 'vote' => 'Team vote', 'approved' => 'Approved' );
+	}
+
+	/** "My Big Essay: Part 2!" => "my-big-essay-part-2" (at most 60 characters, never empty). */
+	function blts_draft_slug( $title ) {
+		$s = strtolower( preg_replace( '/[^A-Za-z0-9]+/', '-', (string) $title ) );
+		$s = trim( substr( trim( $s, '-' ), 0, 60 ), '-' );
+		return '' === $s ? 'draft' : $s;
+	}
+
+	/** The file the site saves: a short front matter block, then the text. */
+	function blts_draft_file( $type, $title, $status, $body, $by ) {
+		$types = blts_draft_types();
+		$sts   = blts_draft_statuses();
+		$type  = isset( $types[ $type ] ) ? $type : 'essay';
+		$status = isset( $sts[ $status ] ) ? $status : 'draft';
+		$title = trim( preg_replace( '/[\r\n]+/', ' ', (string) $title ) );
+		$by    = trim( preg_replace( '/[^A-Za-z0-9 ._-]/', '', (string) $by ) );
+		return "---\ntype: " . $type . "\ntitle: " . $title . "\nstatus: " . $status . "\nlast_saved_by: " . $by . "\n---\n\n" . rtrim( str_replace( "\r\n", "\n", (string) $body ) ) . "\n";
+	}
+
+	/** Reads a draft file back: array( type, title, status, by, body ). Unknown values fall back to defaults. */
+	function blts_draft_parse( $md ) {
+		$md  = str_replace( "\r\n", "\n", (string) $md );
+		$out = array( 'type' => 'essay', 'title' => '', 'status' => 'draft', 'by' => '', 'body' => $md );
+		if ( preg_match( '/^---\n(.*?)\n---\n\n?(.*)$/s', $md, $m ) ) {
+			$out['body'] = $m[2];
+			foreach ( explode( "\n", $m[1] ) as $line ) {
+				if ( preg_match( '/^(type|title|status|last_saved_by):\s*(.*)$/', $line, $kv ) ) {
+					$out[ 'last_saved_by' === $kv[1] ? 'by' : $kv[1] ] = trim( $kv[2] );
+				}
+			}
+		}
+		if ( ! isset( blts_draft_types()[ $out['type'] ] ) ) {
+			$out['type'] = 'essay';
+		}
+		if ( ! isset( blts_draft_statuses()[ $out['status'] ] ) ) {
+			$out['status'] = 'draft';
+		}
+		return $out;
+	}
+}
