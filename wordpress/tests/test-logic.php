@@ -369,4 +369,10 @@ check( 'letter: count line and changed bars', 3 === $cn['better'] && 0 === $cn['
 check( 'letter: worse counted', 1 === blts_lp_count( blts_lp_clean_bars( array( 'telemetry' => 2 ), $bb ) )['worse'] );
 check( 'letter: clamp scales', 0.0 === blts_lp_clamp( -3, '0-1' ) && 100.0 === blts_lp_clamp( 120, 'pct' ) && 5.0 === blts_lp_clamp( 9, 'level' ) );
 
+// 0.67.0 office replies
+check( 'reply: only house.gov / senate.gov', ! blts_reply_email_check( 'a@gmail.com', 'house', 'Rep. X' )[0] && ! blts_reply_email_check( 'a@house.gov.evil.com', 'house', '' )[0] && blts_reply_email_check( 'jane.doe@mail.house.gov', 'house', 'Rep. Ron Estes' )[0] );
+check( 'reply: chamber must match', ! blts_reply_email_check( 'jane@mail.house.gov', 'senate', 'Sen. X' )[0] );
+check( 'reply: senate office match or note', '' === blts_reply_email_check( 'jane_doe@moran.senate.gov', 'senate', 'Sen. Jerry Moran' )[1] && '' !== blts_reply_email_check( 'jane_doe@other.senate.gov', 'senate', 'Sen. Jerry Moran' )[1] );
+check( 'reply: house always noted for call-back', '' !== blts_reply_email_check( 'jane@mail.house.gov', 'house', 'Rep. Ron Estes' )[1] );
+
 exit( $fail ? 1 : 0 );

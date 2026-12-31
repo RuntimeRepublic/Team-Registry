@@ -1933,3 +1933,40 @@ function blts_lp_count( $bars ) {
 function blts_lp_services() {
 	return array( 'claude' => 'Claude', 'chatgpt' => 'ChatGPT', 'grok' => 'Grok', 'gemini' => 'Gemini', 'copilot' => 'Copilot', 'other' => 'Other' );
 }
+
+/* ---------- 0.67.0 office replies (pure logic) ---------- */
+
+/**
+ * Is this an official congressional email we accept for the confirm link?
+ * Returns array( ok, note ). House staff share mail.house.gov, so the address can't say which office;
+ * Senate staff addresses are usually per office (name@lastname.senate.gov; UNVERIFIED for every office),
+ * so a Senate address that doesn't contain the senator's last name gets a note for the call-back.
+ */
+function blts_reply_email_check( $email, $chamber, $office ) {
+	$email = strtolower( trim( (string) $email ) );
+	if ( ! preg_match( '/^[a-z0-9._%+\-]+@([a-z0-9\-]+\.)*(house|senate)\.gov$/', $email ) ) {
+		return array( false, 'Use your official house.gov or senate.gov email.' );
+	}
+	$dom = substr( $email, strpos( $email, '@' ) + 1 );
+	$is  = substr( $dom, -10 ) === 'senate.gov' ? 'senate' : 'house';
+	if ( $chamber && $chamber !== $is ) {
+		return array( false, 'That email is for the other chamber.' );
+	}
+	if ( 'senate' === $is ) {
+		$words = array_filter( preg_split( '/[^a-z]+/', strtolower( (string) $office ) ), function ( $w ) {
+			return strlen( $w ) > 2 && ! in_array( $w, array( 'sen', 'senator', 'the', 'honorable', 'office', 'of', 'and' ), true );
+		} );
+		$sub = substr( $dom, 0, -11 );
+		foreach ( $words as $w ) {
+			if ( '' !== $sub && false !== strpos( $sub, $w ) ) {
+				return array( true, '' );
+			}
+		}
+		return array( true, 'Senate address does not name this office; check on the call-back.' );
+	}
+	return array( true, 'House addresses are shared by all offices; the call-back confirms which office.' );
+}
+
+function blts_reply_positions() {
+	return array( 'cosponsor' => 'Will cosponsor', 'support' => 'Supports', 'undecided' => 'Undecided or reviewing', 'oppose' => 'Opposes' );
+}

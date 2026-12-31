@@ -129,6 +129,10 @@ function blts_lg_page_html( $gid, $uid ) {
 
 	// Cards.
 	$h .= blts_lg_cards_html( $uid, $member, $cap );
+	$lpb = function_exists( 'blts_lp_back' ) ? blts_lp_back() : null;
+	if ( $lpb && ! empty( $lpb['ltr'] ) && function_exists( 'blts_rp_listener_html' ) ) {
+		$h .= blts_rp_listener_html( $lpb['ltr'] ); // 0.67.0
+	}
 	return $h . '<p class="muted">Want to do more? The next step is a seat on <a href="' . esc_url( home_url( '/groups/team-america/' ) ) . '">Team America</a>.</p>';
 }
 
@@ -148,7 +152,7 @@ function blts_lg_cards_html( $uid, $member, $cap ) {
 				continue;
 			}
 			if ( 'confirmed' === $c['st'] ) {
-				$st = '&#10004; Confirmed by ' . esc_html( blts_lg_name( $c['by'] ) ) . ( ! empty( $c['issue'] ) ? ' &middot; <a href="' . esc_url( 'https://github.com/' . BLTS_LG_REPO . '/issues/' . (int) $c['issue'] ) . '" target="_blank" rel="noopener">record</a>' : '' );
+				$st = '&#10004; Confirmed by ' . esc_html( blts_lg_name( $c['by'] ) ) . ( ! empty( $c['issue'] ) ? ' &middot; <a href="' . esc_url( is_numeric( $c['issue'] ) ? 'https://github.com/' . BLTS_LG_REPO . '/issues/' . (int) $c['issue'] : (string) $c['issue'] ) . '" target="_blank" rel="noopener">record</a>' : '' );
 			} else {
 				$st = '&#9203; Waiting for a second check';
 				if ( blts_lg_can_confirm( $c, $uid, $member ) ) {
@@ -540,6 +544,13 @@ function blts_lg_file( $c ) {
 			return $k . ' ' . $b['v'] . ( abs( $b['v'] - $b['team'] ) > 0.0001 ? ' [' . $b['team'] . ']' : '' );
 		}, array_keys( $c['bars'] ), $c['bars'] ) ) : '' )
 		. "\n\nCall signs only. No addresses or letter text are stored.";
+	$back = function_exists( 'blts_lp_back' ) ? blts_lp_back() : null;
+	if ( $back && ! empty( $back['issue'] ) ) { // 0.67.0: one record per campaign, on its LTR card
+		$cm = blts_vote_api( 'POST', '/repos/' . BLTS_LG_REPO . '/issues/' . (int) $back['issue'] . '/comments', array( 'body' => '**[Listener letter] ' . blts_lg_name( $c['uid'] ) . ' → ' . $c['office'] . ', ' . $c['date'] . "**\n\n" . $body ) );
+		if ( 201 === (int) $cm['code'] ) {
+			return (string) ( $cm['data']['html_url'] ?? '' );
+		}
+	}
 	$r    = blts_vote_api( 'POST', '/repos/' . BLTS_LG_REPO . '/issues', array(
 		'title'  => '[Listener letter] ' . blts_lg_name( $c['uid'] ) . ' → ' . $c['office'] . ', ' . $c['date'],
 		'body'   => $body,
