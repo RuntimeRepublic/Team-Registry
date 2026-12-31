@@ -1622,12 +1622,13 @@ if ( ! function_exists( 'blts_missing_districts' ) ) {
 if ( ! function_exists( 'blts_vote_tally' ) ) {
 	/**
 	 * 0.55.0 (James, 2026-12-30; claude/Team-Votes-Brainstorm.md): team Yes/No votes.
-	 * Rule: open 7 days from the issue's start (closing the issue ends it early); at least half the team's
-	 * roster must vote; more Yes than No passes. One vote per member: the latest one counts, whether it came
+	 * Rule (James, 2026-12-30, one rule for every team vote): open 7 days from the issue's start (closing the
+	 * issue ends it early); it passes when Yes votes are more than half of the team's ACTIVE members (team work
+	 * in the last 4 weeks), with at least 2 Yes votes. $active = that count; null means the whole roster. One vote per member: the latest one counts, whether it came
 	 * from the website or a GitHub reaction. Only roster logins count; votes after the end are ignored.
 	 * $ballots: list of array( login, choice 'yes'|'no', at unix time ). Times are unix seconds.
 	 */
-	function blts_vote_tally( $ballots, $roster, $opened, $now, $closed = 0 ) {
+	function blts_vote_tally( $ballots, $roster, $opened, $now, $closed = 0, $active = null ) {
 		$ends = (int) $opened + 7 * 86400;
 		if ( $closed && (int) $closed < $ends ) {
 			$ends = (int) $closed;
@@ -1648,27 +1649,25 @@ if ( ! function_exists( 'blts_vote_tally' ) ) {
 		$yes     = count( array_filter( $latest, function ( $v ) { return 'yes' === $v['choice']; } ) );
 		$voters  = count( $latest );
 		$members = count( $set );
-		$needed  = max( 1, (int) ceil( $members / 2 ) );
+		$act     = null === $active ? $members : max( 0, (int) $active );
+		$needed  = max( 2, intdiv( $act, 2 ) + 1 ); // more than half of active members, and at least 2
 		$open    = (int) $now < $ends;
 		$no      = $voters - $yes;
 		$result  = 'open';
 		$reason  = '';
 		if ( ! $open ) {
-			if ( $voters < $needed ) {
-				$result = 'failed';
-				$reason = 'not enough members voted';
-			} elseif ( $yes > $no ) {
+			if ( $yes >= $needed ) {
 				$result = 'passed';
 			} else {
 				$result = 'failed';
-				$reason = $yes === $no ? 'tie' : 'more No than Yes';
+				$reason = 'not enough Yes votes (' . $yes . ' of ' . $needed . ' needed)';
 			}
 		}
 		$choices = array();
 		foreach ( $latest as $l => $v ) {
 			$choices[ $l ] = $v['choice'];
 		}
-		return array( 'yes' => $yes, 'no' => $no, 'voters' => $voters, 'members' => $members, 'needed' => $needed, 'open' => $open,
+		return array( 'yes' => $yes, 'no' => $no, 'voters' => $voters, 'members' => $members, 'active' => $act, 'needed' => $needed, 'open' => $open,
 			'result' => $result, 'reason' => $reason, 'ends' => $ends, 'days_left' => $open ? (int) ceil( ( $ends - (int) $now ) / 86400 ) : 0, 'choices' => $choices );
 	}
 
@@ -1686,5 +1685,20 @@ if ( ! function_exists( 'blts_vote_tally' ) ) {
 			return array( 'login' => strtolower( $m[1] ), 'choice' => $m[2] );
 		}
 		return null;
+	}
+}
+
+if ( ! function_exists( 'blts_active_member_count' ) ) {
+	/** 0.56.0: how many roster logins did team work in the last 4 weeks. $weeks_map: login => Mondays. */
+	function blts_active_member_count( $roster, $weeks_map, $today ) {
+		$wk = array_change_key_case( (array) $weeks_map, CASE_LOWER );
+		$n  = 0;
+		foreach ( (array) $roster as $l ) {
+			$l = strtolower( (string) $l );
+			if ( isset( $wk[ $l ] ) && blts_team_is_active( array( $wk[ $l ] ), $today ) ) {
+				$n++;
+			}
+		}
+		return $n;
 	}
 }
