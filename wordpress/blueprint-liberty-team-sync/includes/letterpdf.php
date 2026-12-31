@@ -25,7 +25,7 @@ function blts_lp_json( $path, $key ) {
 	$cache = get_option( BLTS_LP_CACHE, array() );
 	$cache = is_array( $cache ) ? $cache : array();
 	$have  = $cache[ $key ] ?? null;
-	if ( $have && ( time() - (int) $have['t'] ) < HOUR_IN_SECONDS ) {
+	if ( $have && ( time() - (int) $have['t'] ) < 15 * MINUTE_IN_SECONDS ) {
 		return $have['data'];
 	}
 	$r = function_exists( 'blts_vote_api' ) ? blts_vote_api( 'GET', '/repos/' . BLTS_LP_REPO . '/contents/' . $path . '?ref=main' ) : array( 'code' => 0 );
@@ -38,7 +38,7 @@ function blts_lp_json( $path, $key ) {
 		}
 	}
 	if ( $have ) { // keep the last good copy, try again in 10 minutes
-		$cache[ $key ]['t'] = time() - HOUR_IN_SECONDS + 10 * MINUTE_IN_SECONDS;
+		$cache[ $key ]['t'] = time() - 5 * MINUTE_IN_SECONDS;
 		update_option( BLTS_LP_CACHE, $cache, false );
 		return $have['data'];
 	}
@@ -166,12 +166,12 @@ function blts_lp_js() {
 	. 'var q=g("quote").trim(),qt=q.replace(/\\s+[\\u2014-]\\s+[^\\u2014]*$/,"");'
 	. 'var vs=[],vsel=$("blts-lp-vid"),vo=V?(D.videos||[])[0]:(vsel&&!$("blts-lp-novid").checked?(D.videos||[])[vsel.value]:null);if(vo){if(vo.youtube)vs.push({label:"Watch on YouTube",url:vo.youtube});if(vo.rumble)vs.push({label:"Watch on Rumble",url:vo.rumble})}'
 	. 'var links=vs.concat(D.links||[]).filter(function(l){return l.url}).slice(0,4).map(function(l){return "<div class=qr>"+qr(l.url)+"<div><b>"+esc(l.label)+"</b><br><span>"+esc(l.url.replace(/^https?:\\/\\//,"")).replace(/\\//g,"/<wbr>")+"</span></div></div>"}).join("");'
-	. 'var css="@page{size:letter;margin:0}*{box-sizing:border-box}body{margin:0;color:#111}.pg{width:8.5in;height:11in;padding:0.75in 0.9in;page-break-after:always;position:relative;overflow:hidden}.pg:last-child{page-break-after:auto}'
+	. 'var css="@page{size:letter;margin:0}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact;color-adjust:exact}body{margin:0;color:#111}.pg{width:8.5in;height:11in;padding:0.75in 0.9in;page-break-after:always;position:relative;overflow:hidden}.pg:last-child{page-break-after:auto}'
 	. '.f{font-family:\\"Times New Roman\\",Times,serif;font-size:12pt;line-height:1.35}.f p{margin:0 0 10px}.f .sig{margin-top:14px}.ff{position:absolute;left:0.9in;right:0.9in;bottom:0.6in;font-size:8.5pt;line-height:1.3}.ff i{display:block}'
 	. '.b{font-family:Helvetica,Arial,sans-serif;font-size:9.5pt;line-height:1.3;padding:0 0 0.5in}.hd{background:#1B2A4A;color:#fff;padding:22px 0.6in 14px}.hd h1{font-size:19pt;margin:0 0 6px}.hd div{font-size:9.5pt}.in{padding:0 0.6in}h2{font-size:10.5pt;margin:12px 0 3px;text-transform:uppercase;color:#1B2A4A}'
 	. '.qb{border:1.5px solid #D4A017;background:#fbf6e6;border-radius:6px;text-align:center;font-family:Georgia,serif;font-style:italic;font-size:13pt;color:#1B2A4A;padding:7px 10px;margin:10px 0}.lg{font-size:8pt;color:#444}table{width:100%;border-collapse:collapse}td{vertical-align:top;padding:4px 3px}.bl{font-weight:bold;width:1.45in;white-space:nowrap}.bv{width:1.05in;font-size:8.5pt;white-space:nowrap}.bt{width:1.6in}.be span{font-size:8pt;color:#444}.be i{font-size:8pt}'
 	. '.cn{background:#1B2A4A;color:#fff;text-align:center;font-weight:bold;border-radius:8px;padding:6px;margin:8px 0}.qrs{display:flex;flex-wrap:wrap;gap:14px 30px;margin-top:16px}.qr{display:flex;gap:10px;width:45%;font-size:8.5pt}.qr span{color:#444;font-size:8pt}.src{margin:14px 0.6in 0;font-size:7.5pt;color:#444}ul{margin:2px 0 0 18px;padding:0}";'
-	. 'var wm=V?"<div style=\\"position:absolute;top:42%;left:0;right:0;text-align:center;font:bold 90pt Helvetica,Arial,sans-serif;color:rgba(27,42,74,.08);transform:rotate(-28deg)\\">SAMPLE</div>":"";var front="<div class=\\"pg f\\">"+wm+"<p>"+esc(name)+"<br>"+esc(addr).replace(/\\n/g,"<br>")+"</p><p>"+today+"</p><p>"+esc(g("to"))+"<br>"+esc(g("toaddr")).replace(/\\n/g,"<br>")+"</p>"+body+"<div class=ff>"+foot+"<i>Over: the request at a glance, for staff.</i></div></div>";'
+	. 'var wm=V?"<div style=\\"position:absolute;top:42%;left:0;right:0;text-align:center;font:bold 90pt Helvetica,Arial,sans-serif;color:rgba(27,42,74,.06);transform:rotate(-28deg)\\">SAMPLE</div>":"";var front="<div class=\\"pg f\\">"+wm+"<p>"+esc(name)+"<br>"+esc(addr).replace(/\\n/g,"<br>")+"</p><p>"+today+"</p><p>"+esc(g("to"))+"<br>"+esc(g("toaddr")).replace(/\\n/g,"<br>")+"</p>"+body+"<div class=ff>"+foot+"<i>Over: the request at a glance, for staff.</i></div></div>";'
 	. 'var back="<div class=\\"pg b\\" style=\\"padding:0\\">"+wm+"<div class=hd><h1>"+esc(D.header||"At a glance")+"</h1><div>For staff. One request from one citizen, "+esc(name||"a constituent")+(city?" of "+esc(city):"")+". "+today+".</div></div><div class=in>"'
 	. '+"<h2>The ask</h2><div>"+esc(g("ask"))+"</div>"+(qt?"<div class=qb>\\u201c"+esc(qt.replace(/^[\\u201c\\"]|[\\u201d\\"]$/g,""))+"\\u201d</div>":"")'
 	. '+"<h2>"+esc(D.bars_title||"Six citizen taxpayer safety bars: now, and if you act")+"</h2><div class=lg>Gold diamond = now \\u00b7 hollow diamond = if you act \\u00b7 left = worse, right = better.<br>Filled triangle = better, scored \\u00b7 hollow triangle = better indirectly, not yet scored \\u00b7 double line = no change.</div>"'

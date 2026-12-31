@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Blueprint Liberty Team Sync
  * Description: National team registry. Reads the Team-Registry feed from GitHub (data/registry.json), creates each team's private BuddyPress group, and copies its members from GitHub. Shows onboarding, a GitHub work log and a county map by call sign to signed-in members; the public sees counts only. The site is read-only: the work happens in GitHub and AI.
- * Version: 0.65.1
+ * Version: 0.65.2
  * Author: Lean Office Pro LLC for Runtime Republic
  * Requires Plugins: buddypress
  * License: GPL-2.0-or-later
@@ -921,6 +921,7 @@ function blts_admin_page() {
 	}
 	if ( isset( $_POST['blts_run'] ) && check_admin_referer( 'blts_run' ) ) {
 		delete_transient( 'blts_ghapp_fail' ); // 0.58.0: re-check the GitHub App now
+		delete_option( 'blts_lp_cache' ); // 0.65.2: read the letter back files from GitHub again
 		blts_clear_caches();
 		blts_run_sync();
 		echo '<div class="notice notice-success"><p>Sync ran.</p></div>';
