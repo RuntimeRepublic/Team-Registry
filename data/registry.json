@@ -767,10 +767,15 @@
     }
   ],
   "members": {
+    "fairtaxfrank": "FAIRTaxFrank",
     "jhodges07": "Longbow",
     "newguy-rr": "NewGuy"
   },
   "active_weeks": {
+    "fairtaxfrank": [
+      "2026-11-16",
+      "2026-12-21"
+    ],
     "jhodges07": [
       "2026-11-09",
       "2026-11-16",
