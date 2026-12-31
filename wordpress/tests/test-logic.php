@@ -334,4 +334,11 @@ check( 'drafts: parse round-trips', 'script' === $dp['type'] && 'Two lines' === 
 check( 'drafts: bad type and status fall back', 'essay' === blts_draft_parse( "---\ntype: hack\nstatus: published\n---\n\nx" )['type'] && 'draft' === blts_draft_parse( "---\ntype: hack\nstatus: published\n---\n\nx" )['status'] );
 check( 'drafts: file without front matter is all body', 'plain text' === blts_draft_parse( 'plain text' )['body'] );
 
+// 0.61.0 newsletter
+check( 'newsletter: Mon/Wed/Fri in session, Friday out of session', blts_nl_due( 1, true, 'mwf' ) && blts_nl_due( 3, true, 'mwf' ) && blts_nl_due( 5, true, 'mwf' ) && ! blts_nl_due( 2, true, 'mwf' ) && ! blts_nl_due( 1, false, 'mwf' ) && blts_nl_due( 5, false, 'mwf' ) );
+check( 'newsletter: weekly gets Friday only; off gets nothing', ! blts_nl_due( 1, true, 'weekly' ) && blts_nl_due( 5, true, 'weekly' ) && ! blts_nl_due( 5, true, 'off' ) );
+check( 'newsletter: unsubscribe signature', blts_nl_sig_ok( 7, blts_nl_sig( 7, 's' ), 's' ) && ! blts_nl_sig_ok( 8, blts_nl_sig( 7, 's' ), 's' ) && ! blts_nl_sig_ok( 7, blts_nl_sig( 7, 's' ), 't' ) && ! blts_nl_sig_ok( 0, '', 's' ) );
+check( 'newsletter: text to safe html', '<p>Hi &amp;lt;b&amp;gt;</p><ul><li>one <a href="https://x.org/a">https://x.org/a</a></li></ul>' === blts_nl_text_html( "Hi &lt;b&gt;\n- one https://x.org/a" ) && '<p>5 &gt; 3</p>' === blts_nl_text_html( '5 > 3' ) );
+check( 'newsletter: tags stripped', '<p>alert(1)</p>' === blts_nl_text_html( '<script>alert(1)</script>' ) );
+
 exit( $fail ? 1 : 0 );

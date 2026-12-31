@@ -1753,3 +1753,67 @@ if ( ! function_exists( 'blts_draft_types' ) ) {
 		return $out;
 	}
 }
+
+/* ---------- 0.61.0 team newsletter (pure logic) ---------- */
+
+/** Member choices for the combined team email. */
+function blts_nl_freqs() {
+	return array( 'mwf' => 'Monday, Wednesday and Friday in session (weekly otherwise)', 'weekly' => 'Once a week (Friday)', 'off' => 'Off' );
+}
+
+/** Is an issue due for this member today? $dow: 1 = Monday ... 7 = Sunday (date('N')). */
+function blts_nl_due( $dow, $in_session, $freq ) {
+	$dow = (int) $dow;
+	if ( 'off' === $freq ) {
+		return false;
+	}
+	if ( 5 === $dow ) {
+		return true; // Friday: everyone who hasn't turned it off
+	}
+	return 'weekly' !== $freq && $in_session && ( 1 === $dow || 3 === $dow );
+}
+
+/** Is today a send day at all? */
+function blts_nl_send_day( $dow, $in_session ) {
+	return blts_nl_due( $dow, $in_session, 'mwf' );
+}
+
+/** Signature for a one-click unsubscribe link: no sign-in needed, can't be guessed for another member. */
+function blts_nl_sig( $uid, $secret ) {
+	return substr( hash_hmac( 'sha256', 'blts-nl-unsub|' . (int) $uid, (string) $secret ), 0, 20 );
+}
+
+function blts_nl_sig_ok( $uid, $sig, $secret ) {
+	return (int) $uid > 0 && is_string( $sig ) && hash_equals( blts_nl_sig( $uid, $secret ), $sig );
+}
+
+/** A team section as plain text, cleaned: no tags, CRLF to LF, at most 4,000 characters. */
+function blts_nl_clean( $text ) {
+	$t = str_replace( array( "\r\n", "\r" ), "\n", (string) $text );
+	$t = trim( preg_replace( '/<[^>]*>/', '', $t ) );
+	return function_exists( 'mb_substr' ) ? mb_substr( $t, 0, 4000 ) : substr( $t, 0, 4000 );
+}
+
+/** Plain text to safe email HTML: paragraphs, "- " bullets, bare https links. */
+function blts_nl_text_html( $text ) {
+	$out  = '';
+	$list = false;
+	foreach ( explode( "\n", blts_nl_clean( $text ) ) as $line ) {
+		$line = trim( $line );
+		$esc  = htmlspecialchars( $line, ENT_QUOTES, 'UTF-8' );
+		$esc  = preg_replace( '~(https://[^\s<>"]+)~', '<a href="$1">$1</a>', $esc );
+		if ( 0 === strpos( $line, '- ' ) ) {
+			$out .= ( $list ? '' : '<ul>' ) . '<li>' . substr( $esc, 2 ) . '</li>';
+			$list = true;
+			continue;
+		}
+		if ( $list ) {
+			$out .= '</ul>';
+			$list = false;
+		}
+		if ( '' !== $line ) {
+			$out .= '<p>' . $esc . '</p>';
+		}
+	}
+	return $out . ( $list ? '</ul>' : '' );
+}
