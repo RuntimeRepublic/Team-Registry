@@ -325,4 +325,13 @@ $wm = array( 'A' => array( '2026-12-21' ), 'b' => array( '2026-11-02' ), 'c' => 
 check( 'votes: active members = team work in the last 4 weeks', 1 === blts_active_member_count( array( 'a', 'b', 'c', 'd' ), $wm, '2026-12-31' ) );
 check( 'votes: 5 active needs 3 Yes', 3 === blts_vote_tally( array(), $R, $o, $o, 0, 5 )['needed'] && 2 === blts_vote_tally( array(), $R, $o, $o, 0, 0 )['needed'] );
 
+// 0.57.0 drafts
+check( 'drafts: slug from title', 'my-big-essay-part-2' === blts_draft_slug( 'My Big Essay: Part 2!' ) && 'draft' === blts_draft_slug( '???' ) && strlen( blts_draft_slug( str_repeat( 'abc ', 40 ) ) ) <= 60 );
+$df = blts_draft_file( 'script', "Two\nlines", 'review', "Hello\r\nworld  ", 'Longbow<x>' );
+check( 'drafts: file has front matter and clean values', 0 === strpos( $df, "---\ntype: script\ntitle: Two lines\nstatus: review\nlast_saved_by: Longbowx\n---\n\nHello\nworld\n" ) );
+$dp = blts_draft_parse( $df );
+check( 'drafts: parse round-trips', 'script' === $dp['type'] && 'Two lines' === $dp['title'] && 'review' === $dp['status'] && 'Longbowx' === $dp['by'] && "Hello\nworld\n" === $dp['body'] );
+check( 'drafts: bad type and status fall back', 'essay' === blts_draft_parse( "---\ntype: hack\nstatus: published\n---\n\nx" )['type'] && 'draft' === blts_draft_parse( "---\ntype: hack\nstatus: published\n---\n\nx" )['status'] );
+check( 'drafts: file without front matter is all body', 'plain text' === blts_draft_parse( 'plain text' )['body'] );
+
 exit( $fail ? 1 : 0 );
