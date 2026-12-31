@@ -351,7 +351,7 @@
           }
         ],
         "counts": {
-          "letter-card": 1,
+          "letter-card": 2,
           "action-vote": 3,
           "other": 6,
           "action-card": 2,
@@ -359,6 +359,14 @@
           "joined": 2
         },
         "events": [
+          {
+            "date": "2026-12-31",
+            "login": "jhodges07",
+            "type": "letter-card",
+            "text": "Letter card opened",
+            "title": "LTR: LTR-0007 Cosponsor H.R. 25 (the FairTax) and tell me where you stand",
+            "url": "https://github.com/RuntimeRepublic/Team-America/issues/60"
+          },
           {
             "date": "2026-12-27",
             "login": "jhodges07",
@@ -488,7 +496,7 @@
             "url": null
           }
         ],
-        "updated": "2026-12-28"
+        "updated": "2026-12-31"
       },
       "ideas": [],
       "work": []
