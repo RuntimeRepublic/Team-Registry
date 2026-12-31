@@ -289,7 +289,7 @@ function blts_lg_walk_html( $uid, $msg = '' ) {
 		foreach ( blts_lg_hows() as $k => $label ) {
 			$panes[5] .= '<label style="margin-right:12px"><input type="radio" name="how" value="' . esc_attr( $k ) . '"' . ( 'mail' === $k ? ' checked' : '' ) . '> ' . esc_html( $label ) . '</label>';
 		}
-		$panes[5] .= '</p><p><label><input type="checkbox" name="mine" value="1" required> I wrote it about one issue, signed it as myself, and sent it.</label></p>'
+		$panes[5] .= '</p>' . ( function_exists( 'blts_lp_card_fields_html' ) ? blts_lp_card_fields_html() : '' ) . '<p><label><input type="checkbox" name="mine" value="1" required> I wrote it about one issue, signed it as myself, and sent it.</label></p>'
 			. '<p class="muted">No address, phone or letter text. Your call sign shows.</p><button class="button button-primary">Log my letter</button></form>';
 	} else {
 		$panes[5] = '<p class="muted">Join the group first (step 2).</p>';
@@ -443,6 +443,9 @@ function blts_lg_do_mark( $uid, $step ) {
 function blts_lg_card_extra( $post ) {
 	$out = array();
 	$svc = strtolower( substr( sanitize_text_field( wp_unslash( $post['svc'] ?? '' ) ), 0, 40 ) );
+	if ( 'other' === $svc && '' !== trim( (string) ( $post['svc_other'] ?? '' ) ) ) {
+		$svc = 'other:' . strtolower( sanitize_text_field( wp_unslash( $post['svc_other'] ) ) );
+	}
 	if ( 0 === strpos( $svc, 'other:' ) ) {
 		$out['svc'] = 'other:' . preg_replace( '/[^a-z0-9 .-]/', '', substr( $svc, 6, 30 ) );
 	} elseif ( function_exists( 'blts_lp_services' ) && isset( blts_lp_services()[ $svc ] ) ) {
@@ -452,7 +455,7 @@ function blts_lg_card_extra( $post ) {
 	if ( in_array( $ch, array( 'house', 'senate' ), true ) ) {
 		$out['chamber'] = $ch;
 	}
-	$bars = json_decode( wp_unslash( (string) ( $post['bars'] ?? '' ) ), true );
+	$bars = is_array( $post['bars'] ?? null ) ? wp_unslash( $post['bars'] ) : json_decode( wp_unslash( (string) ( $post['bars'] ?? '' ) ), true );
 	$back = function_exists( 'blts_lp_back' ) ? blts_lp_back() : null;
 	if ( is_array( $bars ) && $bars && $back ) {
 		$out['bars'] = blts_lp_clean_bars( $bars, $back['bars'] );

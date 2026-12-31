@@ -63,12 +63,13 @@ function blts_lp_data() {
 	if ( ! $b ) {
 		return null;
 	}
-	$keep = array( 'id', 'title', 'header', 'bars_title', 'bill', 'bill_link', 'data_as_of', 'recheck_note', 'ask', 'quotes', 'bars', 'life_better', 'life_better_title', 'life_better_source', 'examples_title', 'examples', 'where_it_stands', 'rules', 'rules_lines', 'links', 'videos', 'front_footer', 'sources', 'push_back' );
+	$keep = array( 'id', 'title', 'header', 'bars_title', 'bill', 'bill_link', 'data_as_of', 'recheck_note', 'ask', 'quotes', 'bars', 'life_better', 'life_better_title', 'life_better_source', 'examples_title', 'examples', 'where_it_stands', 'rules', 'rules_lines', 'links', 'videos', 'front_footer', 'checklist', 'script', 'layout', 'sources', 'push_back' );
 	$out  = array_intersect_key( $b, array_flip( $keep ) );
 	$out['officials'] = array_values( array_map( function ( $o ) {
 		return array_intersect_key( (array) $o, array_flip( array( 'name', 'title', 'chamber', 'state', 'district', 'address', 'checked' ) ) );
 	}, blts_lp_officials() ) );
 	$out['repo']      = 'https://github.com/' . BLTS_LP_REPO . '/blob/main/letters/backs/' . ( $b['id'] ?? BLTS_LP_BACK ) . '.json';
+	$out['raw']       = 'https://raw.githubusercontent.com/' . BLTS_LP_REPO . '/main/letters/backs/' . ( $b['id'] ?? BLTS_LP_BACK ) . '.json';
 	return $out;
 }
 
@@ -88,14 +89,19 @@ function blts_lp_step_html( $member ) {
 	}
 	return '<div id="blts-lp" data-lp="' . esc_attr( wp_json_encode( $d ) ) . '">'
 		. '<p><b>a. Which AI are you using?</b> <select id="blts-lp-svc">' . $opt . '</select> <input type="text" id="blts-lp-svc-other" maxlength="30" placeholder="Which one?" hidden></p>'
-		. '<p><label><input type="checkbox" id="blts-lp-aipdf"> Also let my AI make its own PDF draft (it won\'t match the official layout; this page makes the official letter)</label></p>'
 		. '<p><button type="button" class="button blts-lp-example" hidden>See an example letter (front and back)</button></p>'
-		. '<p><b>b. Copy this into your AI.</b> It interviews you, offers the team\'s suggestions, and ends with one block to paste back.</p>'
+		. '<p><b>b. Copy this into your AI.</b> It interviews you, offers the team\'s suggestions, and makes your two-page PDF in the standard layout (and gives you a backup block).</p>'
 		. '<textarea readonly rows="8" style="width:100%" id="blts-lp-prompt"></textarea>'
 		. '<p><button type="button" class="button" id="blts-lp-copy">Copy for my AI</button></p>'
-		. '<p><b>c. Paste the block your AI gave you.</b></p><textarea id="blts-lp-paste" rows="6" style="width:100%" placeholder="=== LETTER === ..."></textarea>'
+		. '<p><b>c. Check your AI\'s PDF.</b> Does it have all of these? (Compare it with the example letter.)</p><ul id="blts-lp-check" style="list-style:none;padding-left:0">' . implode( '', array_map( function ( $c, $i ) {
+			return '<li><label><input type="checkbox" class="blts-lp-ck" value="' . (int) $i . '"> ' . esc_html( (string) $c ) . '</label></li>';
+		}, (array) ( $d['checklist'] ?? array() ), array_keys( (array) ( $d['checklist'] ?? array() ) ) ) ) . '</ul>'
+		. '<p><button type="button" class="button button-primary" id="blts-lp-pass" disabled>My PDF passes: print, sign, mail</button> <button type="button" class="button" id="blts-lp-useweb">Something\'s missing, or my AI can\'t make PDFs: use the website</button></p>'
+		. '<p id="blts-lp-passmsg" class="muted" role="status"></p>'
+		. '<details id="blts-lp-fallback"><summary><b>Website letter maker</b> (backup: paste your AI\'s block and this page makes the official letter)</summary>'
+		. '<p><b>Paste the block your AI gave you.</b></p><textarea id="blts-lp-paste" rows="6" style="width:100%" placeholder="=== LETTER === ..."></textarea>'
 		. '<p><button type="button" class="button" id="blts-lp-fill">Fill the form</button> <span id="blts-lp-msg" role="status" class="muted"></span></p>'
-		. '<details id="blts-lp-form"><summary><b>d. Check your letter and the back page</b> (change anything)</summary>'
+		. '<details id="blts-lp-form"><summary><b>Check your letter and the back page</b> (change anything)</summary>'
 		. '<p><label>Your letter<br><textarea id="blts-lp-letter" rows="10" style="width:100%"></textarea></label></p>'
 		. '<p><label>Ask (back page)<br><textarea id="blts-lp-ask" rows="2" style="width:100%">' . esc_textarea( $d['ask'] ) . '</textarea></label></p>'
 		. '<p><label>Quote (back page)<br><input type="text" id="blts-lp-quote" style="width:100%" value="' . esc_attr( ( $d['quotes'][0]['text'] ?? '' ) . ( ! empty( $d['quotes'][0]['by'] ) ? ' — ' . $d['quotes'][0]['by'] : '' ) ) . '"></label></p>'
@@ -112,9 +118,28 @@ function blts_lp_step_html( $member ) {
 		. '<p><label>Your return address<br><textarea id="blts-lp-addr" rows="3" style="width:100%"></textarea></label></p>'
 		. '<p><label><input type="checkbox" id="blts-lp-remember"> Remember my name and address on this device</label> <button type="button" class="button button-small" id="blts-lp-forget">Forget</button></p>'
 		. '<p class="muted">Your letter, name and addresses stay in this browser. The website never receives them.</p>'
-		. '<p><button type="button" class="button button-primary" id="blts-lp-pdf">Make my letter PDF</button></p></details>'
+		. '<p><button type="button" class="button button-primary" id="blts-lp-pdf">Make my letter PDF</button></p></details></details>'
 		. '<p class="muted">Print double-sided (flip on the long edge), sign it, and mail it. On iPhone: Share, then Print, to save the PDF.</p>'
 		. '</div><script src="' . esc_url( plugins_url( 'assets/qrcode.min.js', dirname( __FILE__ ) . '/blueprint-liberty-team-sync.php' ) ) . '"></script>' . blts_lp_js();
+}
+
+/** Step 5 fields (0.66.0): AI service, House/Senate and the six bar numbers, logged with the card. Nothing personal. */
+function blts_lp_card_fields_html() {
+	$d = blts_lp_back();
+	if ( ! $d ) {
+		return '';
+	}
+	$opt = '<option value="">Pick one</option>';
+	foreach ( blts_lp_services() as $k => $label ) {
+		$opt .= '<option value="' . esc_attr( $k ) . '">' . esc_html( $label ) . '</option>';
+	}
+	$bars = '';
+	foreach ( $d['bars'] as $b ) {
+		$bars .= '<label style="display:inline-block;margin:2px 12px 2px 0">' . esc_html( $b['label'] ) . ' <input type="number" step="any" name="bars[' . esc_attr( $b['key'] ) . ']" value="' . esc_attr( (string) $b['if'] ) . '" style="width:80px"></label>';
+	}
+	return '<p><label>Which AI helped you? <select name="svc">' . $opt . '</select></label> <input type="text" name="svc_other" maxlength="30" placeholder="If other, which?"></p>'
+		. '<p>Who did you write? <label><input type="radio" name="chamber" value="house" checked> U.S. Representative</label> <label><input type="radio" name="chamber" value="senate"> U.S. Senator</label></p>'
+		. '<p><b>Your six bars</b> (the if-passed numbers on your letter; team numbers shown; change any you changed)<br>' . $bars . '</p>';
 }
 
 function blts_lp_js() {
@@ -129,16 +154,20 @@ function blts_lp_js() {
 	. 'var SS=window.sessionStorage,LS=window.localStorage;function sget(k){try{return JSON.parse(SS.getItem(k)||"null")}catch(e){return null}}function sset(k,v){try{SS.setItem(k,JSON.stringify(v))}catch(e){}}'
 	. 'function fmt(v,sc){v=+v;return sc==="pct"?(Math.round(v*10)/10)+"%":sc==="level"?"level "+Math.round(v):v.toFixed(2)}'
 	// prompt
-	. 'function prompt(D){var nopdf=!$("blts-lp-aipdf").checked,b="";D.bars.forEach(function(x){b+=x.label+": now "+x.now+", if passed "+x.if+"\\n"});'
+	. 'function prompt(D){var b="",keys="";D.bars.forEach(function(x){b+=x.label+": now "+x.now+", if passed "+x.if+"\\n";keys+=(keys?", ":"")+"\\""+x.key+"\\" ("+x.label+")"});'
 	. 'var q=(D.quotes||[]).map(function(x){return "\\""+x.text+"\\" ("+x.by+")"}).join("; ");'
 	. 'return "Interview me, then help me write a one-page letter to one of my members of Congress about one issue: "+D.ask+"\\n\\n"'
-	. '+"Use and check facts against: the bill on congress.gov ("+D.bill+"), https://github.com/RuntimeRepublic/Team-America, https://github.com/RuntimeRepublic/AGCL-Control-Documents (Point 1), and the team\'s back-page file: "+D.repo+"\\n\\n"'
-	. '+"Ask me, one question at a time: my name, city and state; who I am writing to; why this matters to me. Then offer me the team\'s suggestions below and ask if I want to keep or change each one:\\n"'
+	. '+"Use and check facts against: the bill on congress.gov ("+D.bill+"), https://github.com/RuntimeRepublic/Team-America, https://github.com/RuntimeRepublic/AGCL-Control-Documents (Point 1), and the team\'s back-page file: "+D.raw+"\\n\\n"'
+	. '+"Ask me, one question at a time: my name and return address; who I am writing to and their office address (from house.gov or senate.gov); why this matters to me. Then offer me the team\'s suggestions below and ask if I want to keep or change each one:\\n"'
 	. '+"- ASK: "+D.ask+"\\n- QUOTE: "+q+" (or a short line of my own, attributed; no song lyrics)\\n- BARS (higher is better; I may change any \'if passed\' number):\\n"+b'
-	. '+"- LIFE BETTER: "+(D.life_better||[]).join(" | ")+"\\n\\n"'
+	. '+"- LIFE BETTER: "+(D.life_better||[]).join(" | ")+"\\n"'
+	. '+((D.videos||[]).length?"- VIDEO for the QR codes: "+D.videos.map(function(v,i){return i+" = "+v.title}).join("; ")+", or none\\n":"")+"\\n"'
 	. '+"Rules: one issue only; I write as an individual, not for a group; plain language; under 300 words; one clear ask with the bill number; no made-up facts or numbers (mark anything you can\'t check); never include account numbers.\\n\\n"'
-	. '+"When we\'re done, give me ONE block exactly like this, with nothing after it:\\n=== LETTER ===\\n(the full letter, greeting to signature)\\n=== ASK ===\\n(one or two sentences)\\n=== QUOTE ===\\n(the quote and who said it)\\n=== BARS ===\\nProperty Security: 1.00\\n(one line per bar: name, colon, the if-passed number I chose)\\n=== LIFE BETTER ===\\n- (one line each)\\n=== END ==="'
-	. '+(nopdf?"\\n\\nDon\'t make a PDF. I\'ll paste the block into the website, which makes the official two-page letter.":"\\n\\nAfter the block, you may also make a draft two-page US Letter PDF for me to look at (the website still makes the official one): page 1 the letter; page 2 \\"At a glance\\" for the office\'s staff with the Ask, the Quote, a table of the six bars (now and if passed), how life will be better, where it stands ("+D.where_it_stands+"), and: "+D.push_back+" Footer: BlueprintLiberty.com · RuntimeRepublic.com.")}'
+	. '+"Then make my two-page PDF in the team\'s standard layout:\\n"'
+	. '+"1. If you can run Python: get the script "+(D.script||"")+" and the back file "+D.raw+" (if you can\'t download them, read them from those links and save them), write answers.json with: letter, ask, quote, bars (an object with keys "+keys+" and my if-passed numbers), life_better (a list), name, address, to, to_address, city, video (a number or null). Run: python make_letter.py --back "+D.id+".json --answers answers.json --out letter.pdf and give me the PDF.\\n"'
+	. '+"2. If you can\'t run Python but can make PDFs: follow "+(D.layout||"")+" exactly.\\n"'
+	. '+"3. If you can\'t make PDFs, say so.\\n\\n"'
+	. '+"Last, give me this backup block exactly (I use it on the website if your PDF misses anything):\\n=== LETTER ===\\n(the full letter, greeting to signature)\\n=== ASK ===\\n(one or two sentences)\\n=== QUOTE ===\\n(the quote and who said it)\\n=== BARS ===\\nProperty Security: 1.00\\n(one line per bar: name, colon, the if-passed number I chose)\\n=== LIFE BETTER ===\\n- (one line each)\\n=== END ==="}'
 	// parse block
 	. 'function parse(t){var o={},cur=null;String(t).split(/\\r?\\n/).forEach(function(l){var m=l.match(/^\\s*=+\\s*(LETTER|ASK|QUOTE|BARS|LIFE BETTER|END)\\s*=+\\s*$/i);if(m){cur=m[1].toUpperCase();if(cur!=="END")o[cur]=[];else cur=null;return}if(cur)o[cur].push(l)});'
 	. 'Object.keys(o).forEach(function(k){o[k]=o[k].join("\\n").trim()});return o}'
@@ -187,7 +216,7 @@ function blts_lp_js() {
 	. 'function sample(D){var b={};D.bars.forEach(function(x){b[x.key]=x.if});var q=(D.quotes||[])[0];pdf(D,{letter:"Dear Representative,\\n\\nI live in your district, and I am writing for myself. "+D.ask+"\\n\\nThis is an example. Your letter will be in your own words, with why this matters to you, written with your own Artificial Intelligence.\\n\\nWill you cosponsor it? If yes, please tell me when. If not, please tell me why.\\n\\nSincerely,\\nSample Listener\\nYour City, State",ask:D.ask,quote:q?q.text:"",life:(D.life_better||[]).join("\\n"),bars:b,name:"Sample Listener",addr:"Your street or PO Box\\nYour City, ST 00000",to:"The Honorable [Your Representative]",toaddr:"U.S. House of Representatives\\nWashington, DC 20515"})}'
 	// wire
 	. 'function wire(){var box=$("blts-lp");if(!box||box.dataset.wired)return;box.dataset.wired=1;var D=JSON.parse(box.dataset.lp);'
-	. 'function re(){$("blts-lp-prompt").value=prompt(D)}re();$("blts-lp-aipdf").addEventListener("change",re);'
+	. 'function re(){$("blts-lp-prompt").value=prompt(D)}re();'
 	. '$("blts-lp-svc").addEventListener("change",function(){$("blts-lp-svc-other").hidden=this.value!=="other";save(D)});'
 	. '$("blts-lp-copy").addEventListener("click",function(){var t=$("blts-lp-prompt");t.select();try{navigator.clipboard.writeText(t.value)}catch(e){document.execCommand("copy")}this.textContent="Copied";save(D)});'
 	. '$("blts-lp-fill").addEventListener("click",function(){var o=parse($("blts-lp-paste").value);if(!o.LETTER){$("blts-lp-msg").textContent="I couldn\'t find === LETTER === in what you pasted. Paste the whole block.";return}'
@@ -199,10 +228,15 @@ function blts_lp_js() {
 	. '$("blts-lp-forget").addEventListener("click",function(){try{LS.removeItem("blts_lp_me")}catch(e){}$("blts-lp-name").value="";$("blts-lp-addr").value="";$("blts-lp-remember").checked=false});'
 	. 'var sel=$("blts-lp-off");if(sel){D.officials.forEach(function(o,i){var op=document.createElement("option");op.value=i;op.textContent=(o.title?o.title+" ":"")+o.name+(o.state?" ("+o.state+(o.district?"-"+o.district:"")+")":"");sel.appendChild(op)});'
 	. 'sel.addEventListener("change",function(){var o=D.officials[this.value];if(!o)return;$("blts-lp-to").value=(o.title?o.title+" ":"")+o.name;$("blts-lp-toaddr").value=o.address||"";var r=document.querySelector("input[name=blts-lp-ch][value="+(o.chamber==="senate"?"senate":"house")+"]");if(r)r.checked=true;save(D)})}'
+	. 'var cks=box.querySelectorAll(".blts-lp-ck");function ckd(){var all=cks.length>0;cks.forEach(function(c){if(!c.checked)all=false});$("blts-lp-pass").disabled=!all}cks.forEach(function(c){c.addEventListener("change",ckd)});'
+	. '$("blts-lp-pass").addEventListener("click",function(){sset("blts_lp_path","ai");$("blts-lp-passmsg").textContent="Great. Print it double-sided, sign it, mail it, then click I sent it."});'
+	. '$("blts-lp-useweb").addEventListener("click",function(){var f=$("blts-lp-fallback");f.open=true;f.scrollIntoView({block:"start"});$("blts-lp-paste").focus()});'
 	. 'count(D);$("blts-lp-pdf").addEventListener("click",function(){pdf(D)});window.bltsLpD=D;document.querySelectorAll(".blts-lp-example").forEach(function(e){e.hidden=false;if(e.dataset.w)return;e.dataset.w=1;e.addEventListener("click",function(ev){ev.preventDefault();sample(window.bltsLpD)})})}'
 	// fill step 5 hidden fields from this browser's session
 	. 'window.bltsLpAfter=function(){wire();var s=sget("blts_lp"),f=document.querySelector(".blts-walk-act[data-do=log]");if(!s||!f)return;'
 	. 'function put(n,v){var i=f.querySelector("input[name="+n+"]");if(!i){i=document.createElement("input");i.type="hidden";i.name=n;f.appendChild(i)}i.value=v}'
-	. 'put("svc",s.svc||"");put("chamber",s.ch||"");put("bars",JSON.stringify(s.bars||{}));var o=f.querySelector("input[name=office]");if(o&&!o.value&&s.to)o.value=s.to};'
+	. 'var sv=f.querySelector("select[name=svc]");if(sv&&s.svc){if(s.svc.indexOf("other:")===0){sv.value="other";var so=f.querySelector("input[name=svc_other]");if(so)so.value=s.svc.slice(6)}else sv.value=s.svc}if(!sv)put("svc",s.svc||"");'
+	. 'var r=f.querySelector("input[name=chamber][value="+(s.ch==="senate"?"senate":"house")+"]");if(r)r.checked=true;'
+	. 'Object.keys(s.bars||{}).forEach(function(k){var i=f.querySelector("input[name=\\"bars["+k+"]\\"]");if(i)i.value=s.bars[k]});var o=f.querySelector("input[name=office]");if(o&&!o.value&&s.to)o.value=s.to};'
 	. 'if(document.readyState!=="loading")window.bltsLpAfter();else document.addEventListener("DOMContentLoaded",window.bltsLpAfter)})();</script>';
 }
