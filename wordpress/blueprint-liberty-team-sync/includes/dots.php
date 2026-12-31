@@ -215,8 +215,10 @@ function blts_members_html( $team, $rows ) {
 	$cnt  = array( 'roster' => 0, 'site' => 0, 'call' => 0, 'group' => 0, 'map' => 0 );
 	$body = '';
 	$rowsout = array();
+	$seen = array();
 	foreach ( $people as $p ) {
 		$uid   = (int) $p['uid'];
+		$seen[ $uid ] = true;
 		$l     = (string) $p['login'];
 		$call  = '' !== $l && isset( $map[ $l ] );
 		$site  = $uid > 0;
@@ -273,10 +275,62 @@ function blts_members_html( $team, $rows ) {
 			. '<td>' . ( $miss ? '<span class="muted">' . esc_html( 'Missing: ' . implode( '; ', $miss ) ) . '</span>' : '&#10004; Set up' ) . '</td></tr>';
 	}
 	ksort( $rowsout );
-	$h  = '<p><b>' . esc_html( $cnt['roster'] . ' on the roster · ' . $cnt['site'] . ' on the website · ' . $cnt['call'] . ' with call signs · ' . $cnt['group'] . ' in the group · ' . $cnt['map'] . ' on the map' ) . '</b></p>';
+	$inv = blts_invited_rows( $team['slug'], $gid, $seen );
+	$h  = '<p><b>' . esc_html( $cnt['roster'] . ' on the roster · ' . $cnt['site'] . ' on the website · ' . $cnt['call'] . ' with call signs · ' . $cnt['group'] . ' in the group · ' . $cnt['map'] . ' on the map · ' . count( $inv ) . ' invited or asked' ) . '</b></p>';
 	$h .= '<div style="overflow-x:auto"><table class="mtable"><tr><th>Call sign</th><th>Status</th><th>Website</th><th>Call sign</th><th>Roster</th><th>Group</th><th>County</th><th>Districts</th><th>Onboarding</th><th>What\'s missing</th></tr>' . implode( '', $rowsout ) . '</table></div>';
+	if ( $inv ) {
+		ksort( $inv );
+		$h .= '<h4 style="margin:14px 0 6px">Invited or asked to join</h4><div style="overflow-x:auto"><table class="mtable"><tr><th>Call sign</th><th>How</th><th>Since</th><th>Next step</th></tr>' . implode( '', $inv ) . '</table></div>';
+	}
 	$h .= '<p class="muted">&#10004; done &middot; &#10006; missing. Built live from GitHub and the website; roster as of the last sync. Only call signs show, never counties or districts.</p>';
 	return $h;
+}
+
+/**
+ * People invited to or asking for the team who aren't members yet (0.60.0, James 2026-12-31): Ask to join
+ * requests (waiting or approved), group invitations sent from the site, and group membership requests.
+ * Call signs only; never emails. GitHub org invitations aren't read (the bot has no Members permission).
+ */
+function blts_invited_rows( $slug, $gid, $seen ) {
+	$out  = array();
+	$name = function ( $uid ) {
+		return function_exists( 'blts_label_callsign' ) ? (string) blts_label_callsign( $uid ) : 'Member';
+	};
+	$day  = function ( $t ) {
+		return $t ? wp_date( 'M j', (int) $t ) : '';
+	};
+	$add  = function ( $uid, $how, $t, $next ) use ( &$out, $seen, $name, $day ) {
+		$uid = (int) $uid;
+		if ( $uid <= 0 || isset( $seen[ $uid ] ) || isset( $out[ 'u' . $uid ] ) ) {
+			return;
+		}
+		$n = $name( $uid );
+		$out[ strtolower( $n ) . '|u' . $uid ] = '<tr><td>' . esc_html( $n ) . '</td><td>' . esc_html( $how ) . '</td><td>' . esc_html( $day( $t ) ) . '</td><td><span class="muted">' . esc_html( $next ) . '</span></td></tr>';
+		$out[ 'u' . $uid ] = true;
+	};
+	if ( function_exists( 'blts_join_all' ) ) {
+		foreach ( blts_join_all() as $req ) {
+			if ( ( $req['team'] ?? '' ) !== $slug ) {
+				continue;
+			}
+			if ( 'wait' === ( $req['st'] ?? '' ) ) {
+				$add( $req['uid'], 'Asked to join', $req['t'] ?? 0, 'A team admin answers on the team Home tab' );
+			} elseif ( 'yes' === ( $req['st'] ?? '' ) ) {
+				$add( $req['uid'], 'Approved', $req['at'] ?? 0, 'GitHub org invite, call sign file, roster file (links on the Home tab)' );
+			}
+		}
+	}
+	if ( $gid && function_exists( 'groups_get_invites' ) ) {
+		foreach ( (array) groups_get_invites( array( 'item_id' => $gid, 'invite_sent' => 'sent' ) ) as $i ) {
+			$add( $i->user_id ?? 0, 'Invited on the website', isset( $i->date_modified ) ? strtotime( $i->date_modified ) : 0, 'They accept under Groups > Invitations, then add their GitHub username' );
+		}
+	}
+	if ( $gid && function_exists( 'groups_get_requests' ) ) {
+		foreach ( (array) groups_get_requests( array( 'item_id' => $gid ) ) as $i ) {
+			$add( $i->user_id ?? 0, 'Requested group membership', isset( $i->date_modified ) ? strtotime( $i->date_modified ) : 0, 'Use Ask to join, so the roster and call sign get set up' );
+		}
+	}
+	return array_filter( $out, 'is_string' );
 }
 
 /* ---------- County box on the sign-up form (optional) ---------- */
