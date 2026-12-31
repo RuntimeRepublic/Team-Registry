@@ -128,11 +128,17 @@ function blts_lg_page_html( $gid, $uid ) {
 	}
 
 	// Cards.
+	$h .= blts_lg_cards_html( $uid, $member, $cap );
+	return $h . '<p class="muted">Want to do more? The next step is a seat on <a href="' . esc_url( home_url( '/groups/team-america/' ) ) . '">Team America</a>.</p>';
+}
+
+/** The Letter cards box (refreshed in place after a walkthrough action). */
+function blts_lg_cards_html( $uid, $member, $cap ) {
 	$cards = blts_lg_cards();
 	uasort( $cards, function ( $a, $b ) {
 		return (int) $b['t'] <=> (int) $a['t'];
 	} );
-	$h .= '<div class="card"><h3>Letter cards</h3>';
+	$h = '<div class="card" id="blts-lg-cards"><h3>Letter cards</h3>';
 	if ( ! $cards ) {
 		$h .= '<p class="muted">No letters logged yet. Be the first.</p>';
 	} else {
@@ -156,9 +162,7 @@ function blts_lg_page_html( $gid, $uid ) {
 		}
 		$h .= '</table></div><p class="muted">Confirm a card when you trust it was sent (you asked them, or saw the sent letter with personal details covered). Don\'t confirm your own.</p>';
 	}
-	$h .= '</div>';
-	$h .= '<p class="muted">Want to do more? The next step is a seat on <a href="' . esc_url( home_url( '/groups/team-america/' ) ) . '">Team America</a>.</p>';
-	return $h;
+	return $h . '</div>';
 }
 
 function blts_lg_button( $do, $id, $label ) {
@@ -177,11 +181,24 @@ add_action( 'bp_before_group_home_content', function () {
 
 /* ---------- The walkthrough panel (0.63.0, James 2026-12-31) ---------- */
 
+/** The member's U.S. House district from My Districts ("KS-4"), or "". */
+function blts_lg_house( $uid ) {
+	if ( ! $uid || ! function_exists( 'blts_district_values' ) ) {
+		return '';
+	}
+	foreach ( blts_district_values( $uid ) as $name => $v ) {
+		if ( '' !== trim( (string) $v ) && preg_match( '/(u\.?s\.?|congress)/i', $name ) && preg_match( '/house|congress/i', $name ) ) {
+			return trim( (string) $v );
+		}
+	}
+	return '';
+}
+
 /** The member's state for blts_lg_walk_steps(). */
 function blts_lg_walk_state( $uid ) {
 	$gid  = blts_lg_gid();
 	$mark = $uid ? (array) get_user_meta( $uid, BLTS_LG_META, true ) : array();
-	$st   = array( 'in' => $uid > 0, 'member' => $uid && $gid && groups_is_user_member( $uid, $gid ), 'find' => ! empty( $mark['find'] ), 'sent' => ! empty( $mark['sent'] ), 'logged' => false, 'confirmed' => false );
+	$st   = array( 'in' => $uid > 0, 'member' => $uid && $gid && groups_is_user_member( $uid, $gid ), 'house' => '' !== blts_lg_house( $uid ), 'find' => ! empty( $mark['find'] ), 'sent' => ! empty( $mark['sent'] ), 'logged' => false, 'confirmed' => false );
 	foreach ( blts_lg_cards() as $c ) {
 		if ( $uid && (int) $c['uid'] === (int) $uid && 'withdrawn' !== $c['st'] ) {
 			$st['logged']     = true;
@@ -246,20 +263,13 @@ function blts_lg_walk_html( $uid, $msg = '' ) {
 	// 3. Find your members of Congress.
 	$county = $uid && function_exists( 'blts_profile_field' ) ? (string) blts_profile_field( BLTS_COUNTY_FIELD, $uid ) : '';
 	$code   = blts_state_code( $county );
-	$house  = '';
-	if ( $uid && function_exists( 'blts_district_values' ) ) {
-		foreach ( blts_district_values( $uid ) as $name => $v ) {
-			if ( '' !== trim( (string) $v ) && preg_match( '/(u\.?s\.?|congress)/i', $name ) && preg_match( '/house|congress/i', $name ) ) {
-				$house = (string) $v;
-			}
-		}
-	}
-	$panes[3] = '<p>You have <b>one U.S. Representative and two U.S. Senators</b>. Write any one of them (or all three, one letter each).</p><ul>'
+	$house  = blts_lg_house( $uid );
+	$panes[3] = ( '' !== $house ? '<p>&#10004; Already in your profile: U.S. House district <b>' . esc_html( $house ) . '</b>' . ( '' !== $code ? ', state <b>' . esc_html( $code ) . '</b>' : '' ) . '. Nothing to do here.</p>' : '' ) . '<p>You have <b>one U.S. Representative and two U.S. Senators</b>. Write any one of them (or all three, one letter each).</p><ul>'
 		. ( '' !== $house ? '<li>Your U.S. House district (from My Districts): <b>' . esc_html( $house ) . '</b></li>' : '' )
 		. '<li><a href="https://www.house.gov/representatives/find-your-representative" target="_blank" rel="noopener">Find your Representative (house.gov)</a></li>'
 		. '<li><a href="' . esc_url( '' !== $code ? 'https://www.senate.gov/states/' . $code . '/intro.htm' : 'https://www.senate.gov/senators/senators-contact.htm' ) . '" target="_blank" rel="noopener">Your Senators' . ( '' !== $code ? ' (' . esc_html( $code ) . ')' : '' ) . ' (senate.gov)</a></li></ul>'
 		. ( $uid && '' === $house && function_exists( 'blts_user_url' ) ? '<p class="muted">Tip: fill in <a href="' . esc_url( blts_user_url( $uid ) . 'settings/profile/#blts-districts' ) . '">My Districts</a> and your district shows here next time. Only you see it.</p>' : '' )
-		. ( $st['member'] ? blts_lg_walk_btn( 'mark', 'Got it: next', array( 'step' => 'find' ) ) : '' );
+		. ( $st['member'] && '' === $house ? blts_lg_walk_btn( 'mark', 'Got it: next', array( 'step' => 'find' ) ) : '' );
 
 	// 4. Write and send.
 	$panes[4] = '<p>Copy this into your own AI (Claude, ChatGPT or Grok). It asks you a few questions, then writes the letter. Read it, make it yours, sign it, and send it.</p>'
@@ -336,7 +346,7 @@ function blts_lg_walk_js() {
 		. 'b.addEventListener("submit",function(e){var f=e.target.closest(".blts-walk-act");if(!f||!window.fetch)return;e.preventDefault();var d=new FormData(f);d.set("action","blts_lg");d.set("do",f.dataset.do);d.set("nonce",cfg.nonce);'
 		. 'var btn=f.querySelector("button");if(btn){btn.disabled=true;btn.textContent="Working..."}'
 		. 'fetch(cfg.url,{method:"POST",body:d,credentials:"same-origin"}).then(function(r){return r.json()}).then(function(j){var tmp=document.createElement("div");tmp.innerHTML=j.panel;b.replaceWith(tmp.firstElementChild);'
-		. 'var m=document.getElementById("blts-lg-meter");if(m&&j.meter)m.innerHTML=j.meter;wire();var nb=box();show(+nb.dataset.current,true)}).catch(function(){f.submit()})})}'
+		. 'var m=document.getElementById("blts-lg-meter");if(m&&j.meter)m.innerHTML=j.meter;var c=document.getElementById("blts-lg-cards");if(c&&j.cards){var t2=document.createElement("div");t2.innerHTML=j.cards;c.replaceWith(t2.firstElementChild)}wire();var nb=box();show(+nb.dataset.current,true)}).catch(function(){f.submit()})})}'
 		. 'if(document.readyState!=="loading")wire();else document.addEventListener("DOMContentLoaded",wire)})();</script>';
 }
 
@@ -486,7 +496,7 @@ add_action( 'wp_ajax_blts_lg', function () {
 	} else {
 		$r = array( false, 'Unknown step.' );
 	}
-	wp_send_json( array( 'ok' => $r[0], 'msg' => $r[1], 'panel' => blts_lg_walk_html( $uid, $r[1] ), 'meter' => blts_lg_meter_html( blts_lg_meter( blts_lg_confirmed_count(), (int) blts_lg_settings()['target'], current_time( 'Y-m-d' ), blts_lg_settings()['deadline'] ) ) ) );
+	wp_send_json( array( 'ok' => $r[0], 'msg' => $r[1], 'panel' => blts_lg_walk_html( $uid, $r[1] ), 'cards' => blts_lg_cards_html( $uid, groups_is_user_member( $uid, blts_lg_gid() ), blts_lg_is_captain( $uid, blts_lg_gid() ) ), 'meter' => blts_lg_meter_html( blts_lg_meter( blts_lg_confirmed_count(), (int) blts_lg_settings()['target'], current_time( 'Y-m-d' ), blts_lg_settings()['deadline'] ) ) ) );
 } );
 
 /** File a confirmed card on GitHub as a closed issue. Returns the issue number, or 0 (the card still counts). */

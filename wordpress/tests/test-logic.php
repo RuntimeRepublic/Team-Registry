@@ -357,6 +357,7 @@ check( 'walk: marked find -> step 4; sent -> step 5', 4 === blts_lg_walk_steps( 
 $w = blts_lg_walk_steps( array( 'in' => 1, 'member' => 1, 'logged' => 1, 'confirmed' => 1 ) );
 check( 'walk: confirmed -> finished, optional step 7 shown', $w['finished'] && 7 === $w['current'] && ! $w['done'][7] );
 check( 'walk: step 7 done needs GitHub, verified and asked', blts_lg_walk_steps( array( 'gh' => 1, 'verified' => 1, 'asked' => 1 ) )['done'][7] && ! blts_lg_walk_steps( array( 'gh' => 1, 'asked' => 1 ) )['done'][7] );
+check( 'walk: district already in profile skips step 3', 4 === blts_lg_walk_steps( array( 'in' => 1, 'member' => 1, 'house' => 1 ) )['current'] );
 check( 'state code from County, State', 'KS' === blts_state_code( 'Sedgwick County, ks ' ) && '' === blts_state_code( 'Sedgwick' ) );
 
 exit( $fail ? 1 : 0 );
