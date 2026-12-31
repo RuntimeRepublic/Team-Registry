@@ -271,11 +271,12 @@ function blts_lg_walk_html( $uid, $msg = '' ) {
 		. ( $uid && '' === $house && function_exists( 'blts_user_url' ) ? '<p class="muted">Tip: fill in <a href="' . esc_url( blts_user_url( $uid ) . 'settings/profile/#blts-districts' ) . '">My Districts</a> and your district shows here next time. Only you see it.</p>' : '' )
 		. ( $st['member'] && '' === $house ? blts_lg_walk_btn( 'mark', 'Got it: next', array( 'step' => 'find' ) ) : '' );
 
-	// 4. Write and send.
-	$panes[4] = '<p>Copy this into your own AI (Claude, ChatGPT or Grok). It asks you a few questions, then writes the letter. Read it, make it yours, sign it, and send it.</p>'
+	// 4. Write and send: the letter PDF (0.64.0) when the back file loads, otherwise the plain prompt.
+	$lp       = function_exists( 'blts_lp_step_html' ) ? blts_lp_step_html( $st['member'] ) : '';
+	$panes[4] = ( '' !== $lp ? $lp : '<p>Copy this into your own AI (Claude, ChatGPT or Grok). It asks you a few questions, then writes the letter. Read it, make it yours, sign it, and send it.</p>'
 		. '<textarea readonly rows="9" style="width:100%" id="blts-walk-prompt">' . esc_textarea( blts_lg_ai_prompt( $s ) ) . '</textarea>'
 		. '<p><button type="button" class="button" onclick="var t=document.getElementById(\'blts-walk-prompt\');t.select();try{navigator.clipboard.writeText(t.value)}catch(e){document.execCommand(\'copy\')}this.textContent=\'Copied\'">Copy for my AI</button></p>'
-		. '<p class="muted">Mail is strongest; an office web form is fastest. Sign it as yourself. Don\'t paste the letter here.</p>'
+		. '<p class="muted">Mail is strongest; an office web form is fastest. Sign it as yourself. Don\'t paste the letter here.</p>' )
 		. ( $st['member'] ? blts_lg_walk_btn( 'mark', 'I sent it: next', array( 'step' => 'sent' ) ) : '' );
 
 	// 5. Log it.
@@ -346,7 +347,7 @@ function blts_lg_walk_js() {
 		. 'b.addEventListener("submit",function(e){var f=e.target.closest(".blts-walk-act");if(!f||!window.fetch)return;e.preventDefault();var d=new FormData(f);d.set("action","blts_lg");d.set("do",f.dataset.do);d.set("nonce",cfg.nonce);'
 		. 'var btn=f.querySelector("button");if(btn){btn.disabled=true;btn.textContent="Working..."}'
 		. 'fetch(cfg.url,{method:"POST",body:d,credentials:"same-origin"}).then(function(r){return r.json()}).then(function(j){var tmp=document.createElement("div");tmp.innerHTML=j.panel;b.replaceWith(tmp.firstElementChild);'
-		. 'var m=document.getElementById("blts-lg-meter");if(m&&j.meter)m.innerHTML=j.meter;var c=document.getElementById("blts-lg-cards");if(c&&j.cards){var t2=document.createElement("div");t2.innerHTML=j.cards;c.replaceWith(t2.firstElementChild)}wire();var nb=box();show(+nb.dataset.current,true)}).catch(function(){f.submit()})})}'
+		. 'var m=document.getElementById("blts-lg-meter");if(m&&j.meter)m.innerHTML=j.meter;var c=document.getElementById("blts-lg-cards");if(c&&j.cards){var t2=document.createElement("div");t2.innerHTML=j.cards;c.replaceWith(t2.firstElementChild)}wire();if(window.bltsLpAfter)window.bltsLpAfter();var nb=box();show(+nb.dataset.current,true)}).catch(function(){f.submit()})})}'
 		. 'if(document.readyState!=="loading")wire();else document.addEventListener("DOMContentLoaded",wire)})();</script>';
 }
 
@@ -400,7 +401,8 @@ function blts_lg_do_log( $uid, $post ) {
 		return array( false, 'That\'s ' . BLTS_LG_PERDAY . ' letters today. Log the rest tomorrow.' );
 	}
 	$id = 'c' . time() . wp_rand( 100, 999 );
-	blts_lg_put_card( $id, array( 'uid' => $uid, 'office' => $office, 'date' => $date, 'how' => $how, 't' => time(), 'st' => 'pending', 'by' => 0, 'at' => 0, 'issue' => 0 ) );
+	$extra = blts_lg_card_extra( $post );
+	blts_lg_put_card( $id, array( 'uid' => $uid, 'office' => $office, 'date' => $date, 'how' => $how, 't' => time(), 'st' => 'pending', 'by' => 0, 'at' => 0, 'issue' => 0 ) + $extra );
 	return array( true, 'Logged. Now ask another listener to confirm it.' );
 }
 
@@ -435,6 +437,28 @@ function blts_lg_do_mark( $uid, $step ) {
 	$m[ $step ] = time();
 	update_user_meta( $uid, BLTS_LG_META, $m );
 	return array( true, 'find' === $step ? 'Got it.' : 'Sent. Now log it.' );
+}
+
+/** What the letter maker adds to a card (0.64.0): AI service, House/Senate, the sender's bar numbers. Nothing personal. */
+function blts_lg_card_extra( $post ) {
+	$out = array();
+	$svc = strtolower( substr( sanitize_text_field( wp_unslash( $post['svc'] ?? '' ) ), 0, 40 ) );
+	if ( 0 === strpos( $svc, 'other:' ) ) {
+		$out['svc'] = 'other:' . preg_replace( '/[^a-z0-9 .-]/', '', substr( $svc, 6, 30 ) );
+	} elseif ( function_exists( 'blts_lp_services' ) && isset( blts_lp_services()[ $svc ] ) ) {
+		$out['svc'] = $svc;
+	}
+	$ch = sanitize_key( wp_unslash( $post['chamber'] ?? '' ) );
+	if ( in_array( $ch, array( 'house', 'senate' ), true ) ) {
+		$out['chamber'] = $ch;
+	}
+	$bars = json_decode( wp_unslash( (string) ( $post['bars'] ?? '' ) ), true );
+	$back = function_exists( 'blts_lp_back' ) ? blts_lp_back() : null;
+	if ( is_array( $bars ) && $bars && $back ) {
+		$out['bars'] = blts_lp_clean_bars( $bars, $back['bars'] );
+		$out['back'] = (string) ( $back['id'] ?? '' );
+	}
+	return $out;
 }
 
 /* ---------- Plain form handlers (no JavaScript) ---------- */
@@ -507,7 +531,12 @@ function blts_lg_file( $c ) {
 	$s    = blts_lg_settings();
 	$body = "Listener letter card (logged on BlueprintLiberty.com).\n\n"
 		. '- Group: ' . $s['name'] . "\n- Bill: " . $s['bill'] . "\n- Call sign: " . blts_lg_name( $c['uid'] ) . "\n- Wrote: " . $c['office']
-		. "\n- Sent: " . $c['date'] . ' (' . ( blts_lg_hows()[ $c['how'] ] ?? '' ) . ")\n- Confirmed by: " . blts_lg_name( $c['by'] ) . "\n\nCall signs only. No addresses or letter text are stored.";
+		. "\n- Sent: " . $c['date'] . ' (' . ( blts_lg_hows()[ $c['how'] ] ?? '' ) . ")\n- Confirmed by: " . blts_lg_name( $c['by'] ) . ( ! empty( $c['chamber'] ) ? "\n- Chamber: " . ( 'senate' === $c['chamber'] ? 'U.S. Senate' : 'U.S. House' ) : '' )
+		. ( ! empty( $c['svc'] ) ? "\n- AI service: " . $c['svc'] : '' )
+		. ( ! empty( $c['bars'] ) ? "\n- Sender's bars (if passed; team number in brackets): " . implode( ', ', array_map( function ( $k, $b ) {
+			return $k . ' ' . $b['v'] . ( abs( $b['v'] - $b['team'] ) > 0.0001 ? ' [' . $b['team'] . ']' : '' );
+		}, array_keys( $c['bars'] ), $c['bars'] ) ) : '' )
+		. "\n\nCall signs only. No addresses or letter text are stored.";
 	$r    = blts_vote_api( 'POST', '/repos/' . BLTS_LG_REPO . '/issues', array(
 		'title'  => '[Listener letter] ' . blts_lg_name( $c['uid'] ) . ' → ' . $c['office'] . ', ' . $c['date'],
 		'body'   => $body,
