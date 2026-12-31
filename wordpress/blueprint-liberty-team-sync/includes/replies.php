@@ -58,7 +58,8 @@ add_action( 'template_redirect', function () {
 	exit;
 } );
 
-function blts_rp_page() {
+/** The reply page. $office: an Office Holder entry (0.68.0) to fill in that office's press page and the form. */
+function blts_rp_page( $office = null ) {
 	// phpcs:disable WordPress.Security.NonceVerification -- public page; confirm uses a one-time token
 	if ( isset( $_GET['confirm'], $_GET['k'] ) ) {
 		$id = sanitize_key( wp_unslash( $_GET['confirm'] ) );
@@ -79,6 +80,9 @@ function blts_rp_page() {
 		return '<div class="card"><h3>&#10004; Almost done</h3><p>We sent a confirmation link to the email you gave. Click it to confirm. Then a volunteer will call your office\'s public number before anything is published.</p></div>';
 	}
 	$ltr  = sanitize_text_field( wp_unslash( $_GET['ltr'] ?? '' ) );
+	if ( '' === $ltr && $office && function_exists( 'blts_lp_back' ) ) {
+		$ltr = (string) ( blts_lp_back()['ltr'] ?? '' ); // the office page defaults to the current campaign
+	}
 	$err  = sanitize_text_field( wp_unslash( $_GET['err'] ?? '' ) );
 	// phpcs:enable
 	$back = blts_rp_campaign( $ltr );
@@ -91,7 +95,7 @@ function blts_rp_page() {
 	}
 	$ts   = time();
 	$offs = '';
-	foreach ( function_exists( 'blts_lp_officials' ) ? blts_lp_officials() : array() as $o ) {
+	foreach ( $office ? array( $office ) : ( function_exists( 'blts_lp_officials' ) ? blts_lp_officials() : array() ) as $o ) {
 		if ( ! empty( $o['website'] ) ) {
 			$offs .= '<li>' . esc_html( ( $o['title'] ?? '' ) . ' ' . ( $o['name'] ?? '' ) ) . ': <a href="' . esc_url( $o['press'] ?? $o['website'] ) . '" target="_blank" rel="noopener">' . esc_html( preg_replace( '~^https?://~', '', (string) ( $o['press'] ?? $o['website'] ) ) ) . '</a></li>';
 		}
@@ -107,11 +111,11 @@ function blts_rp_page() {
 		. '<p class="rp-m">No account needed. Before anything is published: (a) we email a confirm link to your official house.gov or senate.gov address, and (b) a volunteer confirms with your office by its public phone number, unless you include a press release link on your official website.</p>'
 		. ( '' !== $err ? '<p style="font:600 14px Arial,sans-serif">&#9888; ' . esc_html( $err ) . '</p>' : '' )
 		. '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">'
-		. '<input type="hidden" name="action" value="blts_reply_send"><input type="hidden" name="ltr" value="' . esc_attr( $back['ltr'] ) . '">'
+		. '<input type="hidden" name="action" value="blts_reply_send"><input type="hidden" name="ltr" value="' . esc_attr( $back['ltr'] ) . '">' . ( $office ? '<input type="hidden" name="oid" value="' . esc_attr( $office['id'] ) . '">' : '' ) . ''
 		. '<input type="hidden" name="ts" value="' . (int) $ts . '"><input type="hidden" name="sig" value="' . esc_attr( wp_hash( 'blts-rp|' . $ts ) ) . '">'
 		. '<p style="position:absolute;left:-9999px" aria-hidden="true"><label>Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label></p>'
-		. '<div class="rp-f"><label><input type="radio" name="chamber" value="house" checked> U.S. House of Representatives</label> &nbsp; <label><input type="radio" name="chamber" value="senate"> U.S. Senate</label></div>'
-		. '<div class="rp-f"><label>Office Holder (name and district or state)<input type="text" name="office" maxlength="80" required placeholder="Rep. Jane Doe (KS-4)"></label></div>'
+		. '<div class="rp-f"><label><input type="radio" name="chamber" value="house"' . ( $office && 'senate' === ( $office['chamber'] ?? '' ) ? '' : ' checked' ) . '> U.S. House of Representatives</label> &nbsp; <label><input type="radio" name="chamber" value="senate"' . ( $office && 'senate' === ( $office['chamber'] ?? '' ) ? ' checked' : '' ) . '> U.S. Senate</label></div>'
+		. '<div class="rp-f"><label>Office Holder (name and district or state)<input type="text" name="office" maxlength="80" required placeholder="Rep. Jane Doe (KS-4)"' . ( $office ? ' value="' . esc_attr( blts_op_label( $office ) ) . '"' : '' ) . '></label></div>'
 		. '<div class="rp-f"><b style="font:600 14px Arial,sans-serif">Position</b>' . $pos . '</div>'
 		. '<div class="rp-f"><label>Press release or statement on your official website (optional)<input type="url" name="press_url" maxlength="300" placeholder="https://yourname.house.gov/media/press-releases/..."></label></div>'
 		. '<div class="rp-f"><label>Reply (optional, up to 1,500 characters)<textarea name="text" rows="5" maxlength="1500"></textarea></label></div>'
@@ -154,8 +158,13 @@ function blts_rp_send() {
 	$ltr  = sanitize_text_field( wp_unslash( $_POST['ltr'] ?? '' ) );
 	$back = blts_rp_campaign( $ltr );
 	$num  = preg_replace( '/\D/', '', $ltr );
-	$fail = function ( $msg ) use ( $num ) {
-		wp_safe_redirect( blts_rp_url( array( 'ltr' => $num, 'err' => $msg ) ) );
+	$oid  = sanitize_key( wp_unslash( $_POST['oid'] ?? '' ) );
+	$oid  = function_exists( 'blts_op_offices' ) && isset( blts_op_offices()[ $oid ] ) ? $oid : '';
+	$to   = function ( $args ) use ( $oid ) { // back to the office page when the form came from one
+		return $oid ? add_query_arg( $args, blts_op_url( $oid ) ) . '#reply' : blts_rp_url( $args );
+	};
+	$fail = function ( $msg ) use ( $num, $to ) {
+		wp_safe_redirect( $to( array( 'ltr' => $num, 'err' => $msg ) ) );
 		exit;
 	};
 	$ts = (int) ( $_POST['ts'] ?? 0 );
@@ -185,6 +194,7 @@ function blts_rp_send() {
 	blts_rp_put( $id, array(
 		'ltr'     => $back['ltr'],
 		'chamber' => $chamber,
+		'oid'     => $oid,
 		'office'  => $office,
 		'position' => $posn,
 		'text'    => substr( sanitize_textarea_field( wp_unslash( $_POST['text'] ?? '' ) ), 0, 1500 ), // phpcs:ignore WordPress.Security.NonceVerification
@@ -202,7 +212,7 @@ function blts_rp_send() {
 	wp_mail( $email, 'Confirm your office\'s reply on ' . $back['ltr'],
 		"Someone used this address to send a reply for {$office} on {$back['ltr']} ({$back['title']}).\n\nIf that was you, confirm here:\n" . blts_rp_url( array( 'confirm' => $id, 'k' => $key ) )
 		. "\n\nA Team America volunteer will then call your office's public phone number before anything is published. If this wasn't you, ignore this email; nothing will be published.\n\nBlueprintLiberty.com · RuntimeRepublic.com" );
-	wp_safe_redirect( blts_rp_url( array( 'sent' => 1 ) ) );
+	wp_safe_redirect( $to( array( 'sent' => 1 ) ) );
 	exit;
 }
 
