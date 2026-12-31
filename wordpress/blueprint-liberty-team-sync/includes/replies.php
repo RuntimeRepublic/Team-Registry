@@ -47,11 +47,7 @@ add_action( 'template_redirect', function () {
 	if ( ( '' === $base ? 'reply' : $base . '/reply' ) !== $path ) {
 		return;
 	}
-	status_header( 200 );
-	nocache_headers();
-	add_filter( 'pre_get_document_title', function () {
-		return 'Reply to a letter – BluePrintLiberty.com';
-	} );
+	blts_virtual_page( 'Reply to a letter – BluePrintLiberty.com' );
 	get_header();
 	echo blts_css() . blts_page_css() . '<div class="blts" style="max-width:760px;margin:24px auto;padding:0 16px">' . blts_rp_page() . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput -- built from escaped parts
 	get_footer();

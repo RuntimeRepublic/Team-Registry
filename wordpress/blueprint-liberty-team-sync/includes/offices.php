@@ -46,6 +46,28 @@ function blts_op_bills() {
 	return $out;
 }
 
+/**
+ * Serve a plugin page at a path WordPress has no post for (0.68.1): not a 404 to WordPress, the theme or Yoast,
+ * so the tab title and body classes are right.
+ */
+function blts_virtual_page( $title ) {
+	global $wp_query;
+	if ( $wp_query ) {
+		$wp_query->is_404  = false;
+		$wp_query->is_page = true;
+	}
+	status_header( 200 );
+	nocache_headers();
+	$t = function () use ( $title ) {
+		return $title;
+	};
+	add_filter( 'pre_get_document_title', $t, 99 );
+	add_filter( 'wpseo_title', $t, 99 );
+	add_filter( 'body_class', function ( $c ) {
+		return array_diff( (array) $c, array( 'error404' ) );
+	} );
+}
+
 function blts_op_url( $id = '' ) {
 	return home_url( '/office/' . ( '' !== $id ? $id . '/' : '' ) );
 }
@@ -64,10 +86,7 @@ add_action( 'template_redirect', function () {
 	if ( '' !== $id && ! isset( $all[ $id ] ) ) {
 		return; // unknown seat: let WordPress show its 404
 	}
-	status_header( 200 );
-	add_filter( 'pre_get_document_title', function () use ( $id, $all ) {
-		return ( '' !== $id ? blts_op_label( $all[ $id ] ) : 'Office Holders' ) . ' – BluePrintLiberty.com';
-	} );
+	blts_virtual_page( ( '' !== $id ? blts_op_label( $all[ $id ] ) : 'Office Holders' ) . ' – BluePrintLiberty.com' );
 	get_header();
 	echo blts_css() . blts_page_css() . '<div class="blts" style="max-width:980px;margin:20px auto;padding:0 12px">' // phpcs:ignore WordPress.Security.EscapeOutput -- built from escaped parts
 		. ( '' !== $id ? blts_op_page( $all[ $id ] ) : blts_op_index( $all ) ) . '</div>';
@@ -379,7 +398,7 @@ function blts_op_css() {
 		. '.op-tabs{display:flex;overflow-x:auto;border-bottom:1px solid #dcdfe5;background:#fff}.op-tabs button{flex:none;border:0;background:none;padding:11px 13px;font:600 14px Arial,sans-serif;color:#555;cursor:pointer;border-bottom:3px solid transparent;border-radius:0}.op-tabs button.on{color:#1B2A4A;border-bottom-color:#D4A017}'
 		. '.op-pane{display:none;padding:16px}.op-pane.on{display:block}.op-pane h2{font:700 19px Georgia,serif;color:#1B2A4A;margin:0 0 8px}.op-pane h3{font:700 16px Georgia,serif;color:#1B2A4A;margin:14px 0 6px}.op .muted{color:#555;font-size:13px}'
 		. '.op-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}.op-box{border:1px solid #dcdfe5;border-radius:6px;padding:10px}.op-box ul{padding-left:18px;margin:6px 0}'
-		. '.op-t{width:100%;border-collapse:collapse;font-size:14px}.op-t th,.op-t td{padding:7px 6px;border-bottom:1px solid #dcdfe5;text-align:left;vertical-align:middle}.op-t th{font-size:12px;color:#555;text-transform:uppercase;background:#eef1f6}.op-click{cursor:pointer}.op-click:hover,.op-click:focus{background:#f7f9fc}.op-bn{font-weight:700;color:#1B2A4A;white-space:nowrap}'
+		. '.op-t{width:100%;border-collapse:collapse;font-size:14px}.op .op-t th,.op .op-t td{background:#fff;color:#111;padding:7px 6px;border-bottom:1px solid #dcdfe5;text-align:left;vertical-align:middle}.op .op-t th{font-size:12px;color:#555;text-transform:uppercase;background:#eef1f6}.op-click{cursor:pointer}.op .op-t tr.op-click:hover td,.op .op-t tr.op-click:focus td{background:#eef1f6}.op .op-t tr.op-click:focus{outline:2px solid #D4A017}.op-bn{font-weight:700;color:#1B2A4A;white-space:nowrap}'
 		. '.op-cell{min-width:58px}.op-mini{height:8px;background:#e3e7ee;border-radius:4px;overflow:hidden;margin-top:3px}.op-mini i{display:block;height:100%;background:#1B2A4A}.op-vote{font-weight:700;white-space:nowrap}'
 		. '.op-bar{margin:10px 0}.op-bt{display:flex;justify-content:space-between;font-size:14px}.op-track{height:14px;background:#e3e7ee;border-radius:7px;margin-top:4px;overflow:hidden}.op-track i{display:block;height:100%;background:#1B2A4A}.op-spark{display:flex;gap:3px;align-items:flex-end;height:34px;margin-top:4px}.op-spark span{flex:1;background:#8a97b5;border-radius:2px 2px 0 0;min-height:1px}'
 		. '.op-steps{display:flex;flex-wrap:wrap;margin:10px 0}.op-step{flex:1 1 110px;text-align:center;font-size:12px;padding:6px 2px}.op-d{width:18px;height:18px;margin:0 auto 4px;transform:rotate(45deg);border:2px solid #1B2A4A;background:#fff}.op-step.done .op-d{background:#1B2A4A}.op-step.now .op-d{background:#D4A017}.op-step.now{font-weight:700}.op-w{display:block;font-size:11px;color:#555}'
