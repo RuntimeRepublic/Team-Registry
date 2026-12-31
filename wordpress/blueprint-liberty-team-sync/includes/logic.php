@@ -1886,3 +1886,50 @@ function blts_lg_walk_steps( $s ) {
 function blts_state_code( $county ) {
 	return preg_match( '/,\s*([A-Za-z]{2})\s*$/', (string) $county, $m ) ? strtoupper( $m[1] ) : '';
 }
+
+/* ---------- 0.64.0 listener letter PDF (pure logic) ---------- */
+
+/** Clamp one bar value to its scale: 0-1 (2 decimals), pct (0-100, 1 decimal), level (0-5, whole). */
+function blts_lp_clamp( $v, $scale ) {
+	$v = (float) $v;
+	if ( 'pct' === $scale ) {
+		return round( max( 0, min( 100, $v ) ), 1 );
+	}
+	if ( 'level' === $scale ) {
+		return (float) max( 0, min( 5, (int) round( $v ) ) );
+	}
+	return round( max( 0, min( 1, $v ) ), 2 );
+}
+
+/**
+ * The sender's bar numbers, checked against the back file's bars.
+ * $in: key => number (the "if passed" score the sender uses). Returns key => array( v, team, now ).
+ */
+function blts_lp_clean_bars( $in, $back_bars ) {
+	$out = array();
+	foreach ( (array) $back_bars as $b ) {
+		$k = (string) ( $b['key'] ?? '' );
+		if ( '' === $k ) {
+			continue;
+		}
+		$team      = blts_lp_clamp( $b['if'] ?? 0, $b['scale'] ?? '0-1' );
+		$v         = isset( $in[ $k ] ) && is_numeric( $in[ $k ] ) ? blts_lp_clamp( $in[ $k ], $b['scale'] ?? '0-1' ) : $team;
+		$out[ $k ] = array( 'v' => $v, 'team' => $team, 'now' => blts_lp_clamp( $b['now'] ?? 0, $b['scale'] ?? '0-1' ) );
+	}
+	return $out;
+}
+
+/** Count line: how many bars get better, stay the same, or get worse (higher is better). */
+function blts_lp_count( $bars ) {
+	$c = array( 'better' => 0, 'same' => 0, 'worse' => 0, 'changed' => 0 );
+	foreach ( (array) $bars as $b ) {
+		$d = (float) $b['v'] - (float) $b['now'];
+		$c[ abs( $d ) < 0.0001 ? 'same' : ( $d > 0 ? 'better' : 'worse' ) ]++;
+		$c['changed'] += abs( (float) $b['v'] - (float) $b['team'] ) < 0.0001 ? 0 : 1;
+	}
+	return $c;
+}
+
+function blts_lp_services() {
+	return array( 'claude' => 'Claude', 'chatgpt' => 'ChatGPT', 'grok' => 'Grok', 'gemini' => 'Gemini', 'copilot' => 'Copilot', 'other' => 'Other' );
+}

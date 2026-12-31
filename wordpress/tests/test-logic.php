@@ -360,4 +360,13 @@ check( 'walk: step 7 done needs GitHub, verified and asked', blts_lg_walk_steps(
 check( 'walk: district already in profile skips step 3', 4 === blts_lg_walk_steps( array( 'in' => 1, 'member' => 1, 'house' => 1 ) )['current'] );
 check( 'state code from County, State', 'KS' === blts_state_code( 'Sedgwick County, ks ' ) && '' === blts_state_code( 'Sedgwick' ) );
 
+// 0.64.0 letter PDF
+$bb = array( array( 'key' => 'property', 'scale' => '0-1', 'now' => 0.83, 'if' => 1 ), array( 'key' => 'spending', 'scale' => 'pct', 'now' => 79, 'if' => 93.2 ), array( 'key' => 'telemetry', 'scale' => 'level', 'now' => 3, 'if' => 3 ) );
+$cb = blts_lp_clean_bars( array( 'property' => '1.7', 'spending' => 'x', 'telemetry' => 4.4, 'bogus' => 1 ), $bb );
+check( 'letter: bars clamped, bad values fall back to the team number, unknown keys dropped', 1.0 === $cb['property']['v'] && 93.2 === $cb['spending']['v'] && 4.0 === $cb['telemetry']['v'] && ! isset( $cb['bogus'] ) && 3 === count( $cb ) );
+$cn = blts_lp_count( $cb );
+check( 'letter: count line and changed bars', 3 === $cn['better'] && 0 === $cn['worse'] && 1 === $cn['changed'] );
+check( 'letter: worse counted', 1 === blts_lp_count( blts_lp_clean_bars( array( 'telemetry' => 2 ), $bb ) )['worse'] );
+check( 'letter: clamp scales', 0.0 === blts_lp_clamp( -3, '0-1' ) && 100.0 === blts_lp_clamp( 120, 'pct' ) && 5.0 === blts_lp_clamp( 9, 'level' ) );
+
 exit( $fail ? 1 : 0 );
