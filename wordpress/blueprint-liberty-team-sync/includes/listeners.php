@@ -85,7 +85,7 @@ function blts_lg_page_html( $gid, $uid ) {
 	$cap    = $uid && blts_lg_is_captain( $uid, $gid );
 	$m      = blts_lg_meter( blts_lg_confirmed_count(), (int) $s['target'], current_time( 'Y-m-d' ), $s['deadline'] );
 	$h      = '<div class="card"><h3>Goal: ' . esc_html( (int) $s['target'] . ' ' . $s['goal'] . ' by ' . gmdate( 'F j, Y', strtotime( $s['deadline'] ) ) ) . '</h3>'
-		. '<p class="muted">Bill: ' . esc_html( $s['bill'] ) . '. Only letters confirmed by another member count.</p><div id="blts-lg-meter">' . blts_lg_meter_html( $m ) . '</div></div>';
+		. '<p class="muted">Bill: ' . esc_html( $s['bill'] ) . '. Only letters confirmed by another member count.</p><div id="blts-lg-meter">' . blts_lg_meter_html( $m ) . '</div><p><a href="#" class="button blts-lp-example" hidden>See an example letter: what we\'re sending</a></p></div>';
 	$walk   = blts_lg_walk_steps( blts_lg_walk_state( $uid ) );
 	if ( ! $walk['finished'] ) { // the walkthrough sits on top until the member's first letter is confirmed
 		$h .= blts_lg_walk_html( $uid ) . blts_lg_walk_js();
