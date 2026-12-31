@@ -48,7 +48,7 @@ function blts_lp_json( $path, $key ) {
 function blts_lp_back( $id = BLTS_LP_BACK ) {
 	$id = preg_replace( '/[^a-z0-9-]/', '', strtolower( (string) $id ) );
 	$b  = blts_lp_json( 'letters/backs/' . $id . '.json', 'back:' . $id );
-	return ( is_array( $b ) && 'letter-back/1' === ( $b['format'] ?? '' ) && ! empty( $b['bars'] ) ) ? $b : null;
+	return ( is_array( $b ) && in_array( $b['format'] ?? '', array( 'letter-back/1', 'letter-back/2' ), true ) && ! empty( $b['bars'] ) ) ? $b : null;
 }
 
 function blts_lp_officials() {
@@ -62,7 +62,7 @@ function blts_lp_data() {
 	if ( ! $b ) {
 		return null;
 	}
-	$keep = array( 'id', 'title', 'bill', 'bill_link', 'data_as_of', 'recheck_note', 'ask', 'quotes', 'bars', 'life_better', 'life_better_source', 'where_it_stands', 'rules', 'sources', 'push_back' );
+	$keep = array( 'id', 'title', 'header', 'bars_title', 'bill', 'bill_link', 'data_as_of', 'recheck_note', 'ask', 'quotes', 'bars', 'life_better', 'life_better_title', 'life_better_source', 'examples_title', 'examples', 'where_it_stands', 'rules', 'rules_lines', 'links', 'videos', 'front_footer', 'sources', 'push_back' );
 	$out  = array_intersect_key( $b, array_flip( $keep ) );
 	$out['officials'] = array_values( array_map( function ( $o ) {
 		return array_intersect_key( (array) $o, array_flip( array( 'name', 'title', 'chamber', 'state', 'district', 'address', 'checked' ) ) );
@@ -87,7 +87,7 @@ function blts_lp_step_html( $member ) {
 	}
 	return '<div id="blts-lp" data-lp="' . esc_attr( wp_json_encode( $d ) ) . '">'
 		. '<p><b>a. Which AI are you using?</b> <select id="blts-lp-svc">' . $opt . '</select> <input type="text" id="blts-lp-svc-other" maxlength="30" placeholder="Which one?" hidden></p>'
-		. '<p><label><input type="checkbox" id="blts-lp-nopdf" checked> My AI can\'t make a PDF (this page makes it)</label></p>'
+		. '<p><label><input type="checkbox" id="blts-lp-nopdf"> My AI can\'t make a PDF (this page makes it)</label></p>'
 		. '<p><b>b. Copy this into your AI.</b> It interviews you, offers the team\'s suggestions, and ends with one block to paste back.</p>'
 		. '<textarea readonly rows="8" style="width:100%" id="blts-lp-prompt"></textarea>'
 		. '<p><button type="button" class="button" id="blts-lp-copy">Copy for my AI</button></p>'
@@ -99,6 +99,9 @@ function blts_lp_step_html( $member ) {
 		. '<p><label>Quote (back page)<br><input type="text" id="blts-lp-quote" style="width:100%" value="' . esc_attr( ( $d['quotes'][0]['text'] ?? '' ) . ( ! empty( $d['quotes'][0]['by'] ) ? ' — ' . $d['quotes'][0]['by'] : '' ) ) . '"></label></p>'
 		. '<p><b>Bars</b> (if the bill passes; higher is better; change any you see differently)</p><div style="overflow-x:auto"><table class="mtable"><tr><th>Bar</th><th>Now</th><th>If passed</th><th></th></tr>' . $bars . '</table></div><p id="blts-lp-count" class="muted"></p>'
 		. '<p><label>How life will be better (one per line)<br><textarea id="blts-lp-life" rows="4" style="width:100%">' . esc_textarea( implode( "\n", (array) $d['life_better'] ) ) . '</textarea></label></p>'
+		. ( ! empty( $d['videos'] ) ? '<p><b>Video on the back</b> (QR codes for YouTube and Rumble): <select id="blts-lp-vid">' . implode( '', array_map( function ( $v, $i ) {
+			return '<option value="' . (int) $i . '">' . esc_html( (string) ( $v['title'] ?? 'Video' ) ) . '</option>';
+		}, $d['videos'], array_keys( $d['videos'] ) ) ) . '</select> <label><input type="checkbox" id="blts-lp-novid"> No video QR codes</label></p>' : '' )
 		. '<p><b>To:</b> <label><input type="radio" name="blts-lp-ch" value="house" checked> U.S. Representative</label> <label><input type="radio" name="blts-lp-ch" value="senate"> U.S. Senator</label></p>'
 		. ( $d['officials'] ? '<p><select id="blts-lp-off"><option value="">Pick your official (or type below)</option></select></p>' : '' )
 		. '<p><label>Their name and title<br><input type="text" id="blts-lp-to" style="width:100%" placeholder="The Honorable Jane Doe"></label></p>'
@@ -109,7 +112,7 @@ function blts_lp_step_html( $member ) {
 		. '<p class="muted">Your letter, name and addresses stay in this browser. The website never receives them.</p>'
 		. '<p><button type="button" class="button button-primary" id="blts-lp-pdf">Make my letter PDF</button></p></details>'
 		. '<p class="muted">Print double-sided (flip on the long edge), sign it, and mail it. On iPhone: Share, then Print, to save the PDF.</p>'
-		. '</div>' . blts_lp_js();
+		. '</div><script src="' . esc_url( plugins_url( 'assets/qrcode.min.js', dirname( __FILE__ ) . '/blueprint-liberty-team-sync.php' ) ) . '"></script>' . blts_lp_js();
 }
 
 function blts_lp_js() {
@@ -122,7 +125,7 @@ function blts_lp_js() {
 	// helpers
 	. 'function $(i){return document.getElementById(i)}function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;","\\"":"&quot;"}[c]})}'
 	. 'var SS=window.sessionStorage,LS=window.localStorage;function sget(k){try{return JSON.parse(SS.getItem(k)||"null")}catch(e){return null}}function sset(k,v){try{SS.setItem(k,JSON.stringify(v))}catch(e){}}'
-	. 'function fmt(v,sc){v=+v;return sc==="pct"?v.toFixed(1)+"%":sc==="level"?"level "+Math.round(v):v.toFixed(2)}'
+	. 'function fmt(v,sc){v=+v;return sc==="pct"?(Math.round(v*10)/10)+"%":sc==="level"?"level "+Math.round(v):v.toFixed(2)}'
 	// prompt
 	. 'function prompt(D){var nopdf=$("blts-lp-nopdf").checked,b="";D.bars.forEach(function(x){b+=x.label+": now "+x.now+", if passed "+x.if+"\\n"});'
 	. 'var q=(D.quotes||[]).map(function(x){return "\\""+x.text+"\\" ("+x.by+")"}).join("; ");'
@@ -137,26 +140,47 @@ function blts_lp_js() {
 	// parse block
 	. 'function parse(t){var o={},cur=null;String(t).split(/\\r?\\n/).forEach(function(l){var m=l.match(/^\\s*=+\\s*(LETTER|ASK|QUOTE|BARS|LIFE BETTER|END)\\s*=+\\s*$/i);if(m){cur=m[1].toUpperCase();if(cur!=="END")o[cur]=[];else cur=null;return}if(cur)o[cur].push(l)});'
 	. 'Object.keys(o).forEach(function(k){o[k]=o[k].join("\\n").trim()});return o}'
-	. 'function count(D){var c={b:0,s:0,w:0,ch:0};D.bars.forEach(function(x){var i=document.querySelector("[data-bar=\\""+x.key+"\\"]"),v=i?+i.value:+x.if,d=v-(+x.now);if(Math.abs(d)<1e-4)c.s++;else if(d>0)c.b++;else c.w++;if(Math.abs(v-(+x.if))>1e-4)c.ch++});'
-	. 'var p=$("blts-lp-count");if(p)p.textContent=c.b+" better \\u00b7 "+c.s+" no change \\u00b7 "+c.w+" worse"+(c.ch?" \\u00b7 you changed "+c.ch:"");return c}'
+	. 'function count(D){var c={b:0,i:0,s:0,w:0,ch:0};D.bars.forEach(function(x){var i=document.querySelector("[data-bar=\\""+x.key+"\\"]"),v=i?+i.value:+x.if,f=fx(x,v);c[f]++;if(Math.abs(v-(+x.if))>1e-4)c.ch++});'
+	. 'var p=$("blts-lp-count");if(p)p.textContent="If you act: "+c.b+" better (scored) \\u00b7 "+c.i+" better indirectly \\u00b7 "+c.s+" no change \\u00b7 "+c.w+" worse"+(c.ch?" \\u00b7 you changed "+c.ch:"");return c}'
 	. 'function bars(D){var o={};D.bars.forEach(function(x){var i=document.querySelector("[data-bar=\\""+x.key+"\\"]");o[x.key]=i?+i.value:+x.if});return o}'
 	. 'function save(D){var ch=document.querySelector("input[name=blts-lp-ch]:checked"),svc=$("blts-lp-svc").value;sset("blts_lp",{svc:svc==="other"?("other:"+($("blts-lp-svc-other").value||"")):svc,ch:ch?ch.value:"",bars:bars(D),to:$("blts-lp-to").value});'
 	. 'if($("blts-lp-remember").checked){try{LS.setItem("blts_lp_me",JSON.stringify({n:$("blts-lp-name").value,a:$("blts-lp-addr").value}))}catch(e){}}}'
-	// pdf
+	// pdf: same layout as LTR-0006 (front: plain business letter + issue footer; back: navy header, ask, quote box, bar tracks, count banner, sections, QR codes, sources)
+	. 'function norm(v,sc){v=+v;return sc==="pct"?v/100:sc==="level"?v/5:v}'
+	. 'function fx(x,v){var d=v-(+x.now),ch=Math.abs(v-(+x.if))>1e-4;if(!ch&&x.effect==="indirect")return"i";if(Math.abs(d)<1e-4)return x.effect==="indirect"?"i":"s";return d>0?"b":"w"}'
+	. 'function track(x,v){var W=150,a=12+norm(x.now,x.scale)*(W-24),b=12+norm(v,x.scale)*(W-24),dm=function(cx,fill){return "<polygon points=\""+cx+",3 "+(cx+5)+",9 "+cx+",15 "+(cx-5)+",9\" fill=\""+(fill?"#D4A017":"#fff")+"\" stroke=\"#1B2A4A\" stroke-width=\"1.2\"/>"};'
+	. 'return "<svg width=\""+W+"\" height=\"18\" viewBox=\"0 0 "+W+" 18\"><rect x=\"6\" y=\"7\" width=\""+(W-12)+"\" height=\"4\" rx=\"2\" fill=\"#d8d8d8\"/><rect x=\"6\" y=\"7\" width=\""+Math.max(0,a-6)+"\" height=\"4\" rx=\"2\" fill=\"#1B2A4A\"/>"+(Math.abs(b-a)>.5?"<line x1=\""+a+"\" y1=\"9\" x2=\""+b+"\" y2=\"9\" stroke=\"#1B2A4A\" stroke-dasharray=\"2,2\"/>":"")+dm(a,true)+(Math.abs(b-a)>.5?dm(b,false):"")+"</svg>"}'
+	. 'function qr(u){try{var q=qrcode(0,"M");q.addData(u);q.make();return q.createSvgTag({cellSize:3,margin:0,scalable:false})}catch(e){return ""}}'
 	. 'function pdf(D){var L=$("blts-lp-letter").value.trim();if(!L){$("blts-lp-msg").textContent="Paste your letter first.";return}if(L.split(/\\s+/).length>450){$("blts-lp-msg").textContent="Your letter is over one page. Ask your AI to shorten it.";return}'
-	. 'save(D);var c=count(D),rows="";D.bars.forEach(function(x){var i=document.querySelector("[data-bar=\\""+x.key+"\\"]"),v=i?+i.value:+x.if,d=v-(+x.now),ch=Math.abs(v-(+x.if))>1e-4;'
-	. 'rows+="<tr><td>"+esc(x.label)+"</td><td>"+fmt(x.now,x.scale)+"</td><td><b>"+fmt(v,x.scale)+"</b>"+(ch?"<br><small>Sender\'s score (team: "+fmt(x.if,x.scale)+")</small>":"")+"</td><td>"+(Math.abs(d)<1e-4?"\\u25cf no change":d>0?"\\u25b2 better":"\\u25bc worse")+"</td></tr>"});'
-	. 'var life=$("blts-lp-life").value.split(/\\n/).map(function(s){return s.replace(/^[-\\u2022*]\\s*/,"").trim()}).filter(Boolean).map(function(s){return "<li>"+esc(s)+"</li>"}).join("");'
-	. 'var para=L.split(/\\n\\s*\\n/).map(function(p){return "<p>"+esc(p).replace(/\\n/g,"<br>")+"</p>"}).join("");'
+	. 'save(D);var name=$("blts-lp-name").value.trim(),addr=$("blts-lp-addr").value.trim(),city=(addr.split(/\\n/).pop()||"").replace(/\\s+\\d{5}(-\\d{4})?$/,""),c={b:0,i:0,s:0,w:0},rows="";'
 	. 'var today=new Date().toLocaleDateString("en-US",{year:"numeric",month:"long",day:"numeric"});'
-	. 'var css="@page{size:letter;margin:0.75in}body{font-family:Georgia,serif;font-size:11.5pt;line-height:1.45;color:#111}.pg{page-break-after:always}.pg:last-child{page-break-after:auto}h1{font-size:17pt;margin:0 0 4px}h2{font-size:12pt;margin:14px 0 4px}table{border-collapse:collapse;width:100%;font-size:10.5pt}td,th{border:1px solid #888;padding:3px 6px;text-align:left}.box{border:2px solid #111;padding:6px 10px}.q{border-left:4px solid #111;padding:4px 10px;font-style:italic}.sm{font-size:9pt;color:#333}.foot{margin-top:14px;font-size:9pt;text-align:center}";'
-	. 'var front="<div class=pg><p>"+esc($("blts-lp-name").value)+"<br>"+esc($("blts-lp-addr").value).replace(/\\n/g,"<br>")+"</p><p>"+today+"</p><p>"+esc($("blts-lp-to").value)+"<br>"+esc($("blts-lp-toaddr").value).replace(/\\n/g,"<br>")+"</p>"+para+"</div>";'
-	. 'var back="<div class=pg><h1>At a glance, for your staff</h1><div class=sm>"+esc(D.bill)+"</div><h2>The ask</h2><div class=box>"+esc($("blts-lp-ask").value)+"</div>"+($("blts-lp-quote").value.trim()?"<h2>Quote</h2><div class=q>"+esc($("blts-lp-quote").value)+"</div>":"")'
-	. '+"<h2>Six bars: now and if it passes</h2><table><tr><th>Bar</th><th>Now</th><th>If passed</th><th>Change</th></tr>"+rows+"</table><p><b>"+c.b+" better \\u00b7 "+c.s+" no change \\u00b7 "+c.w+" worse</b> (higher is better)</p>"'
-	. '+(life?"<h2>How life will be better</h2><ul>"+life+"</ul>":"")+"<h2>Where it stands</h2><p>"+esc(D.where_it_stands)+"</p><h2>Rules</h2><p>"+esc(D.rules)+"</p>"'
-	. '+"<p class=sm>Sources: "+esc((D.sources||[]).join("; "))+". Data as of "+esc(D.data_as_of)+".</p><p class=sm>"+esc(D.push_back)+"</p><div class=foot>BlueprintLiberty.com \\u00b7 RuntimeRepublic.com</div></div>";'
+	. 'D.bars.forEach(function(x){var i=document.querySelector("[data-bar=\\""+x.key+"\\"]"),v=i?+i.value:+x.if,f=fx(x,v),ch=Math.abs(v-(+x.if))>1e-4;c[f]++;'
+	. 'var now=fmt(x.now,x.scale)+(x.scale==="pct"?" kept":""),val=Math.abs(v-(+x.now))<1e-4?now:fmt(x.now,x.scale)+" \\u2192 "+fmt(v,x.scale);'
+	. 'var lab=f==="b"?"\\u25b2 Better: "+fmt(x.now,x.scale)+" to "+fmt(v,x.scale):f==="i"?"\\u25b3 Better, indirectly (not scored)":f==="w"?"\\u25bc Worse: "+fmt(x.now,x.scale)+" to "+fmt(v,x.scale):"\\u2550 No change";'
+	. 'rows+="<tr><td class=bl>"+esc(x.label)+"</td><td class=bv>"+esc(val)+"</td><td class=bt>"+track(x,v)+"</td><td class=be><b>"+esc(lab)+"</b>"+(ch?" <i>(sender\'s score; team: "+esc(fmt(x.if,x.scale))+")</i>":"")+"<br><span>"+esc(x.note||"")+"</span></td></tr>"});'
+	. 'var cnt="If you act: "+c.b+" better (scored) \\u00b7 "+c.i+" better indirectly \\u00b7 "+c.s+" no change \\u00b7 "+c.w+" worse";'
+	. 'var life=$("blts-lp-life").value.split(/\\n/).map(function(s){return s.replace(/^[-\\u2022*]\\s*/,"").trim()}).filter(Boolean).map(function(s){return "<li>"+esc(s)+"</li>"}).join("");'
+	. 'var body=L.split(/\\n\\s*\\n/).map(function(p){var t=esc(p).replace(/\\n/g,"<br>");return /^(sincerely|respectfully|thank you|regards)/i.test(p.trim())?"<p class=sig>"+t.replace(/<br>/,"<br><br><br><br>")+"</p>":"<p>"+t+"</p>"}).join("");'
+	. 'var foot=(D.front_footer||[]).map(function(l){return esc(l)}).join("<br>");'
+	. 'var q=$("blts-lp-quote").value.trim(),qt=q.replace(/\\s+[\\u2014-]\\s+[^\\u2014]*$/,"");'
+	. 'var vs=[],vsel=$("blts-lp-vid"),vo=vsel&&!$("blts-lp-novid").checked?(D.videos||[])[vsel.value]:null;if(vo){if(vo.youtube)vs.push({label:"Watch on YouTube",url:vo.youtube});if(vo.rumble)vs.push({label:"Watch on Rumble",url:vo.rumble})}'
+	. 'var links=vs.concat(D.links||[]).filter(function(l){return l.url}).slice(0,4).map(function(l){return "<div class=qr>"+qr(l.url)+"<div><b>"+esc(l.label)+"</b><br><span>"+esc(l.url.replace(/^https?:\\/\\//,"")).replace(/\\//g,"/<wbr>")+"</span></div></div>"}).join("");'
+	. 'var css="@page{size:letter;margin:0}*{box-sizing:border-box}body{margin:0;color:#111}.pg{width:8.5in;height:11in;padding:0.75in 0.9in;page-break-after:always;position:relative;overflow:hidden}.pg:last-child{page-break-after:auto}'
+	. '.f{font-family:\\"Times New Roman\\",Times,serif;font-size:12pt;line-height:1.35}.f p{margin:0 0 10px}.f .sig{margin-top:14px}.ff{position:absolute;left:0.9in;right:0.9in;bottom:0.6in;font-size:8.5pt;line-height:1.3}.ff i{display:block}'
+	. '.b{font-family:Helvetica,Arial,sans-serif;font-size:9.5pt;line-height:1.3;padding:0 0 0.5in}.hd{background:#1B2A4A;color:#fff;padding:22px 0.6in 14px}.hd h1{font-size:19pt;margin:0 0 6px}.hd div{font-size:9.5pt}.in{padding:0 0.6in}h2{font-size:10.5pt;margin:12px 0 3px;text-transform:uppercase;color:#1B2A4A}'
+	. '.qb{border:1.5px solid #D4A017;background:#fbf6e6;border-radius:6px;text-align:center;font-family:Georgia,serif;font-style:italic;font-size:13pt;color:#1B2A4A;padding:7px 10px;margin:10px 0}.lg{font-size:8pt;color:#444}table{width:100%;border-collapse:collapse}td{vertical-align:top;padding:4px 3px}.bl{font-weight:bold;width:1.45in;white-space:nowrap}.bv{width:1.05in;font-size:8.5pt;white-space:nowrap}.bt{width:1.6in}.be span{font-size:8pt;color:#444}.be i{font-size:8pt}'
+	. '.cn{background:#1B2A4A;color:#fff;text-align:center;font-weight:bold;border-radius:8px;padding:6px;margin:8px 0}.qrs{display:flex;flex-wrap:wrap;gap:14px 30px;margin-top:16px}.qr{display:flex;gap:10px;width:45%;font-size:8.5pt}.qr span{color:#444;font-size:8pt}.src{margin:14px 0.6in 0;font-size:7.5pt;color:#444}ul{margin:2px 0 0 18px;padding:0}";'
+	. 'var front="<div class=\\"pg f\\"><p>"+esc(name)+"<br>"+esc(addr).replace(/\\n/g,"<br>")+"</p><p>"+today+"</p><p>"+esc($("blts-lp-to").value)+"<br>"+esc($("blts-lp-toaddr").value).replace(/\\n/g,"<br>")+"</p>"+body+"<div class=ff>"+foot+"<i>Over: the request at a glance, for staff.</i></div></div>";'
+	. 'var back="<div class=\\"pg b\\" style=\\"padding:0\\"><div class=hd><h1>"+esc(D.header||"At a glance")+"</h1><div>For staff. One request from one citizen, "+esc(name||"a constituent")+(city?" of "+esc(city):"")+". "+today+".</div></div><div class=in>"'
+	. '+"<h2>The ask</h2><div>"+esc($("blts-lp-ask").value)+"</div>"+(qt?"<div class=qb>\\u201c"+esc(qt.replace(/^[\\u201c\\"]|[\\u201d\\"]$/g,""))+"\\u201d</div>":"")'
+	. '+"<h2>"+esc(D.bars_title||"Six citizen taxpayer safety bars: now, and if you act")+"</h2><div class=lg>Gold diamond = now \\u00b7 hollow diamond = if you act \\u00b7 left = worse, right = better.<br>Filled triangle = better, scored \\u00b7 hollow triangle = better indirectly, not yet scored \\u00b7 double line = no change.</div>"'
+	. '+"<table>"+rows+"</table><div class=cn>"+esc(cnt)+"</div>"'
+	. '+(life?"<h2>"+esc(D.life_better_title||"How life will be better")+"</h2><ul>"+life+"</ul>":"")'
+	. '+((D.examples||[]).length?"<h2>"+esc(D.examples_title||"Examples")+"</h2>"+D.examples.map(function(e){return "<div>"+esc(e)+"</div>"}).join(""):"")'
+	. '+"<h2>Where it stands</h2><div>"+esc(D.where_it_stands)+"</div><h2>What the rules say</h2><div>"+((D.rules_lines||[D.rules]).map(esc).join("<br>"))+" "+esc(D.push_back||"")+"</div>"'
+	. '+(links?"<div class=qrs>"+links+"</div>":"")+"</div><div class=src>Sources: "+esc((D.sources||[]).join("; "))+". Data as of "+esc(D.data_as_of)+". BlueprintLiberty.com \\u00b7 RuntimeRepublic.com</div></div>";'
 	. 'var w=window.open("","_blank");if(!w){$("blts-lp-msg").textContent="Allow pop-ups for this site to make the PDF.";return}'
-	. 'w.document.write("<!doctype html><html><head><meta charset=utf-8><title>My letter</title><style>"+css+"</style></head><body>"+front+back+"<"+"script>setTimeout(function(){window.print()},300)<"+"/script></body></html>");w.document.close();'
+	. 'w.document.write("<!doctype html><html><head><meta charset=utf-8><title>My letter</title><style>"+css+"</style></head><body>"+front+back+"<"+"script>setTimeout(function(){window.print()},400)<"+"/script></body></html>");w.document.close();'
 	. '$("blts-lp-msg").textContent="Your PDF is open in a new tab. Print it double-sided, sign it, mail it, then click I sent it."}'
 	// wire
 	. 'function wire(){var box=$("blts-lp");if(!box||box.dataset.wired)return;box.dataset.wired=1;var D=JSON.parse(box.dataset.lp);'
