@@ -348,4 +348,15 @@ check( 'listeners: meter met and past deadline', blts_lg_meter( 120, 100, '2027-
 check( 'listeners: confirm rules', blts_lg_can_confirm( array( 'uid' => 2, 'st' => 'pending' ), 3, true ) && ! blts_lg_can_confirm( array( 'uid' => 3, 'st' => 'pending' ), 3, true ) && ! blts_lg_can_confirm( array( 'uid' => 2, 'st' => 'confirmed' ), 3, true ) && ! blts_lg_can_confirm( array( 'uid' => 2, 'st' => 'pending' ), 3, false ) );
 check( 'listeners: office cleaned', "Rep. Ron Estes (KS-4)" === blts_lg_office( " Rep.  Ron <b>Estes</b> (KS-4)\n" ) && 80 === strlen( blts_lg_office( str_repeat( 'a', 200 ) ) ) );
 
+// 0.63.0 listener walkthrough
+$w = blts_lg_walk_steps( array() );
+check( 'walk: visitor starts at step 1', 1 === $w['current'] && ! $w['finished'] );
+check( 'walk: signed in, not joined -> step 2', 2 === blts_lg_walk_steps( array( 'in' => 1 ) )['current'] );
+check( 'walk: logging a card counts for steps 3-5', 6 === blts_lg_walk_steps( array( 'in' => 1, 'member' => 1, 'logged' => 1 ) )['current'] );
+check( 'walk: marked find -> step 4; sent -> step 5', 4 === blts_lg_walk_steps( array( 'in' => 1, 'member' => 1, 'find' => 1 ) )['current'] && 5 === blts_lg_walk_steps( array( 'in' => 1, 'member' => 1, 'sent' => 1 ) )['current'] );
+$w = blts_lg_walk_steps( array( 'in' => 1, 'member' => 1, 'logged' => 1, 'confirmed' => 1 ) );
+check( 'walk: confirmed -> finished, optional step 7 shown', $w['finished'] && 7 === $w['current'] && ! $w['done'][7] );
+check( 'walk: step 7 done needs GitHub, verified and asked', blts_lg_walk_steps( array( 'gh' => 1, 'verified' => 1, 'asked' => 1 ) )['done'][7] && ! blts_lg_walk_steps( array( 'gh' => 1, 'asked' => 1 ) )['done'][7] );
+check( 'state code from County, State', 'KS' === blts_state_code( 'Sedgwick County, ks ' ) && '' === blts_state_code( 'Sedgwick' ) );
+
 exit( $fail ? 1 : 0 );

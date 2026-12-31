@@ -21,6 +21,7 @@ const BLTS_LG_SLUG   = 'exit-point-listeners';
 const BLTS_LG_REPO   = 'RuntimeRepublic/Team-America'; // where confirmed cards are filed (closed issues)
 const BLTS_LG_LABEL  = 'listener-letter';
 const BLTS_LG_PERDAY = 3; // cards a member may log per day
+const BLTS_LG_META   = 'blts_lg_walk'; // user meta: steps marked done by hand (find, sent)
 
 function blts_lg_settings() {
 	$s = get_option( BLTS_LG_OPT, array() );
@@ -84,7 +85,13 @@ function blts_lg_page_html( $gid, $uid ) {
 	$cap    = $uid && blts_lg_is_captain( $uid, $gid );
 	$m      = blts_lg_meter( blts_lg_confirmed_count(), (int) $s['target'], current_time( 'Y-m-d' ), $s['deadline'] );
 	$h      = '<div class="card"><h3>Goal: ' . esc_html( (int) $s['target'] . ' ' . $s['goal'] . ' by ' . gmdate( 'F j, Y', strtotime( $s['deadline'] ) ) ) . '</h3>'
-		. '<p class="muted">Bill: ' . esc_html( $s['bill'] ) . '. Only letters confirmed by another member count.</p>' . blts_lg_meter_html( $m ) . '</div>';
+		. '<p class="muted">Bill: ' . esc_html( $s['bill'] ) . '. Only letters confirmed by another member count.</p><div id="blts-lg-meter">' . blts_lg_meter_html( $m ) . '</div></div>';
+	$walk   = blts_lg_walk_steps( blts_lg_walk_state( $uid ) );
+	if ( ! $walk['finished'] ) { // the walkthrough sits on top until the member's first letter is confirmed
+		$h .= blts_lg_walk_html( $uid ) . blts_lg_walk_js();
+	} else {
+		$h .= '<details class="story"><summary>&#10004; Get started: done. Show the steps (step 7 is how to join a team)</summary>' . blts_lg_walk_html( $uid ) . blts_lg_walk_js() . '</details>';
+	}
 	if ( isset( $_GET['blts_lg'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification -- display only
 		$h .= '<p>&#10004; ' . esc_html( sanitize_text_field( wp_unslash( $_GET['blts_lg'] ) ) ) . '</p>'; // phpcs:ignore WordPress.Security.NonceVerification
 	}
@@ -98,7 +105,8 @@ function blts_lg_page_html( $gid, $uid ) {
 	}
 	$h .= '</div>';
 
-	// Log a letter.
+	// Log a letter (after the walkthrough; before that, step 5 of the walkthrough does it).
+	if ( $walk['finished'] ) {
 	$h .= '<div class="card"><h3>Log my letter</h3>';
 	if ( ! $uid ) {
 		$h .= '<p><a class="button" href="' . esc_url( home_url( '/register/' ) ) . '">Join free</a> <a href="' . esc_url( wp_login_url( blts_lg_url() ) ) . '">or sign in</a> to log your letter.</p>';
@@ -117,6 +125,7 @@ function blts_lg_page_html( $gid, $uid ) {
 			. '<button class="button button-primary">Log my letter</button></form>';
 	}
 	$h .= '</div>';
+	}
 
 	// Cards.
 	$cards = blts_lg_cards();
@@ -166,27 +175,285 @@ add_action( 'bp_before_group_home_content', function () {
 	echo blts_css() . blts_page_css() . '<div class="blts">' . blts_lg_page_html( $gid, get_current_user_id() ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput -- built from escaped parts.
 }, 5 );
 
-/* ---------- Handlers ---------- */
+/* ---------- The walkthrough panel (0.63.0, James 2026-12-31) ---------- */
+
+/** The member's state for blts_lg_walk_steps(). */
+function blts_lg_walk_state( $uid ) {
+	$gid  = blts_lg_gid();
+	$mark = $uid ? (array) get_user_meta( $uid, BLTS_LG_META, true ) : array();
+	$st   = array( 'in' => $uid > 0, 'member' => $uid && $gid && groups_is_user_member( $uid, $gid ), 'find' => ! empty( $mark['find'] ), 'sent' => ! empty( $mark['sent'] ), 'logged' => false, 'confirmed' => false );
+	foreach ( blts_lg_cards() as $c ) {
+		if ( $uid && (int) $c['uid'] === (int) $uid && 'withdrawn' !== $c['st'] ) {
+			$st['logged']     = true;
+			$st['confirmed'] = $st['confirmed'] || 'confirmed' === $c['st'];
+		}
+	}
+	$st['gh']       = $uid && function_exists( 'blts_needs_github' ) && ! blts_needs_github( $uid );
+	$st['verified'] = $uid && function_exists( 'blts_gh_ok' ) && blts_gh_ok( $uid );
+	$req            = $uid && function_exists( 'blts_join_get' ) ? blts_join_get( 'team-america', $uid ) : null;
+	$st['asked']    = ( $req && in_array( $req['st'] ?? '', array( 'wait', 'yes' ), true ) ) || ( $uid && function_exists( 'blts_is_team_member' ) && blts_is_team_member( $uid ) );
+	return $st;
+}
+
+function blts_lg_walk_titles() {
+	return array( 1 => 'Make your free account', 2 => 'Join the group', 3 => 'Find your members of Congress', 4 => 'Write and send your letter', 5 => 'Log it', 6 => 'Get it confirmed', 7 => 'Ready for a team? (optional)' );
+}
+
+/** A button that runs one step in the background (JavaScript) or posts normally (no JavaScript). */
+function blts_lg_walk_btn( $do, $label, $fields = array(), $primary = true ) {
+	$h = '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="blts-walk-act" data-do="' . esc_attr( $do ) . '" style="display:inline-block;margin:6px 8px 6px 0">';
+	$h .= '<input type="hidden" name="action" value="' . esc_attr( 'mark' === $do ? 'blts_lg_mark' : 'blts_lg_' . $do ) . '">' . wp_nonce_field( 'join' === $do ? 'blts_lg_join' : 'blts_lg_walk', '_wpnonce', true, false );
+	foreach ( $fields as $k => $v ) {
+		$h .= '<input type="hidden" name="' . esc_attr( $k ) . '" value="' . esc_attr( $v ) . '">';
+	}
+	return $h . '<button class="button' . ( $primary ? ' button-primary' : '' ) . '">' . esc_html( $label ) . '</button></form>';
+}
+
+function blts_lg_ai_prompt( $s ) {
+	return "Help me write a one-page letter to one of my members of Congress (I'll tell you who) asking them to cosponsor " . $s['bill'] . ", or its new number in the 120th Congress.\n\n"
+		. "Use these sources and check facts against them:\n- The bill on congress.gov (search \"H.R. 25 FairTax\")\n- https://github.com/RuntimeRepublic/Team-America (our team's goal and notes)\n- https://github.com/RuntimeRepublic/AGCL-Control-Documents (Point 1)\n\n"
+		. "Rules:\n- One issue only: ask them to cosponsor the FairTax.\n- I'm writing as an individual, not for a group.\n- Plain language, under 300 words, polite, one clear ask, with the bill number.\n- No made-up facts or numbers; mark anything you can't check.\n- Never include account numbers or anything private.\n\n"
+		. 'Before you write, ask me my name, my city and state, who I am writing to, and one sentence on why this matters to me.';
+}
+
+function blts_lg_walk_html( $uid, $msg = '' ) {
+	$s     = blts_lg_settings();
+	$st    = blts_lg_walk_state( $uid );
+	$w     = blts_lg_walk_steps( $st );
+	$t     = blts_lg_walk_titles();
+	$h     = '<div class="card" id="blts-walk" data-current="' . (int) $w['current'] . '"><h3>Get started: ' . ( $w['finished'] ? '&#10004; you\'re in' : 'step ' . (int) $w['current'] . ' of 6' ) . '</h3>';
+	$h    .= '<ol class="blts-walk-bar" style="display:flex;flex-wrap:wrap;gap:6px;list-style:none;padding:0;margin:0 0 10px">';
+	foreach ( $t as $i => $title ) {
+		$mark = $w['done'][ $i ] ? '&#10004;' : (string) $i;
+		$h   .= '<li><button type="button" class="blts-walk-go" data-step="' . (int) $i . '" aria-label="' . esc_attr( 'Step ' . $i . ': ' . $title . ( $w['done'][ $i ] ? ' (done)' : '' ) ) . '" style="min-width:34px;border:2px solid #D4A017;border-radius:16px;padding:2px 10px;background:' . ( $i === $w['current'] ? '#D4A017;color:#1B2A4A' : 'transparent;color:inherit' ) . ';font-weight:700' . ( 7 === $i ? ';border-style:dashed' : '' ) . '">' . $mark . '</button></li>';
+	}
+	$h .= '</ol>';
+	if ( '' !== $msg ) {
+		$h .= '<p role="status">' . esc_html( $msg ) . '</p>';
+	}
+	$panes = array();
+
+	// 1. Account.
+	$panes[1] = $st['in']
+		? '<p>&#10004; You\'re signed in as <b>' . esc_html( blts_lg_name( $uid ) ) . '</b>.</p>'
+		: '<p>Help send <b>' . (int) $s['target'] . ' ' . esc_html( $s['goal'] ) . '</b> by ' . esc_html( gmdate( 'F j, Y', strtotime( $s['deadline'] ) ) ) . '. It\'s free, and you don\'t need GitHub.</p>'
+			. '<p>Pick a <b>call sign</b> (the only name the site shows), add your email and ZIP code, then click the link in the email we send. It brings you back here.</p>'
+			. '<p><a class="button button-primary" href="' . esc_url( add_query_arg( 'redirect_to', rawurlencode( blts_lg_url() ), home_url( '/register/' ) ) ) . '">Make my free account</a> <a href="' . esc_url( wp_login_url( blts_lg_url() ) ) . '">I already have one: sign in</a></p>';
+
+	// 2. Join.
+	$panes[2] = $st['member'] ? '<p>&#10004; You\'re in ' . esc_html( $s['name'] ) . '.</p>' : '<p>One click. No GitHub needed.</p>' . blts_lg_walk_btn( 'join', 'Join ' . $s['name'] . ' (free)' );
+
+	// 3. Find your members of Congress.
+	$county = $uid && function_exists( 'blts_profile_field' ) ? (string) blts_profile_field( BLTS_COUNTY_FIELD, $uid ) : '';
+	$code   = blts_state_code( $county );
+	$house  = '';
+	if ( $uid && function_exists( 'blts_district_values' ) ) {
+		foreach ( blts_district_values( $uid ) as $name => $v ) {
+			if ( '' !== trim( (string) $v ) && preg_match( '/(u\.?s\.?|congress)/i', $name ) && preg_match( '/house|congress/i', $name ) ) {
+				$house = (string) $v;
+			}
+		}
+	}
+	$panes[3] = '<p>You have <b>one U.S. Representative and two U.S. Senators</b>. Write any one of them (or all three, one letter each).</p><ul>'
+		. ( '' !== $house ? '<li>Your U.S. House district (from My Districts): <b>' . esc_html( $house ) . '</b></li>' : '' )
+		. '<li><a href="https://www.house.gov/representatives/find-your-representative" target="_blank" rel="noopener">Find your Representative (house.gov)</a></li>'
+		. '<li><a href="' . esc_url( '' !== $code ? 'https://www.senate.gov/states/' . $code . '/intro.htm' : 'https://www.senate.gov/senators/senators-contact.htm' ) . '" target="_blank" rel="noopener">Your Senators' . ( '' !== $code ? ' (' . esc_html( $code ) . ')' : '' ) . ' (senate.gov)</a></li></ul>'
+		. ( $uid && '' === $house && function_exists( 'blts_user_url' ) ? '<p class="muted">Tip: fill in <a href="' . esc_url( blts_user_url( $uid ) . 'settings/profile/#blts-districts' ) . '">My Districts</a> and your district shows here next time. Only you see it.</p>' : '' )
+		. ( $st['member'] ? blts_lg_walk_btn( 'mark', 'Got it: next', array( 'step' => 'find' ) ) : '' );
+
+	// 4. Write and send.
+	$panes[4] = '<p>Copy this into your own AI (Claude, ChatGPT or Grok). It asks you a few questions, then writes the letter. Read it, make it yours, sign it, and send it.</p>'
+		. '<textarea readonly rows="9" style="width:100%" id="blts-walk-prompt">' . esc_textarea( blts_lg_ai_prompt( $s ) ) . '</textarea>'
+		. '<p><button type="button" class="button" onclick="var t=document.getElementById(\'blts-walk-prompt\');t.select();try{navigator.clipboard.writeText(t.value)}catch(e){document.execCommand(\'copy\')}this.textContent=\'Copied\'">Copy for my AI</button></p>'
+		. '<p class="muted">Mail is strongest; an office web form is fastest. Sign it as yourself. Don\'t paste the letter here.</p>'
+		. ( $st['member'] ? blts_lg_walk_btn( 'mark', 'I sent it: next', array( 'step' => 'sent' ) ) : '' );
+
+	// 5. Log it.
+	if ( $st['logged'] ) {
+		$panes[5] = '<p>&#10004; Your letter card is logged.</p>';
+	} elseif ( $st['member'] ) {
+		$panes[5] = '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="blts-walk-act" data-do="log"><input type="hidden" name="action" value="blts_lg_log">' . wp_nonce_field( 'blts_lg_log', '_wpnonce', true, false )
+			. '<p><label>Who you wrote (title, name and district or state)<br><input type="text" name="office" maxlength="80" required placeholder="Rep. Jane Doe (KS-4)" style="width:100%"></label></p>'
+			. '<p><label>Date sent<br><input type="date" name="date" required max="' . esc_attr( current_time( 'Y-m-d' ) ) . '" value="' . esc_attr( current_time( 'Y-m-d' ) ) . '"></label></p><p>How you sent it<br>';
+		foreach ( blts_lg_hows() as $k => $label ) {
+			$panes[5] .= '<label style="margin-right:12px"><input type="radio" name="how" value="' . esc_attr( $k ) . '"' . ( 'mail' === $k ? ' checked' : '' ) . '> ' . esc_html( $label ) . '</label>';
+		}
+		$panes[5] .= '</p><p><label><input type="checkbox" name="mine" value="1" required> I wrote it about one issue, signed it as myself, and sent it.</label></p>'
+			. '<p class="muted">No address, phone or letter text. Your call sign shows.</p><button class="button button-primary">Log my letter</button></form>';
+	} else {
+		$panes[5] = '<p class="muted">Join the group first (step 2).</p>';
+	}
+
+	// 6. Confirmed.
+	$waiting = array();
+	foreach ( blts_lg_cards() as $id => $c ) {
+		if ( blts_lg_can_confirm( $c, $uid, $st['member'] ) ) {
+			$waiting[ $id ] = $c;
+		}
+	}
+	$panes[6] = $st['confirmed']
+		? '<p>&#10004; Your letter is confirmed and counts on the meter. Thank you! Share this page with one friend: <b>' . esc_html( blts_lg_url() ) . '</b></p>'
+		: '<p>Ask another listener to confirm your card (they click Confirm when they trust it was sent). While you wait, confirm someone else\'s.</p>';
+	if ( $waiting ) {
+		$panes[6] .= '<ul>';
+		foreach ( array_slice( $waiting, 0, 5, true ) as $id => $c ) {
+			$panes[6] .= '<li>' . esc_html( blts_lg_name( $c['uid'] ) . ' wrote ' . $c['office'] . ' on ' . $c['date'] ) . ' ' . blts_lg_walk_btn( 'confirm', 'Confirm', array( 'id' => $id ), false ) . '</li>';
+		}
+		$panes[6] .= '</ul>';
+	}
+
+	// 7. Optional: a team.
+	$row      = function ( $ok, $text ) {
+		return '<li>' . ( $ok ? '&#10004; ' : '&#9744; ' ) . $text . '</li>';
+	};
+	$panes[7] = '<p>Want to do more than one letter? Team members work on GitHub with their own AI. Here\'s what a seat on <b>Team America</b> takes:</p><ol style="list-style:none;padding-left:0">'
+		. $row( $st['gh'], 'Make a free GitHub account (<a href="https://github.com/signup" target="_blank" rel="noopener">github.com/signup</a>) and add your GitHub username to your profile' . ( $uid && function_exists( 'blts_github_edit_url' ) ? ' (<a href="' . esc_url( blts_github_edit_url( $uid ) ) . '">add it</a>)' : '' ) )
+		. $row( $st['verified'], 'Prove the GitHub name is yours (your profile shows how)' )
+		. $row( $st['asked'], 'Click <b>Ask to join</b> on the <a href="' . esc_url( home_url( '/groups/team-america/' ) ) . '">Team America</a> page' )
+		. '<li>&#9744; After a team admin approves: accept GitHub\'s invitation email. The team adds your call sign and roster file, and the team group opens for you.</li></ol>'
+		. '<p class="muted">Optional. Listeners who stop at step 6 are done.</p>';
+
+	foreach ( $panes as $i => $body ) {
+		$h .= '<section class="blts-walk-step" data-step="' . (int) $i . '"' . ( $i === $w['current'] ? '' : ' data-off="1"' ) . '><h4 tabindex="-1">Step ' . (int) $i . ': ' . esc_html( $t[ $i ] ) . ( $w['done'][ $i ] ? ' &#10004;' : '' ) . '</h4>' . $body . '</section>';
+	}
+	$h .= '<p class="blts-walk-nav" hidden><button type="button" class="button blts-walk-prev">&larr; Back</button> <button type="button" class="button blts-walk-next">Next &rarr;</button></p></div>';
+	return $h;
+}
+
+/** The script: one step at a time, Back/Next, and step actions sent in the background. Without JavaScript every step shows. */
+function blts_lg_walk_js() {
+	$cfg = array( 'url' => admin_url( 'admin-ajax.php' ), 'nonce' => wp_create_nonce( 'blts_lg_walk' ) );
+	return '<style>.blts-walk-js .blts-walk-step[data-off]{display:none}</style><script>(function(){var cfg=' . wp_json_encode( $cfg ) . ';'
+		. 'function box(){return document.getElementById("blts-walk")}'
+		. 'function show(n,focus){var b=box();if(!b)return;b.classList.add("blts-walk-js");var S=b.querySelectorAll(".blts-walk-step"),max=S.length;n=Math.max(1,Math.min(max,n));b.dataset.shown=n;'
+		. 'S.forEach(function(s){if(+s.dataset.step===n){s.removeAttribute("data-off")}else{s.setAttribute("data-off","1")}});'
+		. 'b.querySelectorAll(".blts-walk-go").forEach(function(g){g.setAttribute("aria-current",+g.dataset.step===n?"step":"false")});'
+		. 'var nav=b.querySelector(".blts-walk-nav");nav.hidden=false;nav.querySelector(".blts-walk-prev").disabled=n<=1;nav.querySelector(".blts-walk-next").disabled=n>=max;'
+		. 'if(focus){var h=b.querySelector(".blts-walk-step[data-step=\""+n+"\"] h4");if(h)h.focus()}}'
+		. 'function wire(){var b=box();if(!b)return;show(+b.dataset.current,false);'
+		. 'b.addEventListener("click",function(e){var g=e.target.closest(".blts-walk-go");if(g){show(+g.dataset.step,true)}'
+		. 'if(e.target.closest(".blts-walk-prev"))show(+b.dataset.shown-1,true);if(e.target.closest(".blts-walk-next"))show(+b.dataset.shown+1,true)});'
+		. 'b.addEventListener("submit",function(e){var f=e.target.closest(".blts-walk-act");if(!f||!window.fetch)return;e.preventDefault();var d=new FormData(f);d.set("action","blts_lg");d.set("do",f.dataset.do);d.set("nonce",cfg.nonce);'
+		. 'var btn=f.querySelector("button");if(btn){btn.disabled=true;btn.textContent="Working..."}'
+		. 'fetch(cfg.url,{method:"POST",body:d,credentials:"same-origin"}).then(function(r){return r.json()}).then(function(j){var tmp=document.createElement("div");tmp.innerHTML=j.panel;b.replaceWith(tmp.firstElementChild);'
+		. 'var m=document.getElementById("blts-lg-meter");if(m&&j.meter)m.innerHTML=j.meter;wire();var nb=box();show(+nb.dataset.current,true)}).catch(function(){f.submit()})})}'
+		. 'if(document.readyState!=="loading")wire();else document.addEventListener("DOMContentLoaded",wire)})();</script>';
+}
+
+/* ---------- Actions (shared by the plain forms and the walkthrough's background calls) ---------- */
 
 function blts_lg_back( $msg ) {
 	wp_safe_redirect( add_query_arg( 'blts_lg', rawurlencode( $msg ), blts_lg_url() ) );
 	exit;
 }
 
-add_action( 'admin_post_blts_lg_join', function () {
-	check_admin_referer( 'blts_lg_join' );
-	$uid = get_current_user_id();
-	$gid = blts_lg_gid();
-	if ( $uid && $gid && ! groups_is_user_member( $uid, $gid ) ) {
-		groups_join_group( $gid, $uid ); // the site's join button is turned off for team groups, so the listener group has its own
-	}
-	blts_lg_back( 'Welcome! You\'re in. Log your letter below.' );
-} );
-
-/** True on the listener group's pages (the GitHub reminder bar stays off there: listeners don't need GitHub). */
+/** True on the listener group's pages (the GitHub reminder bars stay off there: listeners don't need GitHub). */
 function blts_on_listener_page() {
 	return function_exists( 'bp_get_current_group_slug' ) && BLTS_LG_SLUG === bp_get_current_group_slug();
 }
+
+function blts_lg_do_join( $uid ) {
+	$gid = blts_lg_gid();
+	if ( ! $uid || ! $gid ) {
+		return array( false, 'Sign in first.' );
+	}
+	if ( ! groups_is_user_member( $uid, $gid ) ) {
+		groups_join_group( $gid, $uid ); // the site's join button is turned off for team groups, so the listener group has its own
+	}
+	return array( true, 'Welcome! You\'re in.' );
+}
+
+function blts_lg_do_log( $uid, $post ) {
+	$gid = blts_lg_gid();
+	if ( ! $uid || ! $gid || ! groups_is_user_member( $uid, $gid ) ) {
+		return array( false, 'Join the group first.' );
+	}
+	$office = blts_lg_office( wp_unslash( $post['office'] ?? '' ) );
+	$date   = sanitize_text_field( wp_unslash( $post['date'] ?? '' ) );
+	$how    = sanitize_key( wp_unslash( $post['how'] ?? '' ) );
+	$today  = current_time( 'Y-m-d' );
+	if ( '' === $office || ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $date ) || $date > $today || $date < '2026-12-01' || ! isset( blts_lg_hows()[ $how ] ) || empty( $post['mine'] ) ) {
+		return array( false, 'Fill in who you wrote, the date (not in the future) and how you sent it, and check the box.' );
+	}
+	$off  = (int) ( (float) get_option( 'gmt_offset' ) * HOUR_IN_SECONDS );
+	$mine = 0;
+	foreach ( blts_lg_cards() as $c ) {
+		if ( (int) $c['uid'] !== (int) $uid || 'withdrawn' === $c['st'] ) {
+			continue;
+		}
+		if ( strtolower( $c['office'] ) === strtolower( $office ) && $c['date'] === $date ) {
+			return array( false, 'You already logged that letter.' );
+		}
+		$mine += gmdate( 'Y-m-d', (int) $c['t'] + $off ) === $today ? 1 : 0;
+	}
+	if ( $mine >= BLTS_LG_PERDAY ) {
+		return array( false, 'That\'s ' . BLTS_LG_PERDAY . ' letters today. Log the rest tomorrow.' );
+	}
+	$id = 'c' . time() . wp_rand( 100, 999 );
+	blts_lg_put_card( $id, array( 'uid' => $uid, 'office' => $office, 'date' => $date, 'how' => $how, 't' => time(), 'st' => 'pending', 'by' => 0, 'at' => 0, 'issue' => 0 ) );
+	return array( true, 'Logged. Now ask another listener to confirm it.' );
+}
+
+function blts_lg_do_card( $uid, $id, $do ) {
+	$gid = blts_lg_gid();
+	$c   = blts_lg_cards()[ $id ] ?? null;
+	if ( ! $c || ! $gid ) {
+		return array( false, 'That card is gone.' );
+	}
+	if ( 'withdraw' === $do && 'pending' === $c['st'] && ( (int) $c['uid'] === (int) $uid || blts_lg_is_captain( $uid, $gid ) ) ) {
+		$c['st'] = 'withdrawn';
+		blts_lg_put_card( $id, $c );
+		return array( true, 'Withdrawn.' );
+	}
+	if ( 'confirm' === $do && blts_lg_can_confirm( $c, $uid, groups_is_user_member( $uid, $gid ) ) ) {
+		$c['st']    = 'confirmed';
+		$c['by']    = $uid;
+		$c['at']    = time();
+		$c['issue'] = blts_lg_file( $c );
+		blts_lg_put_card( $id, $c );
+		return array( true, 'Confirmed. The meter moved.' );
+	}
+	return array( false, 'Nothing changed.' );
+}
+
+/** Steps 3 and 4 have no form: the member says "Got it" / "I sent it". */
+function blts_lg_do_mark( $uid, $step ) {
+	if ( ! $uid || ! in_array( $step, array( 'find', 'sent' ), true ) ) {
+		return array( false, 'Nothing changed.' );
+	}
+	$m          = (array) get_user_meta( $uid, BLTS_LG_META, true );
+	$m[ $step ] = time();
+	update_user_meta( $uid, BLTS_LG_META, $m );
+	return array( true, 'find' === $step ? 'Got it.' : 'Sent. Now log it.' );
+}
+
+/* ---------- Plain form handlers (no JavaScript) ---------- */
+
+add_action( 'admin_post_blts_lg_join', function () {
+	check_admin_referer( 'blts_lg_join' );
+	blts_lg_back( blts_lg_do_join( get_current_user_id() )[1] );
+} );
+
+add_action( 'admin_post_blts_lg_log', function () {
+	check_admin_referer( 'blts_lg_log' );
+	blts_lg_back( blts_lg_do_log( get_current_user_id(), $_POST )[1] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- each field cleaned in blts_lg_do_log
+} );
+
+add_action( 'admin_post_blts_lg_card', function () {
+	$id = sanitize_key( wp_unslash( $_POST['id'] ?? '' ) );
+	check_admin_referer( 'blts_lg_card_' . $id );
+	blts_lg_back( blts_lg_do_card( get_current_user_id(), $id, sanitize_key( wp_unslash( $_POST['do'] ?? '' ) ) )[1] );
+} );
+
+add_action( 'admin_post_blts_lg_confirm', function () { // the walkthrough's Confirm button without JavaScript
+	check_admin_referer( 'blts_lg_walk' );
+	blts_lg_back( blts_lg_do_card( get_current_user_id(), sanitize_key( wp_unslash( $_POST['id'] ?? '' ) ), 'confirm' )[1] );
+} );
+
+add_action( 'admin_post_blts_lg_mark', function () {
+	check_admin_referer( 'blts_lg_walk' );
+	blts_lg_back( blts_lg_do_mark( get_current_user_id(), sanitize_key( wp_unslash( $_POST['step'] ?? '' ) ) )[1] );
+} );
 
 add_action( 'admin_post_blts_lg_job', function () {
 	check_admin_referer( 'blts_lg_job' );
@@ -202,61 +469,24 @@ add_action( 'admin_post_blts_lg_job', function () {
 	blts_lg_back( 'This week\'s job is saved.' );
 } );
 
-add_action( 'admin_post_blts_lg_log', function () {
-	check_admin_referer( 'blts_lg_log' );
-	$uid = get_current_user_id();
-	$gid = blts_lg_gid();
-	if ( ! $uid || ! $gid || ! groups_is_user_member( $uid, $gid ) ) {
-		blts_lg_back( 'Join the group first.' );
-	}
-	$office = blts_lg_office( wp_unslash( $_POST['office'] ?? '' ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- cleaned by blts_lg_office
-	$date   = sanitize_text_field( wp_unslash( $_POST['date'] ?? '' ) );
-	$how    = sanitize_key( wp_unslash( $_POST['how'] ?? '' ) );
-	$today  = current_time( 'Y-m-d' );
-	if ( '' === $office || ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $date ) || $date > $today || $date < '2026-12-01' || ! isset( blts_lg_hows()[ $how ] ) || empty( $_POST['mine'] ) ) {
-		blts_lg_back( 'Fill in who you wrote, the date (not in the future) and how you sent it, and check the box.' );
-	}
-	$mine = array_filter( blts_lg_cards(), function ( $c ) use ( $uid, $today ) {
-		return (int) $c['uid'] === (int) $uid && gmdate( 'Y-m-d', (int) $c['t'] + (int) ( get_option( 'gmt_offset' ) * HOUR_IN_SECONDS ) ) === $today;
-	} );
-	if ( count( $mine ) >= BLTS_LG_PERDAY ) {
-		blts_lg_back( 'That\'s ' . BLTS_LG_PERDAY . ' letters today. Log the rest tomorrow.' );
-	}
-	foreach ( blts_lg_cards() as $c ) {
-		if ( (int) $c['uid'] === (int) $uid && strtolower( $c['office'] ) === strtolower( $office ) && $c['date'] === $date && 'withdrawn' !== $c['st'] ) {
-			blts_lg_back( 'You already logged that letter.' );
-		}
-	}
-	$id = 'c' . time() . wp_rand( 100, 999 );
-	blts_lg_put_card( $id, array( 'uid' => $uid, 'office' => $office, 'date' => $date, 'how' => $how, 't' => time(), 'st' => 'pending', 'by' => 0, 'at' => 0, 'issue' => 0 ) );
-	blts_lg_back( 'Logged. Ask another member to confirm it.' );
-} );
+/* ---------- Background calls for the walkthrough (no page reload) ---------- */
 
-add_action( 'admin_post_blts_lg_card', function () {
-	$id = sanitize_key( wp_unslash( $_POST['id'] ?? '' ) );
-	check_admin_referer( 'blts_lg_card_' . $id );
-	$uid   = get_current_user_id();
-	$gid   = blts_lg_gid();
-	$cards = blts_lg_cards();
-	$c     = $cards[ $id ] ?? null;
-	$do    = sanitize_key( wp_unslash( $_POST['do'] ?? '' ) );
-	if ( ! $c || ! $gid ) {
-		blts_lg_back( 'That card is gone.' );
+add_action( 'wp_ajax_blts_lg', function () {
+	check_ajax_referer( 'blts_lg_walk', 'nonce' );
+	$uid = get_current_user_id();
+	$do  = sanitize_key( wp_unslash( $_POST['do'] ?? '' ) );
+	if ( 'join' === $do ) {
+		$r = blts_lg_do_join( $uid );
+	} elseif ( 'log' === $do ) {
+		$r = blts_lg_do_log( $uid, $_POST ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- cleaned in blts_lg_do_log
+	} elseif ( 'confirm' === $do || 'withdraw' === $do ) {
+		$r = blts_lg_do_card( $uid, sanitize_key( wp_unslash( $_POST['id'] ?? '' ) ), $do );
+	} elseif ( 'mark' === $do ) {
+		$r = blts_lg_do_mark( $uid, sanitize_key( wp_unslash( $_POST['step'] ?? '' ) ) );
+	} else {
+		$r = array( false, 'Unknown step.' );
 	}
-	if ( 'withdraw' === $do && 'pending' === $c['st'] && ( (int) $c['uid'] === $uid || blts_lg_is_captain( $uid, $gid ) ) ) {
-		$c['st'] = 'withdrawn';
-		blts_lg_put_card( $id, $c );
-		blts_lg_back( 'Withdrawn.' );
-	}
-	if ( 'confirm' === $do && blts_lg_can_confirm( $c, $uid, groups_is_user_member( $uid, $gid ) ) ) {
-		$c['st']    = 'confirmed';
-		$c['by']    = $uid;
-		$c['at']    = time();
-		$c['issue'] = blts_lg_file( $c );
-		blts_lg_put_card( $id, $c );
-		blts_lg_back( 'Confirmed. The meter moved.' );
-	}
-	blts_lg_back( 'Nothing changed.' );
+	wp_send_json( array( 'ok' => $r[0], 'msg' => $r[1], 'panel' => blts_lg_walk_html( $uid, $r[1] ), 'meter' => blts_lg_meter_html( blts_lg_meter( blts_lg_confirmed_count(), (int) blts_lg_settings()['target'], current_time( 'Y-m-d' ), blts_lg_settings()['deadline'] ) ) ) );
 } );
 
 /** File a confirmed card on GitHub as a closed issue. Returns the issue number, or 0 (the card still counts). */
