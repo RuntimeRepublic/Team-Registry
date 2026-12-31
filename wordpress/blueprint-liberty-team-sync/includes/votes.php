@@ -18,6 +18,9 @@ const BLTS_VOTE_LABEL  = 'vote';
 const BLTS_ROSTERS_OPT = 'blts_team_rosters'; // slug => lower-case GitHub logins, saved by each sync
 
 function blts_vote_token() {
+	if ( function_exists( 'blts_ghapp_token' ) && blts_ghapp_token() ) {
+		return blts_ghapp_token(); // 0.58.0: the GitHub App
+	}
 	return defined( 'BLTS_VOTE_TOKEN' ) && '' !== (string) BLTS_VOTE_TOKEN && 'PASTE_TOKEN_HERE' !== (string) BLTS_VOTE_TOKEN ? (string) BLTS_VOTE_TOKEN : '';
 }
 
@@ -42,6 +45,9 @@ function blts_vote_api( $method, $path, $body = null ) {
 function blts_vote_bot() {
 	if ( ! blts_vote_token() ) {
 		return '';
+	}
+	if ( function_exists( 'blts_ghapp_token' ) && blts_ghapp_token() ) {
+		return blts_ghapp_login(); // 0.58.0: votes are posted by the app's bot account
 	}
 	$k   = 'blts_vote_bot_' . substr( md5( blts_vote_token() ), 0, 8 );
 	$bot = get_transient( $k );

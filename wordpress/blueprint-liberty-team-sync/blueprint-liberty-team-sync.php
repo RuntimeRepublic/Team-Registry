@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Blueprint Liberty Team Sync
  * Description: National team registry. Reads the Team-Registry feed from GitHub (data/registry.json), creates each team's private BuddyPress group, and copies its members from GitHub. Shows onboarding, a GitHub work log and a county map by call sign to signed-in members; the public sees counts only. The site is read-only: the work happens in GitHub and AI.
- * Version: 0.57.0
+ * Version: 0.58.0
  * Author: Lean Office Pro LLC for Runtime Republic
  * Requires Plugins: buddypress
  * License: GPL-2.0-or-later
@@ -254,9 +254,15 @@ function blts_gh_json( $url ) {
 	$code    = is_wp_error( $res ) ? 0 : (int) wp_remote_retrieve_response_code( $res );
 	// 0.41.2: a private team repo answers 404 without a key. Try once more with the read-only BLTS_TEAMS_TOKEN
 	// (wp-config.php only; never in the database, a page or GitHub), and only for GitHub's own hosts.
-	if ( in_array( $code, array( 401, 403, 404 ), true ) && defined( 'BLTS_TEAMS_TOKEN' ) && '' !== (string) BLTS_TEAMS_TOKEN
-		&& in_array( (string) wp_parse_url( $url, PHP_URL_HOST ), array( 'api.github.com', 'raw.githubusercontent.com' ), true ) ) {
-		$headers['Authorization'] = 'Bearer ' . BLTS_TEAMS_TOKEN;
+	$key = '';
+	if ( in_array( $code, array( 401, 403, 404 ), true ) && in_array( (string) wp_parse_url( $url, PHP_URL_HOST ), array( 'api.github.com', 'raw.githubusercontent.com' ), true ) ) {
+		$key = function_exists( 'blts_ghapp_token' ) ? blts_ghapp_token() : ''; // 0.58.0: the GitHub App first
+		if ( '' === $key && defined( 'BLTS_TEAMS_TOKEN' ) ) {
+			$key = (string) BLTS_TEAMS_TOKEN;
+		}
+	}
+	if ( '' !== $key ) {
+		$headers['Authorization'] = 'Bearer ' . $key;
 		$res                      = wp_remote_get( $url, array( 'timeout' => 20, 'headers' => $headers ) );
 		$code                     = is_wp_error( $res ) ? 0 : (int) wp_remote_retrieve_response_code( $res );
 	}
@@ -914,6 +920,7 @@ function blts_admin_page() {
 		echo '<div class="notice notice-success"><p>Header setting saved.</p></div>';
 	}
 	if ( isset( $_POST['blts_run'] ) && check_admin_referer( 'blts_run' ) ) {
+		delete_transient( 'blts_ghapp_fail' ); // 0.58.0: re-check the GitHub App now
 		blts_clear_caches();
 		blts_run_sync();
 		echo '<div class="notice notice-success"><p>Sync ran.</p></div>';
@@ -925,6 +932,9 @@ function blts_admin_page() {
 	echo '<p>Put <code>[blts_registry]</code> on a page to show the national team registry.</p>';
 	if ( function_exists( 'bp_is_active' ) && ( bp_is_active( 'activity' ) || bp_is_active( 'messages' ) ) ) {
 		echo '<div class="notice notice-warning inline"><p>Activity Streams or Private Messaging is turned on, so members could post. Turn them off in Settings &gt; BuddyPress &gt; Components to keep the site read-only.</p></div>';
+	}
+	if ( function_exists( 'blts_ghapp_status_html' ) ) {
+		echo blts_ghapp_status_html(); // 0.58.0
 	}
 	echo '<p>Next run: ' . ( $next ? esc_html( wp_date( 'Y-m-d H:i', $next ) ) : 'not scheduled (deactivate and reactivate the plugin)' ) . '</p>';
 	$rel = blts_latest_release();
@@ -2041,6 +2051,7 @@ require_once __DIR__ . "/includes/zipfill.php";
 require_once __DIR__ . "/includes/activate.php";
 require_once __DIR__ . "/includes/mappage.php"; // 0.48.0: /map/ page and the Map menu by state
 require_once __DIR__ . "/includes/watchtab.php"; // 0.50.0: Watch tab on team pages
+require_once __DIR__ . "/includes/ghapp.php"; // 0.58.0: GitHub App sign-in (Blueprint Liberty Bot)
 require_once __DIR__ . "/includes/drafts.php"; // 0.57.0: Drafts tab (team repo, one PR per draft)
 require_once __DIR__ . "/includes/votes.php"; // 0.55.0: Vote tab (site buttons or GitHub reactions)
 require_once __DIR__ . "/includes/districts.php"; // 0.54.0: My Districts panel and reminder bar
