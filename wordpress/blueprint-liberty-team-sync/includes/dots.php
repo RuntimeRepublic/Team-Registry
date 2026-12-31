@@ -176,37 +176,107 @@ function blts_dot_legend( $status, $white ) {
 
 /** Members tab: everyone in the website group, with their status and any onboarding steps from GitHub. */
 function blts_members_html( $team, $rows ) {
+	// 0.59.0 (James, 2026-12-31): built live from the real sources at page time (roster saved at each sync,
+	// call sign files, site accounts, the group), one row per person with a setup checklist, what's missing
+	// named, and a status line counting each step. Shapes and words, never color alone; values never shown.
 	$linked = blts_linked_users();
+	$by_l   = array();
+	foreach ( $linked as $uid => $l ) {
+		$by_l[ strtolower( (string) $l ) ] = (int) $uid;
+	}
+	$map    = array_change_key_case( blts_callsign_map(), CASE_LOWER );
+	$gid    = function_exists( 'groups_get_id' ) ? (int) groups_get_id( $team['slug'] ) : 0;
+	$roster = function_exists( 'blts_team_roster' ) ? blts_team_roster( $team['slug'] ) : array();
 	$steps  = array();
 	foreach ( (array) $rows as $r ) {
 		$steps[ strtolower( (string) ( $r['login'] ?? '' ) ) ] = $r;
 	}
-	$list = array();
-	foreach ( blts_group_team_uids( $team['slug'] ) as $uid ) {
-		$list[ strtolower( blts_label_callsign( $uid ) ) ] = $uid;
+	$people = array(); // login or "uid:N" => row
+	foreach ( $roster as $l ) {
+		$people[ $l ] = array( 'login' => $l, 'uid' => $by_l[ $l ] ?? 0, 'roster' => true );
 	}
-	ksort( $list );
-	$h = $list ? '<table class="mtable"><tr><th>Call sign</th><th>Status</th><th>Onboarding</th></tr>' : '<p class="muted">No members yet.</p>';
-	foreach ( $list as $uid ) {
-		$dot   = blts_user_dot( $uid );
-		$login = $linked[ $uid ] ?? '';
-		$r     = $steps[ $login ] ?? null;
-		unset( $steps[ $login ] );
-		$total = (int) ( $r['total'] ?? 0 );
-		$done  = (int) ( $r['done'] ?? 0 );
-		if ( $total ) {
-			$ob = $done < $total ? $done . ' of ' . $total . '. Next: ' . (string) ( $r['next'] ?? '' ) : 'Done';
-		} elseif ( function_exists( 'blts_finish_for' ) ) { // 0.31.0: the site's finish line, not the old GitHub checklist.
-			$f  = blts_finish_for( $uid );
-			$ob = $f['finished'] ? 'Finish line ' . $f['done'] . ' of ' . $f['total'] : $f['done'] . ' of ' . $f['total'] . ' finish-line steps';
-		} else {
-			$ob = 'No checklist';
+	if ( $gid ) { // group members who aren't on the roster (admins, invites)
+		$gm = groups_get_group_members( array( 'group_id' => $gid, 'exclude_admins_mods' => false, 'per_page' => 50 ) );
+		foreach ( (array) ( $gm['members'] ?? array() ) as $m ) {
+			$uid = (int) $m->ID;
+			$l   = strtolower( (string) ( $linked[ $uid ] ?? '' ) );
+			if ( '' !== $l && isset( $people[ $l ] ) ) {
+				continue;
+			}
+			$people[ '' !== $l ? $l : 'uid:' . $uid ] = array( 'login' => $l, 'uid' => $uid, 'roster' => '' !== $l && in_array( $l, $roster, true ) );
 		}
-		$h    .= '<tr><td>' . esc_html( blts_label_callsign( $uid ) ) . '</td><td>' . ( 'hidden' === $dot['kind'] ? '' : blts_dot_icon( $dot ) . ' ' ) . esc_html( $dot['text'] ) . '</td><td>' . esc_html( $ob ) . '</td></tr>';
 	}
-	$h .= $list ? '</table>' : '';
-	$n  = count( $steps );
-	return $h . ( $n ? '<p class="muted">' . $n . ( 1 === $n ? ' person' : ' people' ) . ' on the GitHub roster not set up as a team member on the site yet.</p>' : '' );
+	if ( ! $people ) {
+		return '<p class="muted">No members yet.</p>';
+	}
+	$yes  = function ( $ok, $label ) {
+		return $ok ? '&#10004;' : '<span title="' . esc_attr( $label . ' missing' ) . '">&#10006;</span>';
+	};
+	$cnt  = array( 'roster' => 0, 'site' => 0, 'call' => 0, 'group' => 0, 'map' => 0 );
+	$body = '';
+	$rowsout = array();
+	foreach ( $people as $p ) {
+		$uid   = (int) $p['uid'];
+		$l     = (string) $p['login'];
+		$call  = '' !== $l && isset( $map[ $l ] );
+		$site  = $uid > 0;
+		$ingrp = $site && $gid && groups_is_user_member( $uid, $gid );
+		$cty   = $site && function_exists( 'blts_profile_field' ) && '' !== trim( (string) blts_profile_field( BLTS_COUNTY_FIELD, $uid ) );
+		$dn    = 0;
+		$dt    = 0;
+		if ( $site && function_exists( 'blts_district_values' ) ) {
+			$dv = blts_district_values( $uid );
+			$dt = count( $dv );
+			$dn = $dt - count( blts_missing_districts( $dv ) );
+		}
+		$cnt['roster'] += $p['roster'] ? 1 : 0;
+		$cnt['site']   += $site ? 1 : 0;
+		$cnt['call']   += $call ? 1 : 0;
+		$cnt['group']  += $ingrp ? 1 : 0;
+		$cnt['map']    += ( $cty && $call && $p['roster'] ) ? 1 : 0;
+		$miss = array();
+		if ( ! $site ) {
+			$miss[] = 'no website account linked to this GitHub username (they add their GitHub username in their profile)';
+		}
+		if ( ! $call ) {
+			$miss[] = 'call sign file in Team-Registry';
+		}
+		if ( ! $p['roster'] ) {
+			$miss[] = 'roster file in the team repo';
+		}
+		if ( $site && ! $ingrp ) {
+			$miss[] = 'not in the group yet (Run now adds them)';
+		}
+		if ( $site && ! $cty ) {
+			$miss[] = 'county not set (the reminder bar asks them)';
+		}
+		$name = $call ? (string) $map[ $l ] : ( $site && function_exists( 'blts_label_callsign' ) ? blts_label_callsign( $uid ) : ( '' !== $l ? $l : 'Member' ) );
+		$full = $call && $p['roster'] && $site;
+		$stat = '';
+		if ( $full ) {
+			$dot  = blts_user_dot( $uid );
+			$stat = ( 'hidden' === $dot['kind'] ? '' : blts_dot_icon( $dot ) . ' ' ) . esc_html( $dot['text'] );
+		} else {
+			$stat = esc_html( 'Not a team member yet' );
+		}
+		$r  = $steps[ $l ] ?? null;
+		$ob = '';
+		if ( $r && (int) ( $r['total'] ?? 0 ) ) {
+			$ob = (int) $r['done'] < (int) $r['total'] ? (int) $r['done'] . ' of ' . (int) $r['total'] : 'Done';
+		} elseif ( $site && function_exists( 'blts_finish_for' ) ) {
+			$f  = blts_finish_for( $uid );
+			$ob = 'Finish line ' . $f['done'] . ' of ' . $f['total'];
+		}
+		$rowsout[ strtolower( $name ) . '|' . $l ] = '<tr><td>' . esc_html( $name ) . '</td><td>' . $stat . '</td>'
+			. '<td style="text-align:center">' . $yes( $site, 'Website account' ) . '</td><td style="text-align:center">' . $yes( $call, 'Call sign' ) . '</td><td style="text-align:center">' . $yes( $p['roster'], 'Roster' ) . '</td><td style="text-align:center">' . $yes( $ingrp, 'Group' ) . '</td><td style="text-align:center">' . $yes( $cty, 'County' ) . '</td>'
+			. '<td style="text-align:center">' . ( $dt ? esc_html( $dn . ' of ' . $dt ) : '&ndash;' ) . '</td><td>' . esc_html( $ob ) . '</td>'
+			. '<td>' . ( $miss ? '<span class="muted">' . esc_html( 'Missing: ' . implode( '; ', $miss ) ) . '</span>' : '&#10004; Set up' ) . '</td></tr>';
+	}
+	ksort( $rowsout );
+	$h  = '<p><b>' . esc_html( $cnt['roster'] . ' on the roster · ' . $cnt['site'] . ' on the website · ' . $cnt['call'] . ' with call signs · ' . $cnt['group'] . ' in the group · ' . $cnt['map'] . ' on the map' ) . '</b></p>';
+	$h .= '<div style="overflow-x:auto"><table class="mtable"><tr><th>Call sign</th><th>Status</th><th>Website</th><th>Call sign</th><th>Roster</th><th>Group</th><th>County</th><th>Districts</th><th>Onboarding</th><th>What\'s missing</th></tr>' . implode( '', $rowsout ) . '</table></div>';
+	$h .= '<p class="muted">&#10004; done &middot; &#10006; missing. Built live from GitHub and the website; roster as of the last sync. Only call signs show, never counties or districts.</p>';
+	return $h;
 }
 
 /* ---------- County box on the sign-up form (optional) ---------- */
