@@ -2131,3 +2131,83 @@ function blts_op_candidates( $list ) {
 	}
 	return $out;
 }
+
+/* ---------- 0.71.0 Work panels: GitHub links open as site panels (pure logic) ---------- */
+
+/**
+ * Map a GitHub link in the RuntimeRepublic org to a site panel. Returns array( 'read', repo, path ) for a file,
+ * folder or repo home; array( 'list', repo, label ) for an issue list filtered by one label; null for anything else
+ * (other orgs, sign-up, pull requests), which stays a GitHub link.
+ */
+function blts_wk_map( $url ) {
+	$url = html_entity_decode( (string) $url );
+	if ( ! preg_match( '~^https://github\.com/RuntimeRepublic/([A-Za-z0-9._-]+)(/[^?#]*)?(\?[^#]*)?~', $url, $m ) ) {
+		return null;
+	}
+	$repo = $m[1];
+	$rest = trim( $m[2] ?? '', '/' );
+	if ( '' === $rest ) {
+		return array( 'read', $repo, '' );
+	}
+	if ( preg_match( '~^(?:blob|tree)/[^/]+(?:/(.*))?$~', $rest, $b ) ) {
+		return array( 'read', $repo, rawurldecode( $b[1] ?? '' ) );
+	}
+	if ( 'issues' === $rest ) {
+		parse_str( ltrim( $m[3] ?? '', '?' ), $q );
+		$lab = '';
+		if ( ! empty( $q['labels'] ) ) {
+			$lab = (string) $q['labels'];
+		} elseif ( ! empty( $q['q'] ) && preg_match( '/label:("?)([A-Za-z0-9 ._-]+)\1/', (string) $q['q'], $l ) ) {
+			$lab = $l[2];
+		}
+		return '' !== $lab ? array( 'list', $repo, $lab ) : null;
+	}
+	return null;
+}
+
+/** A repo name and file path safe to pass to the GitHub API (no "..", no leading slash). */
+function blts_wk_clean( $repo, $path ) {
+	$repo = preg_replace( '/[^A-Za-z0-9._-]/', '', (string) $repo );
+	$path = trim( str_replace( '\\', '/', (string) $path ), '/' );
+	if ( '' === $repo || false !== strpos( $path, '..' ) || preg_match( '/[^A-Za-z0-9._\/ -]/', $path ) ) {
+		return null;
+	}
+	return array( $repo, $path );
+}
+
+/** Resolve a link found inside a rendered file (relative or absolute) against that file's folder. Returns a GitHub URL or ''. */
+function blts_wk_resolve( $href, $repo, $path ) {
+	$href = html_entity_decode( (string) $href );
+	if ( preg_match( '~^https?://|^mailto:|^#~i', $href ) ) {
+		return 0 === strpos( $href, 'https://github.com/RuntimeRepublic/' ) ? $href : '';
+	}
+	$dir  = false === strpos( $path, '/' ) ? '' : substr( $path, 0, strrpos( $path, '/' ) );
+	$href = preg_replace( '/[?#].*$/', '', $href );
+	$parts = array();
+	foreach ( explode( '/', ( 0 === strpos( $href, '/' ) ? '' : $dir . '/' ) . $href ) as $seg ) {
+		if ( '' === $seg || '.' === $seg ) {
+			continue;
+		}
+		if ( '..' === $seg ) {
+			array_pop( $parts );
+			continue;
+		}
+		$parts[] = $seg;
+	}
+	return 'https://github.com/RuntimeRepublic/' . $repo . '/blob/main/' . implode( '/', $parts );
+}
+
+/** Weekly action vote: proposals are comments starting "Action:", ranked by thumbs-up. Returns list of array( text, votes, id ). */
+function blts_wk_actions( $comments ) {
+	$out = array();
+	foreach ( (array) $comments as $c ) {
+		$body = trim( (string) ( $c['body'] ?? '' ) );
+		if ( preg_match( '/^Action:\s*(.+)/is', $body, $m ) ) {
+			$out[] = array( 'text' => trim( strtok( $m[1], "\n" ) ), 'votes' => (int) ( $c['reactions']['+1'] ?? 0 ), 'id' => (int) ( $c['id'] ?? 0 ) );
+		}
+	}
+	usort( $out, function ( $a, $b ) {
+		return $b['votes'] <=> $a['votes'];
+	} );
+	return $out;
+}

@@ -55,7 +55,7 @@ function blts_header_items() {
 	}
 	foreach ( $kids as $k ) {
 		if ( isset( $tops[ $k->menu_item_parent ] ) ) {
-			$tops[ $k->menu_item_parent ]['kids'][] = array( 'title' => $k->title, 'url' => $k->url );
+			$tops[ $k->menu_item_parent ]['kids'][] = array( 'title' => $k->title, 'url' => apply_filters( 'blts_header_kid_url', $k->url ) ); // 0.71.0: GitHub links open as site panels
 		}
 	}
 	return array_values( $tops );
@@ -215,7 +215,7 @@ function blts_teams_panel( $it ) {
 	}
 	$h     .= '<div class="rrfoot">';
 	foreach ( $foot as $k ) {
-		$h .= '<a href="' . esc_url( $k['url'] ) . '">' . esc_html( $k['title'] ) . '</a>';
+		$h .= '<a href="' . esc_url( apply_filters( 'blts_header_kid_url', $k['url'] ) ) . '">' . esc_html( $k['title'] ) . '</a>';
 	}
 	return $h . '</div></div>';
 }
