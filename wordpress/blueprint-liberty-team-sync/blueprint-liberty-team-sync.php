@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Blueprint Liberty Team Sync
  * Description: National team registry. Reads the Team-Registry feed from GitHub (data/registry.json), creates each team's private BuddyPress group, and copies its members from GitHub. Shows onboarding, a GitHub work log and a county map by call sign to signed-in members; the public sees counts only. The site is read-only: the work happens in GitHub and AI.
- * Version: 0.60.0
+ * Version: 0.61.0
  * Author: Lean Office Pro LLC for Runtime Republic
  * Requires Plugins: buddypress
  * License: GPL-2.0-or-later
@@ -1569,6 +1569,7 @@ function blts_team_page_html( $team, $teams ) {
 		'drafts'   => array( 'Drafts', function_exists( 'blts_drafts_tab_html' ) ? blts_drafts_tab_html( $team ) : '' ), // 0.57.0
 		'vote'     => array( 'Vote', function_exists( 'blts_vote_tab_html' ) ? blts_vote_tab_html( $team ) : '' ), // 0.55.0
 		'news'     => array( 'News', blts_events_html( blts_filter_events( $ev, array( 'news' ) ), 15 ) . blts_prompt_box( 'news-item.md', 'Post a newspaper item' ) ),
+		'newsletter' => array( 'Newsletter', function_exists( 'blts_nl_tab_html' ) ? blts_nl_tab_html( $team ) : '' ), // 0.61.0
 		'calendar' => array( 'Calendar', blts_calendar_html( $x ) . blts_prompt_box( 'calendar-date.md', 'Add a calendar date' ) ),
 		'log'      => array( 'Log', blts_events_html( blts_log_events( $ev, $x['work'] ?? array() ), 40 ) . blts_prompt_box( 'first-job.md', 'New here? Do your first job (15 minutes)' ) . blts_prompt_box( 'my-week.md', 'See what counts this week and log it' ) ),
 	);
@@ -1584,7 +1585,7 @@ function blts_team_page_html( $team, $teams ) {
 		$h    .= '<div class="panel" id="' . esc_attr( $id . '-' . $k ) . '"' . ( $first ? '' : ' hidden' ) . '>' . $t[1] . '</div>';
 		$first = false;
 	}
-	$h .= '<p class="muted">Updated ' . esc_html( (string) ( $a['updated'] ?? '' ) ) . ' from <a href="' . esc_url( 'https://github.com/' . $team['repo'] ) . '" target="_blank" rel="noopener">GitHub</a>. The work happens there and in your AI; this page is read-only.</p>';
+	$h .= '<p class="muted">Updated ' . esc_html( (string) ( $a['updated'] ?? '' ) ) . ' from <a href="' . esc_url( 'https://github.com/' . $team['repo'] ) . '" target="_blank" rel="noopener">GitHub</a>. Vote, comment on drafts and approve the newsletter right here; the rest of the work happens on GitHub and in your AI.</p>';
 	$h .= blts_refresh_button( $team['slug'] ) . '</div>';
 	// Each tab has its own address, such as .../#log, so an AI or a teammate can link straight to it (0.42.0, from PR #43).
 	$h .= '<script>(function(){var c=document.querySelector(".teamtabs");if(!c)return;var id=' . wp_json_encode( $id . '-' ) . ',T=[].slice.call(c.querySelectorAll(".iconbar .tab")),F=c.querySelectorAll("form"),f=F[F.length-1];'
@@ -2054,4 +2055,5 @@ require_once __DIR__ . "/includes/watchtab.php"; // 0.50.0: Watch tab on team pa
 require_once __DIR__ . "/includes/ghapp.php"; // 0.58.0: GitHub App sign-in (Blueprint Liberty Bot)
 require_once __DIR__ . "/includes/drafts.php"; // 0.57.0: Drafts tab (team repo, one PR per draft)
 require_once __DIR__ . "/includes/votes.php"; // 0.55.0: Vote tab (site buttons or GitHub reactions)
+require_once __DIR__ . "/includes/newsletter.php"; // 0.61.0: team newsletter (combined member email)
 require_once __DIR__ . "/includes/districts.php"; // 0.54.0: My Districts panel and reminder bar
