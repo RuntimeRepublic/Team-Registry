@@ -148,13 +148,13 @@ function blts_rs_types() {
 
 function blts_rs_form() {
 	$ok = isset( $_GET['rs'] ) && 'ok' === sanitize_key( wp_unslash( $_GET['rs'] ) ); // phpcs:ignore WordPress.Security.NonceVerification -- display only
-	$h  = '<div class="card op" id="research" style="padding:16px;margin-top:16px"><h2 style="font:700 19px Georgia,serif;color:#1B2A4A">Research an office</h2>'
+	$h  = blts_op_css() . '<div class="op" id="research" style="margin-top:16px"><div class="op-pane on"><h2>Research an office</h2>'
 		. '<p>Every office holder page is researched by a member to one standard, from official sources, and credited in the lower right ("Researched by Longbow"). It is refreshed each session. Members research the offices on their own ballot, or ask for one to be researched.</p>';
 	if ( $ok ) {
-		return $h . '<p><b>&#10004; Request received.</b> We\'ll reply by email with what it takes and when it can be done.</p></div>';
+		return $h . '<p><b>&#10004; Request received.</b> We\'ll reply by email with what it takes and when it can be done.</p></div></div>';
 	}
 	if ( ! is_user_logged_in() ) {
-		return $h . '<p class="muted">Members sign in to request research. <a href="' . esc_url( home_url( '/first-job/' ) ) . '">Join</a>.</p></div>';
+		return $h . '<p class="muted">Members sign in to request research. <a href="' . esc_url( home_url( '/first-job/' ) ) . '">Join</a>.</p></div></div>';
 	}
 	$opt = '';
 	foreach ( blts_rs_types() as $k => $l ) {
@@ -165,7 +165,7 @@ function blts_rs_form() {
 		. '<label for="rs-office">Which office (title and place, for example "Sedgwick County Commission, District 3")</label><input id="rs-office" name="office" maxlength="120" required>'
 		. '<label for="rs-need">Needed by (optional)</label><input id="rs-need" name="need" type="date">'
 		. '<p class="muted">Price and delivery time are not set yet; we reply before any work starts. No payment is taken here.</p>'
-		. '<p><button class="op-btn" type="submit">Request research</button></p></form></div>';
+		. '<p><button class="op-btn" type="submit">Request research</button></p></form></div></div>';
 }
 
 add_action( 'admin_post_blts_rs', function () {

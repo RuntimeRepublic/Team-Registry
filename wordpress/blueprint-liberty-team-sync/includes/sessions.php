@@ -244,7 +244,7 @@ function blts_ss_groups( $s ) {
 }
 
 function blts_ss_css() {
-	return '<style>.ss-hist{background:#eef1f6;border:1px solid #dcdfe5;padding:8px 12px;margin:0}.ss-f{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}.ss-f button{border:1px solid #1B2A4A;background:#fff;color:#1B2A4A;border-radius:14px;padding:4px 12px;font:600 13px Arial,sans-serif;cursor:pointer}.ss-f button.on{background:#1B2A4A;color:#fff}'
+	return '<style>.ss-hist{background:#eef1f6;border:1px solid #dcdfe5;padding:8px 12px;margin:0}.ss-f{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}.ss-f button:hover{background:#C3D5EE}.ss-f button{border:1px solid #1B2A4A;background:#DCE7F5;color:#1B2A4A;border-radius:14px;padding:4px 12px;font:600 13px Arial,sans-serif;cursor:pointer}.ss-f button.on,.ss-f button.on:hover{background:#1B2A4A;color:#fff}'
 		. '.ss-foot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.op-credit{font-style:italic;margin-left:auto;text-align:right}</style>';
 }
 
