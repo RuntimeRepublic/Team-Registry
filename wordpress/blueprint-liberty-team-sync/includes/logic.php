@@ -2336,7 +2336,7 @@ function blts_wr_problems( $f ) {
 function blts_wr_body( $f, $callsign, $ai, $login ) {
 	$items = trim( str_replace( "\r", '', (string) ( $f['items'] ?? '' ) ) );
 	return "### Office ID\n\n" . $f['office'] . "\n\n### Report date\n\n" . $f['date'] . "\n\n### Your call sign\n\n" . $callsign
-		. "\n\n### Your AI\n\n" . $ai . "\n\n### Items\n\n" . ( '' !== $items ? $items : '_No response_' ) . "\n\n### Summary\n\n" . trim( (string) $f['summary'] )
+		. "\n\n### Your AI\n\n" . $ai . "\n\n### How often your robot runs\n\n" . ( 'Daily' === ( $f['cadence'] ?? '' ) ? 'Daily' : 'Weekly' ) . "\n\n### Items\n\n" . ( '' !== $items ? $items : '_No response_' ) . "\n\n### Summary\n\n" . trim( (string) $f['summary'] )
 		. "\n\n---\nFiled on BlueprintLiberty.com for " . $callsign . ".\nGitHub login: " . ( '' !== $login ? $login : 'none' ) . "\nA **different** team member: open each link, then comment `/verify`.";
 }
 
@@ -2756,4 +2756,31 @@ function blts_sf_share( $url, $title ) {
 /** A call sign as it may appear in a feed address: letters, digits, dash and underscore, 2 to 30 long. */
 function blts_sf_cs_ok( $cs ) {
 	return (bool) preg_match( '/^[A-Za-z0-9_-]{2,30}$/', (string) $cs );
+}
+
+/* ---------- 0.82.4 Portrait from the site (James, 2027-01-01) ---------- */
+
+/** Problems with a pasted portrait address (empty list = OK). Same rule as Team America's office updates. */
+function blts_ou_photo_problems( $url ) {
+	$p    = array();
+	$host = strtolower( (string) parse_url( (string) $url, PHP_URL_HOST ) );
+	$ok   = false;
+	foreach ( array( 'bioguide.congress.gov', 'house.gov', 'senate.gov' ) as $h ) {
+		if ( $host === $h || substr( $host, -strlen( '.' . $h ) ) === '.' . $h ) {
+			$ok = true;
+		}
+	}
+	if ( 0 !== strpos( (string) $url, 'https://' ) || ! $ok || ! preg_match( '/\.(jpe?g|png)$/i', (string) parse_url( (string) $url, PHP_URL_PATH ) ) ) {
+		$p[] = 'Portrait must be an https .jpg or .png link on bioguide.congress.gov, house.gov or senate.gov.';
+	}
+	return $p;
+}
+
+/** The Office update issue body, matching Team America's form so its bot reads it the same way. */
+function blts_ou_photo_body( $seat, $url, $source, $cs, $team, $login ) {
+	$team = trim( (string) $team );
+	return "### Seat ID\n\n" . $seat . "\n\n### What to update\n\nOfficial portrait\n\n### New value\n\n" . $url
+		. "\n\n### Date (candidates and events)\n\n_No response_\n\n### Your call sign\n\n" . $cs . "\n\n### Your team\n\n" . ( '' !== $team ? $team : '_No response_' )
+		. "\n\n### Official source link\n\n" . $source
+		. "\n\n---\nFiled on BlueprintLiberty.com for " . $cs . ".\nGitHub login: " . ( '' !== $login ? $login : 'none' ) . "\nA **different** team member: open the source link, check the photo matches, then comment `/verify`.";
 }

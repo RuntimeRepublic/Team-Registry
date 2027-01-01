@@ -395,7 +395,7 @@ function blts_op_money( $o ) {
 
 function blts_op_css() {
 	return '<style>.op{background:#fff;border:1px solid #dcdfe5;border-radius:6px;overflow:hidden;color:#111}.op-hd{background:#1B2A4A;color:#fff;display:flex;gap:16px;padding:16px;border-bottom:4px solid #D4A017;align-items:center;flex-wrap:wrap}'
-		. '.op-photo{width:96px;height:120px;object-fit:cover;border:2px solid #D4A017;background:#2c3d63;flex:none}.op-nophoto{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;font-size:11px;color:#cfd6e4;padding:6px;position:relative}.op-fig{margin:0;flex:none;display:flex;flex-direction:column;align-items:center;gap:4px}.op-ph-by{font-size:10.5px;color:#cfd6e4;max-width:120px;text-align:center;line-height:1.25}.op-ph-a{color:#F3D98B;font-weight:700;text-decoration:underline}.op-ph-help summary{cursor:pointer;border:1px solid #D4A017;border-radius:4px;padding:1px 8px;color:#fff;list-style:none}.op-ph-help summary::-webkit-details-marker{display:none}.op-ph-help[open]>div{position:absolute;left:0;top:100%;margin-top:6px;z-index:5;width:280px;background:#fff;color:#1B2A4A;border:2px solid #D4A017;border-radius:6px;padding:10px 12px;text-align:left;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.25)}.op-ph-help ol{margin:6px 0 6px 18px;padding:0}.op-ph-help a{color:#1B2A4A;text-decoration:underline}.op-ph-n{font-size:12px;color:#4a5570}'
+		. '.op-photo{width:96px;height:120px;object-fit:cover;border:2px solid #D4A017;background:#2c3d63;flex:none}.op-nophoto{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;font-size:11px;color:#cfd6e4;padding:6px;position:relative}.op-fig{margin:0;flex:none;display:flex;flex-direction:column;align-items:center;gap:4px}.op-ph-by{font-size:10.5px;color:#cfd6e4;max-width:120px;text-align:center;line-height:1.25}.op-ph-a{color:#F3D98B;font-weight:700;text-decoration:underline}.op-ph-help summary{cursor:pointer;border:1px solid #D4A017;border-radius:4px;padding:1px 8px;color:#fff;list-style:none}.op-ph-help summary::-webkit-details-marker{display:none}.op-ph-help[open]>div{position:absolute;left:0;top:100%;margin-top:6px;z-index:5;width:300px;background:#fff;color:#1B2A4A;border:2px solid #D4A017;border-radius:6px;padding:10px 12px;text-align:left;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.25)}.op-ph-help label{display:block;font-weight:700;margin-top:6px}.op-ph-help input{width:100%;box-sizing:border-box;padding:5px 6px;border:1px solid #9aa6bd;border-radius:4px;font-size:13px}.op-ph-help .op-btn{margin-top:8px}.op-ph-m{font-weight:700;margin:0 0 6px}.op-ph-w{font-size:10.5px;color:#F3D98B}.op-ph-help ol{margin:6px 0 6px 18px;padding:0}.op-ph-help a{color:#1B2A4A;text-decoration:underline}.op-ph-n{font-size:12px;color:#4a5570}'
 		. '.op-k{color:#D4A017;font:700 11px Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase}.op-hd h1{color:#fff;margin:4px 0;font:700 26px Georgia,"Times New Roman",serif}.op-sub{color:#dfe5ef;font-size:14px}.op-pills{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.op-pill{border:1px solid #6d7ea3;border-radius:12px;padding:2px 9px;font-size:12px;color:#fff}'
 		. '.op-tabs{display:flex;overflow-x:auto;border-bottom:1px solid #dcdfe5;background:#fff}.op-tabs button{flex:none;border:0;background:none;padding:11px 13px;font:600 14px Arial,sans-serif;color:#555;cursor:pointer;border-bottom:3px solid transparent;border-radius:0}.op-tabs button.on{color:#1B2A4A;border-bottom-color:#D4A017}'
 		. '.op-pane{display:none;padding:16px}.op-pane.on{display:block}.op-pane h2{font:700 19px Georgia,serif;color:#1B2A4A;margin:0 0 8px}.op-pane h3{font:700 16px Georgia,serif;color:#1B2A4A;margin:14px 0 6px}.op .muted{color:#555;font-size:13px}'
@@ -423,20 +423,70 @@ function blts_op_js() {
 }
 
 /**
- * 0.82.1: an empty portrait box links to where the official portrait is (bioguide.congress.gov) and has a Help button
- * with the steps to add it, until a portrait link is on file (James, 2027-01-01).
+ * 0.82.1 / 0.82.4: an empty portrait box. "Find the portrait" opens a small panel: open the official page, paste the
+ * image address, Submit. The site files an Office update in Team America signed with the member's call sign and team;
+ * a different member verifies it, and both are credited under the portrait (James, 2027-01-01).
  */
 function blts_op_nophoto( $id, $o ) {
 	$src  = blts_op_photo_source( $o );
-	$form = 'https://github.com/' . ( defined( 'BLTS_WR_REPO' ) ? BLTS_WR_REPO : 'RuntimeRepublic/Team-America' ) . '/issues/new?template=office-update.yml&title=' . rawurlencode( 'OFFICE: ' . $id . ' portrait' );
-	return '<div class="op-photo op-nophoto"><span>Official portrait not added yet</span>'
-		. '<a class="op-ph-a" href="' . esc_url( $src ) . '" target="_blank" rel="noopener">Find the portrait</a>'
-		. '<details class="op-ph-help"><summary>Help</summary><div><b>Add the official portrait</b><ol>'
-		. '<li>Open <a href="' . esc_url( $src ) . '" target="_blank" rel="noopener">the official page</a> for this office.</li>'
-		. '<li>Right-click the photo and choose <i>Copy image address</i>. Official sources only: bioguide.congress.gov, house.gov or senate.gov.</li>'
-		. '<li>File an <a href="' . esc_url( $form ) . '" target="_blank" rel="noopener">Office update</a>: pick <i>Official portrait</i>, paste the address, and give your call sign and team. A different member checks it with /verify, and you and your team are credited under the portrait.</li>'
-		. '</ol><span class="op-ph-n">No GitHub account? Send the address through <a href="' . esc_url( home_url( '/office/' ) ) . '">Research an office</a>; a site form is coming.</span></div></details></div>';
+	$wait = get_transient( 'blts_ou_pending_' . $id );
+	$h    = '<div class="op-photo op-nophoto"><span>Official portrait not added yet</span>';
+	if ( is_array( $wait ) ) {
+		return $h . '<span class="op-ph-w">Sent by ' . esc_html( $wait['cs'] ?? '' ) . '. Waiting for a second member to check it.</span></div>';
+	}
+	$h .= '<details class="op-ph-help" id="portrait"' . ( isset( $_GET['ou'] ) ? ' open' : '' ) . '><summary>Find the portrait</summary><div>'; // phpcs:ignore WordPress.Security.NonceVerification
+	$msg = array( 'ok' => '&#10004; Sent. A different team member checks it next; you both get credit.', 'bad' => 'That link isn\'t an official portrait. Copy the image address of the photo itself (it ends in .jpg or .png).', 'fail' => 'It couldn\'t be sent just now. Please try again later.' )[ sanitize_key( $_GET['ou'] ?? '' ) ] ?? ''; // phpcs:ignore WordPress.Security.NonceVerification
+	if ( '' !== $msg ) {
+		$h .= '<p class="op-ph-m">' . $msg . '</p>';
+	}
+	$h .= '<ol><li><a href="' . esc_url( $src ) . '" target="_blank" rel="noopener">Open the official page</a> (it opens in a new tab).</li>'
+		. '<li>Right-click the photo and choose <i>Copy image address</i>.</li><li>Paste it here and press Submit.</li></ol>';
+	if ( ! is_user_logged_in() ) {
+		return $h . '<p class="op-ph-n"><a href="' . esc_url( wp_login_url( blts_op_url( $id ) . '#portrait' ) ) . '">Sign in</a> to add it. Members get credit for what they find.</p></div></details></div>';
+	}
+	$h .= '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">' . wp_nonce_field( 'blts_ou_photo', '_wpnonce', true, false )
+		. '<input type="hidden" name="action" value="blts_ou_photo"><input type="hidden" name="seat" value="' . esc_attr( $id ) . '">'
+		. '<label for="ou-url">Image address</label><input id="ou-url" name="url" type="url" required placeholder="https://bioguide.congress.gov/photo/....jpg">'
+		. '<label for="ou-team">Your team</label><input id="ou-team" name="team" maxlength="60" value="Team America">'
+		. '<button type="submit" class="op-btn">Submit</button></form>'
+		. '<p class="op-ph-n">A different team member checks it before it goes live. You and the checker are both credited under the portrait.</p></div></details></div>';
+	return $h;
 }
+
+add_action( 'admin_post_blts_ou_photo', function () {
+	if ( ! is_user_logged_in() || ! check_admin_referer( 'blts_ou_photo' ) ) {
+		wp_die( 'Please sign in.' );
+	}
+	$uid  = get_current_user_id();
+	$seat = sanitize_key( wp_unslash( $_POST['seat'] ?? '' ) );
+	$url  = esc_url_raw( trim( (string) wp_unslash( $_POST['url'] ?? '' ) ) );
+	$team = sanitize_text_field( wp_unslash( $_POST['team'] ?? '' ) );
+	$offs = blts_op_offices();
+	if ( ! isset( $offs[ $seat ] ) ) {
+		wp_safe_redirect( home_url( '/office/' ) );
+		exit;
+	}
+	$back = blts_op_url( $seat );
+	if ( blts_ou_photo_problems( $url ) ) {
+		wp_safe_redirect( add_query_arg( 'ou', 'bad', $back ) . '#portrait' );
+		exit;
+	}
+	$cs    = function_exists( 'blts_label_callsign' ) ? (string) blts_label_callsign( $uid ) : '';
+	$cs    = preg_match( '/^[A-Za-z0-9]{3,20}$/', $cs ) ? $cs : 'Member' . $uid;
+	$login = ( function_exists( 'xprofile_get_field_data' ) && function_exists( 'blts_github_login' ) ) ? (string) blts_github_login( (string) xprofile_get_field_data( BLTS_FIELD_NAME, $uid ) ) : '';
+	$r     = blts_vote_api( 'POST', '/repos/' . ( defined( 'BLTS_WR_REPO' ) ? BLTS_WR_REPO : 'RuntimeRepublic/Team-America' ) . '/issues', array(
+		'title'  => 'OFFICE: ' . $seat . ' Official portrait',
+		'body'   => blts_ou_photo_body( $seat, $url, blts_op_photo_source( $offs[ $seat ] ), $cs, $team, $login ),
+		'labels' => array( 'office-update', 'unverified' ),
+	) );
+	if ( 201 !== (int) $r['code'] ) {
+		wp_safe_redirect( add_query_arg( 'ou', 'fail', $back ) . '#portrait' );
+		exit;
+	}
+	set_transient( 'blts_ou_pending_' . $seat, array( 'cs' => $cs ), 14 * DAY_IN_SECONDS );
+	wp_safe_redirect( add_query_arg( 'ou', 'ok', $back ) . '#portrait' );
+	exit;
+} );
 
 /** Where the official portrait lives: the member's bioguide page when the ID is on file, else bioguide search, else the office website. */
 function blts_op_photo_source( $o ) {
@@ -456,6 +506,15 @@ function blts_op_photo_credit( $o ) {
 	if ( '' === $m ) {
 		return '';
 	}
-	$t = trim( (string) ( $b['team'] ?? '' ) );
-	return '<figcaption class="op-ph-by">Found by ' . esc_html( $m ) . ( '' !== $t ? ' &middot; ' . esc_html( $t ) : '' ) . '</figcaption>';
+	$t  = trim( (string) ( $b['team'] ?? '' ) );
+	$v  = (string) ( $b['verified_by'] ?? '' );
+	$vc = '';
+	if ( '' !== $v && function_exists( 'blts_callsign_map' ) ) { // the checker's GitHub login, shown as their call sign
+		foreach ( blts_callsign_map() as $lg => $c ) {
+			if ( 0 === strcasecmp( (string) $lg, $v ) ) {
+				$vc = (string) $c;
+			}
+		}
+	}
+	return '<figcaption class="op-ph-by">Found by ' . esc_html( $m ) . ( '' !== $t ? ' &middot; ' . esc_html( $t ) : '' ) . ( '' !== $vc ? '<br>Checked by ' . esc_html( $vc ) : '' ) . '</figcaption>';
 }

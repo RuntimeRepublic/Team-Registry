@@ -83,9 +83,10 @@ function blts_wr_form( $office ) {
 	}
 	return $h . '<form class="op-form" method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">'
 		. wp_nonce_field( 'blts_wr', '_wpnonce', true, false ) . '<input type="hidden" name="action" value="blts_wr"><input type="hidden" name="office" value="' . esc_attr( $office ) . '">'
-		. '<p class="muted">Paste what your Watcher AI gave you. Open every link first: you answer for the report. Official .gov links only. A quiet day is still a report: leave Items empty and write "No change."</p>'
+		. '<p class="muted">Paste what your Watcher AI gave you. Open every link first: you answer for the report. Official .gov links only. A quiet week (or day) is still a report: leave Items empty and write "No change."</p>'
 		. '<label for="wr-date">Report date</label><input id="wr-date" name="date" type="date" required value="' . esc_attr( $v['date'] ?? wp_date( 'Y-m-d', null, new DateTimeZone( 'America/Chicago' ) ) ) . '">'
 		. '<label for="wr-ai">Your AI</label><select id="wr-ai" name="ai">' . $opt . '</select>'
+		. '<label for="wr-cad">How often your robot runs</label><select id="wr-cad" name="cadence"><option' . selected( $v['cadence'] ?? 'Weekly', 'Weekly', false ) . '>Weekly</option><option' . selected( $v['cadence'] ?? 'Weekly', 'Daily', false ) . '>Daily</option></select>'
 		. '<label for="wr-items">Items (one per line: date | what happened | official link | signal)</label><textarea id="wr-items" name="items" rows="5" placeholder="2027-01-05 | Rep. Estes posted a statement on the House rules package | https://estes.house.gov/media/press-releases | watch">' . esc_textarea( $v['items'] ?? '' ) . '</textarea>'
 		. '<div class="muted">Signals: progress (toward H.R. 25), setback (away from it), watch (no change), action (members should act now). Add " | unverified" at the end if you could not confirm it.</div>'
 		. '<label for="wr-sum">Summary (one line, 200 characters at most)</label><input id="wr-sum" name="summary" maxlength="200" required value="' . esc_attr( $v['summary'] ?? '' ) . '" placeholder="No change.">'
@@ -101,6 +102,7 @@ add_action( 'admin_post_blts_wr', function () {
 		'office'  => sanitize_key( wp_unslash( $_POST['office'] ?? '' ) ),
 		'date'    => sanitize_text_field( wp_unslash( $_POST['date'] ?? '' ) ),
 		'ai'      => sanitize_text_field( wp_unslash( $_POST['ai'] ?? '' ) ),
+		'cadence' => 'Daily' === ( $_POST['cadence'] ?? '' ) ? 'Daily' : 'Weekly', // the member's choice (0.82.3)
 		'items'   => sanitize_textarea_field( wp_unslash( $_POST['items'] ?? '' ) ),
 		'summary' => sanitize_text_field( wp_unslash( $_POST['summary'] ?? '' ) ),
 	);
