@@ -8,7 +8,9 @@
  * a different member checks and comments /verify, the bot opens a pull request, the Human Engineer merges it.
  * Members need no GitHub account. Call signs only.
  *
- * /office/ index: "Research an office" request. It emails the site admin; prices and payment are not set yet.
+ * /office/ index: "Research an office or local government" request. It emails the site admin; no payment is taken.
+ * 0.79.1 (James, 2027-01-01, product audit): research a county or local government is merged into this one product,
+ * $9.97 suggested per office or local government (not final until the product audit passes).
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -143,13 +145,13 @@ add_action( 'admin_post_blts_wr', function () {
 /* ---------- Research an office (request) ---------- */
 
 function blts_rs_types() {
-	return array( 'congress' => 'U.S. House or Senate', 'executive' => 'White House or a federal department', 'state-leg' => 'State legislator', 'state-exec' => 'Governor or statewide officer', 'county' => 'County office', 'city' => 'City office', 'school' => 'School board', 'other' => 'Other' );
+	return array( 'congress' => 'U.S. House or Senate', 'executive' => 'White House or a federal department', 'state-leg' => 'State legislator', 'state-exec' => 'Governor or statewide officer', 'county' => 'County office', 'city' => 'City office', 'school' => 'School board', 'local-gov' => 'A whole county, city or school district', 'other' => 'Other' );
 }
 
 function blts_rs_form() {
 	$ok = isset( $_GET['rs'] ) && 'ok' === sanitize_key( wp_unslash( $_GET['rs'] ) ); // phpcs:ignore WordPress.Security.NonceVerification -- display only
-	$h  = blts_op_css() . '<div class="op" id="research" style="margin-top:16px"><div class="op-pane on"><h2>Research an office</h2>'
-		. '<p>Every office holder page is researched by a member to one standard, from official sources, and credited in the lower right ("Researched by Longbow"). It is refreshed each session. Members research the offices on their own ballot, or ask for one to be researched.</p>';
+	$h  = blts_op_css() . '<div class="op" id="research" style="margin-top:16px"><div class="op-pane on"><h2>Research an office or local government</h2>'
+		. '<p>Every office holder page is researched by a member to one standard, from official sources, and credited in the lower right ("Researched by Longbow"). It is refreshed each session. Members research the offices on their own ballot, or ask for an office, or a whole county, city or school district, to be researched.</p>';
 	if ( $ok ) {
 		return $h . '<p><b>&#10004; Request received.</b> We\'ll reply by email with what it takes and when it can be done.</p></div></div>';
 	}
@@ -162,9 +164,9 @@ function blts_rs_form() {
 	}
 	return $h . '<form class="op-form" method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">' . wp_nonce_field( 'blts_rs', '_wpnonce', true, false ) . '<input type="hidden" name="action" value="blts_rs">'
 		. '<label for="rs-type">Kind of office</label><select id="rs-type" name="type">' . $opt . '</select>'
-		. '<label for="rs-office">Which office (title and place, for example "Sedgwick County Commission, District 3")</label><input id="rs-office" name="office" maxlength="120" required>'
+		. '<label for="rs-office">Which office or government (for example "Sedgwick County Commission, District 3" or "City of Maize")</label><input id="rs-office" name="office" maxlength="120" required>'
 		. '<label for="rs-need">Needed by (optional)</label><input id="rs-need" name="need" type="date">'
-		. '<p class="muted">Price and delivery time are not set yet; we reply before any work starts. No payment is taken here.</p>'
+		. '<p class="muted">About $9.97 per office or local government (not final yet). We reply with the price and delivery date before any work starts. No payment is taken here.</p>'
 		. '<p><button class="op-btn" type="submit">Request research</button></p></form></div></div>';
 }
 
@@ -186,7 +188,7 @@ add_action( 'admin_post_blts_rs', function () {
 	$list[] = array( 't' => time(), 'uid' => $uid, 'cs' => $cs, 'type' => $type, 'office' => $off, 'need' => $need );
 	update_option( 'blts_research_requests', array_slice( $list, -200 ), false );
 	$u = get_userdata( $uid );
-	wp_mail( get_option( 'admin_email' ), 'Research request: ' . $off, "Call sign: " . $cs . "\nKind: " . blts_rs_types()[ $type ] . "\nOffice: " . $off . "\nNeeded by: " . ( '' !== $need ? $need : 'not given' ) . "\nReply to: " . ( $u ? $u->user_email : '' ) . "\n\nPrice and delivery are not set yet. Reply before any work starts." );
+	wp_mail( get_option( 'admin_email' ), 'Research request: ' . $off, "Call sign: " . $cs . "\nKind: " . blts_rs_types()[ $type ] . "\nOffice: " . $off . "\nNeeded by: " . ( '' !== $need ? $need : 'not given' ) . "\nReply to: " . ( $u ? $u->user_email : '' ) . "\n\nSuggested price: $9.97 per office or local government (not final). Reply with price and delivery before any work starts." );
 	wp_safe_redirect( add_query_arg( 'rs', 'ok', blts_op_url() ) . '#research' );
 	exit;
 } );

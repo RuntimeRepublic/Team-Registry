@@ -237,6 +237,8 @@ Install: Plugins > Add New > Upload Plugin > choose blueprint-liberty-team-sync.
 
 0.66.0: AI-first letters (James, 2026-12-31). Step 4: the prompt has the member's AI interview them and make the two-page PDF with Team-America's make_letter.py (AIs that run Python) or LAYOUT.md (others), plus a backup block. c. Check your AI's PDF: the checklist from the back file; "My PDF passes" unlocks only when every line is checked; "Something's missing, or my AI can't make PDFs: use the website" opens the website letter maker (paste-back, now the backup). Step 5 (Log it) asks which AI helped, House or Senate, and the six bar numbers (team numbers pre-filled, or the ones from the website maker).
 
+0.79.1: Research a county or local government is merged into "Research an office or local government" on /office/ (new choice: a whole county, city or school district). The form shows about $9.97 per office or government, not final; no payment is taken.
+
 0.79.0: Product audit fixes. The members' shop no longer needs a verified GitHub name; any signed-in member can buy (GitHub-Free rule). First Job step 4 now says Member at Large is free ($2.97 suggested), with Join free and Chip in $2.97 buttons. Sponsor wording says monthly means a reminder and a new one-time payment, never an automatic charge (sponsor form, How it works, Concept and Lean Civics pages).
 
 0.78.1: The Act icon's panel now lists the Want Ads: up to 6 open ads (watchers, researchers, mappers, votes), then All Want Ads. Cached 10 minutes; Run now refreshes it.
