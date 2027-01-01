@@ -10,8 +10,8 @@
 
 1. **Join** BlueprintLiberty.com (free 30-day trial) and fill in My Districts. Your districts stay private (Only Me).
 2. **Make a Project** in your AI named "Watcher". Paste the block from [project-instructions.md](project-instructions.md) into its instructions. Setup for each AI: [Claude](claude.md), [ChatGPT](chatgpt.md), [Grok](grok.md).
-3. **Each day, say "Watch today"** in that Project. Your AI checks each office's official pages and writes the report. You read every item and open every link. You answer for the report, not the AI.
-4. **File it.** On BlueprintLiberty.com, open the Office Holder page, go to the **Watch log** tab, and paste your report into **File today's report**. (Or file a "Watch report" issue on GitHub in Team America if you use GitHub.)
+3. **Once a week, say "Watch this week"** in that Project. Your AI checks each office's official pages and writes the report. You read every item and open every link. You answer for the report, not the AI.
+4. **File it.** On BlueprintLiberty.com, open the Office Holder page, go to the **Watch log** tab, and paste your report into **File this week's report**. (Or file a "Watch report" issue on GitHub in Team America if you use GitHub.)
 5. **Check someone else's.** Open a teammate's report, open each link, and verify it. Two members on every report is what makes it trustworthy.
 
 A quiet day still gets a report: "No change." A missing report is what tells us an office went unwatched.
