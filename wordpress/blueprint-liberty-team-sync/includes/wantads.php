@@ -77,7 +77,7 @@ function blts_wa_ads( $st = '' ) {
 
 /**
  * 0.78.1 (James, 2027-01-01: "Under the Icon Act, we need to list the Want Ads"): the Want Ads part of the Act panel.
- * Up to 6 open ads, then "All Want Ads". Cached 10 minutes (a blts_watch_* transient, cleared by Run now).
+ * Up to 6 open ads, then "All Want Ads". Cached 10 minutes (cleared by Run now).
  */
 function blts_wa_act_html() {
 	$h = get_transient( 'blts_watch_wa_act' );
