@@ -439,4 +439,12 @@ check( 'front: tile shade steps', 0 === blts_fp_level( 0 ) && 1 === blts_fp_leve
 check( 'front: 51 tiles, no two in one square', 51 === count( blts_fp_tiles() ) && 51 === count( array_unique( array_map( 'json_encode', blts_fp_tiles() ) ) ) );
 check( 'front: place needs a real state; county is 5 digits or empty', array( 'KS', '20173' ) === blts_fp_place( 'ks', '20173' ) && array( 'TX', '' ) === blts_fp_place( 'TX', '12' ) && null === blts_fp_place( 'ZZ', '' ) && null === blts_fp_place( 'Kansas', '' ) );
 
+// 0.76.0 NBBF pages and Want Ads
+check( 'nbbf: code and name from the file name', array( '06', 'Cost and Value Model' ) === blts_nb_code( '06_Cost_and_Value_Model.md' ) && array( '00B', 'Signal and Non-Interference' ) === blts_nb_code( '00B_Signal_and_Non-Interference_Control.md' ) && array( '00', 'Control (the root)' ) === blts_nb_code( '00_Control.md' ) && null === blts_nb_code( 'manifest.txt' ) );
+$nb = blts_nb_parse( "---\ntitle: Cost and Value Model\nversion: v1.1.2\nstatus: canonical\n---\n\nNBBF 06\nintro line\n\n=====\nGOVERNING AUTHORITY\n=====\n\nThis CONTROL SHALL NOT:\n\n• Override CONTROL 00\n• Override another\n  CONTROL\n\n=====\nAUTHORITATIVE HOME\n=====\n\nThis CONTROL answers:\n\nWHAT COST AND VALUE ARE MEASURED?\n" );
+check( 'nbbf: front matter, question and sections', 'Cost and Value Model' === $nb[0]['title'] && 'v1.1.2' === $nb[0]['version'] && 'WHAT COST AND VALUE ARE MEASURED?' === $nb[0]['question'] && 3 === count( $nb[1] ) && 'Governing Authority' === $nb[1][1]['title'] && 'NBBF 06.1. Purpose' === blts_nb_parse( "=====\nNBBF 06.1. PURPOSE\n=====\n\ntext" )[1][0]['title'] );
+check( 'nbbf: bullets become a list, wrapped lines join, text is escaped', false !== strpos( $nb[1][1]['html'], '<li>Override another CONTROL</li>' ) && false === strpos( blts_nb_parse( "<b>x</b>" )[1][0]['html'], '<b>' ) );
+$ws = blts_wa_sort( array( array( 'k' => 'a', 'need' => 2 ), array( 'k' => 'b', 'need' => 0, 'filled' => true ), array( 'k' => 'c', 'need' => 9 ) ) );
+check( 'wantads: unfilled first, most needed first', 'c' === $ws[0]['k'] && 'a' === $ws[1]['k'] && 'b' === $ws[2]['k'] );
+
 exit( $fail ? 1 : 0 );
