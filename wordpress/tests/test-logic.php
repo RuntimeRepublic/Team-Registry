@@ -472,4 +472,8 @@ check( 'campaigns: five, numbered 1 to 5, each with a status', 5 === count( blts
 list( $cl, $ck ) = blts_cp_costs( 500 );
 check( 'campaigns: 500 pieces of postage = $130, printing pending', 130.0 === $ck && null === $cl[1][1] && 3 === count( $cl ) );
 check( 'campaigns: tally drops unknown ids', 2 === blts_cp_tally( array( 'r72', 'r72', 'nope', 'agcl-10-points' ) )['r72'] && 0 === blts_cp_tally( array() )['in-the-way'] );
+// 0.81.1 card backs
+defined( 'ABSPATH' ) || define( 'ABSPATH', __DIR__ . '/' );
+require_once __DIR__ . '/../blueprint-liberty-team-sync/includes/campaign-qr.php';
+check( 'campaigns: every campaign has a back heading and a QR for its own address', ! array_diff_key( blts_cp_defs(), blts_cp_qr_data() ) && ! array_filter( blts_cp_defs(), function ( $c ) { return empty( $c['back'] ); } ) && 'https://blueprintliberty.com/registry/hr25/' === blts_cp_qr_data()['six-bars-hr25'][0] && 'https://blueprintliberty.com/agcl/' === blts_cp_qr_data()['agcl-10-points'][0] );
 exit( $fail ? 1 : 0 );

@@ -69,7 +69,7 @@ function blts_cp_css() {
 		. '.cpv button:hover,.cpv a.cpl:hover{background:#C3D5EE}.cpc.mine .cpv button{background:#1B2A4A;color:#fff}.cpn{font-size:13px;color:#444}'
 		. '.cphow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.cphow div{border:1px solid #dcdfe5;border-radius:6px;padding:10px;font-size:14px}.cphow b{display:block;color:#1B2A4A}'
 		. '.cpcost{width:100%;border-collapse:collapse;font-size:15px}.cpcost td{border-bottom:1px solid #dcdfe5;padding:8px 6px}.cpcost td:last-child{text-align:right;white-space:nowrap}.cpcost tr.tot td{font-weight:700;border-top:2px solid #1B2A4A}'
-		. '.cpone{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}@media (max-width:720px){.cpone{grid-template-columns:1fr}}</style>';
+		. '.cpbk{aspect-ratio:9/6.25;background:#fff;color:#111;border:1px solid #dcdfe5;border-top:6px solid #D4A017;display:flex;flex-direction:column;font-size:12px;line-height:1.35}.cpbk1{flex-grow:1;display:flex;gap:4%;padding:5% 5.5% 2%}.cpbkl{width:56%;display:flex;flex-direction:column;gap:6px}.cpbkh{font:700 clamp(15px,2vw,20px)/1.1 Georgia,serif;color:#1B2A4A}.cpbkq{display:flex;gap:10px;align-items:center}.cpqr{width:42%;max-width:130px;height:auto;background:#fff;flex:none}.cpbkq b{color:#1B2A4A;white-space:nowrap}.cpbks{color:#333}.cpbkr{flex-grow:1;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-end}.cpind{border:1.5px solid #111;padding:4px 6px;font-size:9px;font-weight:700;text-align:center;line-height:1.3}.cpto{align-self:stretch;padding:0 0 18% 14%;font-weight:700;font-size:12.5px}.cpbkf{border-top:1px solid #dcdfe5;padding:2.5% 5.5%;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:10.5px;color:#333}.cpbkf b{color:#1B2A4A}@media (max-width:480px){.cpbkq b{font-size:10.5px}.cpind{font-size:7.5px;padding:3px 4px}.cpbkq{gap:6px}}.cpfb{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}.cpfb figure{margin:0}.cpfb figcaption{font-size:13px;color:#555;margin:0 0 6px}@media (max-width:720px){.cpfb{grid-template-columns:1fr}}.cpone{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}@media (max-width:720px){.cpone{grid-template-columns:1fr}}</style>';
 }
 
 function blts_cp_card( $id, $c ) {
@@ -87,6 +87,16 @@ function blts_cp_card( $id, $c ) {
 		$h .= '<span class="sm">' . esc_html( $l ) . '</span>';
 	}
 	return $h . '</div>';
+}
+
+/** 0.81.1: the back of a campaign's postcard: QR, printed link, EDDM postage block, "Local Postal Customer", sender lines. */
+function blts_cp_back( $id, $c ) {
+	$q    = function_exists( 'blts_cp_qr_data' ) ? ( blts_cp_qr_data()[ $id ] ?? null ) : null;
+	$show = $q ? preg_replace( '~^https?://~', '', rtrim( $q[0], '/' ) ) : '';
+	$qr   = $q ? '<svg role="img" aria-label="QR code to ' . esc_attr( $show ) . '" viewBox="-4 -4 ' . ( (int) $q[1] + 8 ) . ' ' . ( (int) $q[1] + 8 ) . '" class="cpqr"><path stroke="#1B2A4A" d="' . esc_attr( $q[2] ) . '"/></svg>' : '';
+	return '<div class="cpbk"><div class="cpbk1"><div class="cpbkl"><b class="cpbkh">' . esc_html( $c['back'] ?? 'Scan to learn more' ) . '</b><div class="cpbkq">' . $qr . '<span>Scan, or type:<br><b>' . esc_html( strtok( $show, '/' ) ) . '</b><br><b>/' . esc_html( (string) substr( $show, strlen( (string) strtok( $show, '/' ) ) + 1 ) ) . '</b></span></div>'
+		. '<span class="cpbks">Counts only. Names are never shown.</span></div><div class="cpbkr"><span class="cpind">PRSRT STD<br>ECRWSS<br>U.S. POSTAGE PAID<br>EDDM RETAIL</span><span class="cpto">Local Postal Customer</span></div></div>'
+		. '<div class="cpbkf"><span>Paid for by [buyer&rsquo;s name] &middot; Printed by Lean Office Pro LLC</span><b>BlueprintLiberty.com &middot; RuntimeRepublic.com</b></div></div>';
 }
 
 function blts_cp_vote_box( $id, $mine, $n, $more ) {
@@ -114,6 +124,8 @@ function blts_cp_index() {
 	$mine = (string) get_user_meta( get_current_user_id(), 'blts_cp_vote', true );
 	$h    = '<div class="fphd"><div class="fpk">Proof of Concept &middot; BlueprintLiberty.com</div><h1>Buy a Campaign: pick the first one</h1><div class="fpsub"><span>One campaign = an online registry of supporters plus 500 postcards to every home on the mail routes chosen. Vote for the card you&rsquo;d most like to see mailed first.</span></div></div>';
 	$h   .= '<div class="fpc">' . blts_fp_head( 'How a campaign works' ) . blts_cp_how() . '</div>';
+	$h   .= '<div class="fpc">' . blts_fp_head( 'The back of every card' ) . '<div class="cpfb"><figure><figcaption>Every campaign uses this back. Only the heading and the QR code change. This one shows campaign 4&rsquo;s QR code.</figcaption>' . blts_cp_back( 'six-bars-hr25', blts_cp_defs()['six-bars-hr25'] ) . '</figure>'
+		. '<div><p>No names, addresses or labels: the Post Office delivers one card to every home on the chosen routes (Every Door Direct Mail). The postage block prints in the top right, and &ldquo;Local Postal Customer&rdquo; goes where an address would.</p><p>Every card says who paid for it and who printed it.</p></div></div></div>';
 	$h   .= '<div class="fpc">' . blts_fp_head( 'The five campaigns' ) . '<p class="fpm">Members vote once and can change their vote any time. Totals only; no one sees who voted.</p><div class="cpg">';
 	foreach ( blts_cp_defs() as $id => $c ) {
 		$h .= '<div class="cpc' . ( $mine === $id ? ' mine' : '' ) . '">' . blts_cp_card( $id, $c ) . '<div class="cpb"><span class="t">' . (int) $c['n'] . '. ' . esc_html( $c['title'] ) . '</span><span class="m">QR goes to: ' . esc_html( $c['qr_words'] ) . '</span>'
@@ -133,9 +145,9 @@ function blts_cp_one( $id ) {
 	}
 	$rows .= '<tr><td>Card processing (Stripe, 2.9% + 30&cent; of the price)</td><td>added to the price</td></tr><tr class="tot"><td>Known so far (postage)</td><td>$' . number_format( $known, 2 ) . '</td></tr>';
 	$h  = '<div class="fphd"><div class="fpk">Campaign ' . (int) $c['n'] . ' of 5 &middot; Proof of Concept</div><h1>' . esc_html( $c['title'] ) . '</h1><div class="fpsub"><span><a style="color:#D4A017" href="' . esc_url( blts_cp_url() ) . '">&lsaquo; All five campaigns</a></span></div></div>';
-	$h .= '<div class="fpc"><div class="cpone"><div class="cpc' . ( $mine === $id ? ' mine' : '' ) . '">' . blts_cp_card( $id, $c ) . '<div class="cpb">' . blts_cp_vote_box( $id, $mine === $id, $t[ $id ], false ) . '</div></div>'
-		. '<div><h2>What it asks</h2><p>' . esc_html( $c['head'] ) . '. The back of the card carries a QR code to <a href="' . esc_url( home_url( $c['qr'] ) ) . '">' . esc_html( $c['qr_words'] ) . '</a>, with the link printed beside it, &ldquo;Paid for by&rdquo; the buyer, and &ldquo;Printed by Lean Office Pro LLC.&rdquo;</p>'
-		. '<p><span class="cpst ' . esc_attr( $c['status'] ) . '">' . ( 'ok' === $c['status'] ? '&#10004; Ready to mail once the product audit passes' : '&#9684; ' . esc_html( $c['needs'] ) ) . '</span></p></div></div></div>';
+	$h .= '<div class="fpc"><h2>What it asks</h2><p>' . esc_html( $c['head'] ) . '. The back of the card carries a QR code to <a href="' . esc_url( home_url( $c['qr'] ) ) . '">' . esc_html( $c['qr_words'] ) . '</a>, with the link printed beside it, &ldquo;Paid for by&rdquo; the buyer, and &ldquo;Printed by Lean Office Pro LLC.&rdquo;</p>'
+		. '<p><span class="cpst ' . esc_attr( $c['status'] ) . '">' . ( 'ok' === $c['status'] ? '&#10004; Ready to mail once the product audit passes' : '&#9684; ' . esc_html( $c['needs'] ) ) . '</span></p><div class="' . ( $mine === $id ? 'cpc mine' : 'cpc' ) . '" style="border:0;outline:0">' . blts_cp_vote_box( $id, $mine === $id, $t[ $id ], false ) . '</div></div>';
+	$h .= '<div class="fpc">' . blts_fp_head( 'The card, front and back' ) . '<div class="cpfb"><figure><figcaption>Front</figcaption><div class="cpc">' . blts_cp_card( $id, $c ) . '</div></figure><figure><figcaption>Back: scan the QR code to try it</figcaption>' . blts_cp_back( $id, $c ) . '</figure></div><p class="fpm">Actual size 9 by 6.25 inches. Shown here as a campaign would arrive in the mailbox.</p></div>';
 	$h .= '<div class="fpc">' . blts_fp_head( 'How this campaign works' ) . blts_cp_how() . '</div>';
 	$h .= '<div class="fpc">' . blts_fp_head( 'What 500 cards cost (estimate)' ) . '<table class="cpcost">' . $rows . '</table><p class="fpm">USPS prices checked January 1, 2027, and rechecked each January and July. Every payment is one-time; nothing is charged automatically. The full price is set after the printer&rsquo;s quote.</p></div>';
 	$steps = array( 'Members vote; the favorite goes first.', 'Product audit signed off (refund policy, test purchases, one-time Stripe price).', 'Legal check of the card and its &ldquo;Paid for by&rdquo; line.' );
@@ -189,3 +201,15 @@ add_action( 'admin_menu', function () {
 		echo '</table><p class="description">Admins can open the pages while they are off, to check them.</p></div>';
 	} );
 } );
+
+/** 0.81.1: short link for the AGCL card's QR code: /agcl/ goes to the AGCL pages (only when no page owns /agcl/). */
+add_action( 'template_redirect', function () {
+	if ( ! is_404() ) {
+		return;
+	}
+	$path = trim( (string) wp_parse_url( (string) ( $_SERVER['REQUEST_URI'] ?? '' ), PHP_URL_PATH ), '/' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+	if ( 'agcl' === $path ) {
+		wp_safe_redirect( home_url( '/category/structural-governance-framework/frameworks/the-gold-contract-for-american-liberty/' ), 301 );
+		exit;
+	}
+}, 5 );
