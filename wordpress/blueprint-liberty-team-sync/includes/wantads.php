@@ -75,6 +75,24 @@ function blts_wa_ads( $st = '' ) {
 	return blts_wa_sort( $ads );
 }
 
+/**
+ * 0.78.1 (James, 2027-01-01: "Under the Icon Act, we need to list the Want Ads"): the Want Ads part of the Act panel.
+ * Up to 6 open ads, then "All Want Ads". Cached 10 minutes (a blts_watch_* transient, cleared by Run now).
+ */
+function blts_wa_act_html() {
+	$h = get_transient( 'blts_watch_wa_act' );
+	if ( false !== $h ) {
+		return $h;
+	}
+	$li = '';
+	foreach ( array_slice( blts_wa_act_rows( blts_wa_ads() ), 0, 6 ) as $r ) {
+		$li .= '<li><a href="' . esc_url( $r[1] ) . '">' . esc_html( $r[0] ) . '</a></li>';
+	}
+	$h = '<div class="rrsub">Want Ads</div><ul>' . $li . '<li><a class="rrmore" href="' . esc_url( home_url( '/want-ads/' ) ) . '">All Want Ads</a></li></ul>';
+	set_transient( 'blts_watch_wa_act', $h, 10 * MINUTE_IN_SECONDS );
+	return $h;
+}
+
 function blts_wa_box( $a ) {
 	$filled = ! empty( $a['filled'] );
 	return '<div class="fpb fpwant' . ( $filled ? ' wafilled' : '' ) . '"><span class="fpt">' . esc_html( $filled ? 'Filled' : $a['kind'] ) . '</span><b>' . esc_html( $a['head'] ) . '</b>' . esc_html( $a['body'] )

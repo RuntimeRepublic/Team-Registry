@@ -237,6 +237,8 @@ Install: Plugins > Add New > Upload Plugin > choose blueprint-liberty-team-sync.
 
 0.66.0: AI-first letters (James, 2026-12-31). Step 4: the prompt has the member's AI interview them and make the two-page PDF with Team-America's make_letter.py (AIs that run Python) or LAYOUT.md (others), plus a backup block. c. Check your AI's PDF: the checklist from the back file; "My PDF passes" unlocks only when every line is checked; "Something's missing, or my AI can't make PDFs: use the website" opens the website letter maker (paste-back, now the backup). Step 5 (Log it) asks which AI helped, House or Senate, and the six bar numbers (team numbers pre-filled, or the ones from the website maker).
 
+0.78.1: The Act icon's panel now lists the Want Ads: up to 6 open ads (watchers, researchers, mappers, votes), then All Want Ads. Cached 10 minutes; Run now refreshes it.
+
 0.78.0: New site footer (Tools › Footer, off until ticked). It has a Join Us bar, four columns (The Plan, Topics, Take Part, About; stacked boxes on a phone) and a bottom strip: the motto, Facebook and X, "BlueprintLiberty.com · RuntimeRepublic.com", © Lean Office Pro LLC and the disclaimer. Pages not built yet (Registries, Sponsors, Privacy, Contact) show greyed with "soon". Untick to bring back the Elementor footer.
 
 0.77.3: Post Audit adds "Apply topic list": the approved topics for 87 posts (claude/Post-Topics-Proposal.md: 84 with no topic plus 3 fixes). It lists every change first and, after you confirm, adds each topic category. Nothing is removed.

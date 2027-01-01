@@ -2595,3 +2595,16 @@ function blts_ft_cols() {
 		),
 	);
 }
+
+/** 0.78.1: menu rows for the Act panel from Want Ads: open ads only, "WANTED: " dropped. array( words, url ). */
+function blts_wa_act_rows( $ads ) {
+	$out = array();
+	foreach ( (array) $ads as $a ) {
+		if ( ! empty( $a['filled'] ) || ( isset( $a['need'] ) && (int) $a['need'] < 1 ) ) {
+			continue;
+		}
+		$w     = preg_replace( '/^WANTED:\s*/i', '', (string) $a['head'] );
+		$out[] = array( ucfirst( $w ), (string) $a['url'] );
+	}
+	return $out;
+}
