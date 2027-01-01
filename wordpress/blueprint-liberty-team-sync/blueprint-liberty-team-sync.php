@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Blueprint Liberty Team Sync
  * Description: National team registry. Reads the Team-Registry feed from GitHub (data/registry.json), creates each team's private BuddyPress group, and copies its members from GitHub. Shows onboarding, a GitHub work log and a county map by call sign to signed-in members; the public sees counts only. The site is read-only: the work happens in GitHub and AI.
- * Version: 0.83.5
+ * Version: 0.83.6
  * Author: Lean Office Pro LLC for Runtime Republic
  * Requires Plugins: buddypress
  * License: GPL-2.0-or-later
@@ -599,12 +599,9 @@ function blts_sync_team( $gid, $team, $linked ) {
 			}
 		}
 	}
+	// 0.83.6 (James, 2027-01-01 (a)): the sync only adds. Members who joined on the website but aren't on the
+	// GitHub roster stay ("you don't have to go to GitHub"); a team admin can still remove someone by hand.
 	$removed = 0;
-	foreach ( $plan['remove'] as $uid ) {
-		if ( groups_remove_member( $uid, $gid ) || groups_leave_group( $gid, $uid ) ) {
-			$removed++;
-		}
-	}
 	return array(
 		'team' => $team['slug'], 'ok' => true, 'roster' => count( $roster ), 'added' => $added, 'removed' => $removed,
 		'seats' => $plan['after'], 'over_cap' => $plan['over_cap'], 'not_on_site' => $plan['unmatched'],
