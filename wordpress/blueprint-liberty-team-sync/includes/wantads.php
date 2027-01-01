@@ -93,7 +93,8 @@ function blts_wa_act_html() {
 	foreach ( array_slice( blts_wa_act_rows( blts_wa_ads() ), 0, 6 ) as $r ) {
 		$li .= '<li><a href="' . esc_url( $r[1] ) . '">' . esc_html( $r[0] ) . '</a></li>';
 	}
-	$h = '<div class="rrsub">Want Ads</div><ul>' . $li . '<li><a class="rrmore" href="' . esc_url( home_url( '/want-ads/' ) ) . '">All Want Ads</a></li></ul>';
+	$cp = function_exists( 'blts_cp_on' ) && blts_cp_on() ? '<ul><li><a class="rrmore" href="' . esc_url( blts_cp_url() ) . '">Campaigns: vote</a></li></ul>' : ''; // 0.81.0
+	$h  = $cp . '<div class="rrsub">Want Ads</div><ul>' . $li . '<li><a class="rrmore" href="' . esc_url( home_url( '/want-ads/' ) ) . '">All Want Ads</a></li></ul>';
 	set_transient( 'blts_watch_wa_act', $h, 10 * MINUTE_IN_SECONDS );
 	return $h;
 }
