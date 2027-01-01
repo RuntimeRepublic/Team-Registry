@@ -351,14 +351,30 @@
           }
         ],
         "counts": {
+          "other": 8,
           "letter-card": 2,
           "action-vote": 3,
-          "other": 6,
           "action-card": 2,
           "news": 2,
           "joined": 2
         },
         "events": [
+          {
+            "date": "2027-01-01",
+            "login": "blueprint-liberty-bot[bot]",
+            "type": "other",
+            "text": "Team issue opened",
+            "title": "OFFICE: ks-sen-c3 Official portrait",
+            "url": "https://github.com/RuntimeRepublic/Team-America/issues/70"
+          },
+          {
+            "date": "2027-01-01",
+            "login": null,
+            "type": "other",
+            "text": "Team issue closed",
+            "title": "OFFICE: ks-sen-c3 Official portrait",
+            "url": "https://github.com/RuntimeRepublic/Team-America/issues/70"
+          },
           {
             "date": "2026-12-31",
             "login": "jhodges07",
@@ -496,7 +512,7 @@
             "url": null
           }
         ],
-        "updated": "2026-12-31"
+        "updated": "2027-01-01"
       },
       "ideas": [],
       "work": []
