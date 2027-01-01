@@ -2339,3 +2339,39 @@ function blts_wr_body( $f, $callsign, $ai, $login ) {
 		. "\n\n### Your AI\n\n" . $ai . "\n\n### Items\n\n" . ( '' !== $items ? $items : '_No response_' ) . "\n\n### Summary\n\n" . trim( (string) $f['summary'] )
 		. "\n\n---\nFiled on BlueprintLiberty.com for " . $callsign . ".\nGitHub login: " . ( '' !== $login ? $login : 'none' ) . "\nA **different** team member: open each link, then comment `/verify`.";
 }
+
+/* ---------- 0.75.0 Newspaper front page (James, 2026-12-31: "Go - make it so") ---------- */
+
+/** A clean one-line teaser: no shortcodes, tags or web addresses, cut at a word boundary. */
+function blts_fp_teaser( $text, $max = 140 ) {
+	$t = preg_replace( '/\[[^\]]*\]/', ' ', (string) $text );
+	$t = preg_replace( '~https?://\S+~i', ' ', strip_tags( $t ) );
+	$t = trim( preg_replace( '/\s+/', ' ', html_entity_decode( $t, ENT_QUOTES, 'UTF-8' ) ) );
+	if ( strlen( $t ) <= $max ) {
+		return $t;
+	}
+	$cut = substr( $t, 0, $max );
+	$sp  = strrpos( $cut, ' ' );
+	return rtrim( false !== $sp ? substr( $cut, 0, $sp ) : $cut, ' ,.;:–-' ) . '…';
+}
+
+/** Shade step for the tile map: 0 none, 1 = 1–24, 2 = 25–99, 3 = 100 and up. */
+function blts_fp_level( $n ) {
+	$n = (int) $n;
+	return $n >= 100 ? 3 : ( $n >= 25 ? 2 : ( $n > 0 ? 1 : 0 ) );
+}
+
+/** Tile map layout: state code => array( row, column ), 8 rows by 12 columns. */
+function blts_fp_tiles() {
+	return array( 'AK' => array( 0, 0 ), 'ME' => array( 0, 11 ), 'WI' => array( 1, 6 ), 'VT' => array( 1, 10 ), 'NH' => array( 1, 11 ), 'WA' => array( 2, 1 ), 'ID' => array( 2, 2 ), 'MT' => array( 2, 3 ), 'ND' => array( 2, 4 ), 'MN' => array( 2, 5 ), 'IL' => array( 2, 6 ), 'MI' => array( 2, 7 ), 'NY' => array( 2, 9 ), 'MA' => array( 2, 10 ), 'OR' => array( 3, 1 ), 'NV' => array( 3, 2 ), 'WY' => array( 3, 3 ), 'SD' => array( 3, 4 ), 'IA' => array( 3, 5 ), 'IN' => array( 3, 6 ), 'OH' => array( 3, 7 ), 'PA' => array( 3, 8 ), 'NJ' => array( 3, 9 ), 'CT' => array( 3, 10 ), 'RI' => array( 3, 11 ), 'CA' => array( 4, 1 ), 'UT' => array( 4, 2 ), 'CO' => array( 4, 3 ), 'NE' => array( 4, 4 ), 'MO' => array( 4, 5 ), 'KY' => array( 4, 6 ), 'WV' => array( 4, 7 ), 'VA' => array( 4, 8 ), 'MD' => array( 4, 9 ), 'DE' => array( 4, 10 ), 'AZ' => array( 5, 2 ), 'NM' => array( 5, 3 ), 'KS' => array( 5, 4 ), 'AR' => array( 5, 5 ), 'TN' => array( 5, 6 ), 'NC' => array( 5, 7 ), 'SC' => array( 5, 8 ), 'DC' => array( 5, 9 ), 'OK' => array( 6, 4 ), 'LA' => array( 6, 5 ), 'MS' => array( 6, 6 ), 'AL' => array( 6, 7 ), 'GA' => array( 6, 8 ), 'HI' => array( 7, 0 ), 'TX' => array( 7, 4 ), 'FL' => array( 7, 9 ) );
+}
+
+/** Which place a request asks for: array( state code, 5-digit county FIPS or '' ), or null. */
+function blts_fp_place( $st, $fips ) {
+	$st = strtoupper( trim( (string) $st ) );
+	if ( ! preg_match( '/^[A-Z]{2}$/', $st ) || '' === blts_state_name( $st ) ) {
+		return null;
+	}
+	$fips = preg_replace( '/\D/', '', (string) $fips );
+	return array( $st, 5 === strlen( $fips ) ? $fips : '' );
+}
