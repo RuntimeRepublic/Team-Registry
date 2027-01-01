@@ -456,4 +456,7 @@ check( 'topics: several topics listed in order', array( 3, 4 ) === blts_pa_topic
 
 // 0.77.3 approved topic list
 check( 'topic list: 87 posts, every value a real topic', 87 === count( blts_pa_topic_plan() ) && ! array_diff( array_unique( blts_pa_topic_plan() ), range( 1, 10 ) ) && 'culture-church-moral-order' === blts_pa_topic_slug( 9 ) && '' === blts_pa_topic_slug( 11 ) );
+// 0.78.0 footer
+$ftc = blts_ft_cols();
+check( 'footer: four columns, ten topics, soon links have no path', array( 'The Plan', 'Topics', 'Take Part', 'About' ) === array_keys( $ftc ) && 10 === count( $ftc['Topics'] ) && '/category/topics/culture-church-moral-order/' === $ftc['Topics'][8][1] && '' === $ftc['Take Part'][3][1] && false === strpos( json_encode( $ftc ), 'github.io' ) );
 exit( $fail ? 1 : 0 );
