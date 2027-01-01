@@ -1,6 +1,6 @@
 <?php
 /**
- * Icon header for BlueprintLiberty.com: Plan · Learn · Map · Teams · Act · About Us · Me.
+ * Icon header for BlueprintLiberty.com: Plan · Learn · Map · Teams · Bill Watch · Act · About Us · Me.
  * Items come from the WordPress menu named "Icon Menu" (Appearance > Menus); Me is built here.
  * Tools > Team Sync sets it Off, Preview (site admins only) or On. When shown, it replaces the Elementor header.
  */
@@ -24,6 +24,7 @@ function blts_icon( $name ) {
 		'map'    => '<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
 		'teams'  => '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M14.5 14.3c.8-.2 1.6-.3 2.5-.3 2.5 0 4 1.8 4 4.5"/>',
 		'act'    => '<path d="M5 21V4m0 0h11l-2 4 2 4H5"/>',
+		'watch'  => '<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
 		'about'  => '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',
 		'me'     => '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/>',
 		'search' => '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
@@ -103,6 +104,9 @@ function blts_me_item() {
  */
 function blts_teams_panel( $it ) {
 	$teams = function_exists( 'blts_teams' ) ? blts_teams() : array();
+	$teams = array_filter( $teams, function ( $t ) {
+		return ! blts_is_legislative( $t ); // 0.73.0: legislative groups live under Bill Watch
+	} );
 	$uid   = get_current_user_id();
 	$url   = function ( $gid ) {
 		$g = function_exists( 'groups_get_group' ) ? groups_get_group( $gid ) : null;
@@ -205,7 +209,7 @@ function blts_teams_panel( $it ) {
 	// Footer row: the fixed links from the Icon Menu, plus how to start a team.
 	$foot = array();
 	foreach ( (array) $it['kids'] as $k ) {
-		if ( ! function_exists( 'blts_teams_tree' ) || ! preg_match( '/^Team (?!Registry)/i', $k['title'] ) ) {
+		if ( ( ! function_exists( 'blts_teams_tree' ) || ! preg_match( '/^Team (?!Registry)/i', $k['title'] ) ) && ! preg_match( '/\bWatch\b/', $k['title'] ) ) {
 			$foot[] = $k;
 		}
 	}
@@ -225,6 +229,15 @@ add_action( 'wp_body_open', function () {
 		return;
 	}
 	$items   = blts_header_items();
+	if ( function_exists( 'blts_watch_item' ) && ( $w = blts_watch_item() ) ) { // phpcs:ignore Generic.CodeAnalysis.AssignmentInCondition
+		$pos = count( $items );
+		foreach ( $items as $i => $x ) {
+			if ( 'teams' === $x['icon'] ) {
+				$pos = $i + 1; // 0.73.0: Bill Watch sits right after Teams
+			}
+		}
+		array_splice( $items, $pos, 0, array( $w ) );
+	}
 	if ( function_exists( 'blts_about_item' ) ) {
 		$items[] = blts_about_item(); // 0.69.0: About Us, just before Me
 	}
@@ -241,9 +254,11 @@ add_action( 'wp_body_open', function () {
 		}
 		$on   = untrailingslashit( $it['url'] ) === untrailingslashit( $here ) ? ' on' : '';
 		$grid = 'plan' === $it['icon'] ? ' grid' : '';
-		$h   .= '<li class="rri' . $on . ( ( $it['kids'] || 'teams' === $it['icon'] || $is_map ) ? ' has' : '' ) . '"><a href="' . esc_url( $it['url'] ) . '" class="rrtop"' . ( ( $it['kids'] || 'teams' === $it['icon'] || $is_map ) ? ' aria-haspopup="true" aria-expanded="false"' : '' ) . '>' . blts_icon( $it['icon'] ) . '<span>' . esc_html( $it['title'] ) . '</span></a>';
+		$h   .= '<li class="rri' . $on . ( ( $it['kids'] || 'teams' === $it['icon'] || 'watch' === $it['icon'] || $is_map ) ? ' has' : '' ) . '"><a href="' . esc_url( $it['url'] ) . '" class="rrtop"' . ( ( $it['kids'] || 'teams' === $it['icon'] || 'watch' === $it['icon'] || $is_map ) ? ' aria-haspopup="true" aria-expanded="false"' : '' ) . '>' . blts_icon( $it['icon'] ) . '<span>' . esc_html( $it['title'] ) . '</span></a>';
 		if ( 'teams' === $it['icon'] ) {
 			$h .= blts_teams_panel( $it );
+		} elseif ( 'watch' === $it['icon'] ) {
+			$h .= blts_watch_panel( $it );
 		} elseif ( $is_map ) {
 			$h .= blts_map_panel( $it );
 		} elseif ( $it['kids'] ) {
@@ -341,3 +356,48 @@ add_action( 'wp_body_open', function () {
 	</script>
 	<?php
 }, 5 );
+
+
+/* ---------- 0.73.0 Bill Watch (James, 2026-12-31: "We need a menu to show the legislative group separately from teams.") ---------- */
+
+/** Registry groups that watch a legislature, by place. */
+function blts_watch_groups() {
+	$out = array();
+	foreach ( function_exists( 'blts_teams' ) ? blts_teams() : array() as $t ) {
+		if ( blts_is_legislative( $t ) ) {
+			$out[ (string) ( $t['place'] ?? '' ) ][] = $t;
+		}
+	}
+	ksort( $out );
+	return $out;
+}
+
+/** The Bill Watch top item, or null when no legislative group exists. */
+function blts_watch_item() {
+	$g = blts_watch_groups();
+	if ( ! $g ) {
+		return null;
+	}
+	$first = reset( $g )[0];
+	$url   = function_exists( 'blts_wk_url' ) && ! empty( $first['repo'] ) ? blts_wk_url( array( 'read', basename( $first['repo'] ), '' ) ) : home_url( '/groups/' );
+	return array( 'title' => 'Bill Watch', 'url' => $url, 'icon' => 'watch', 'kids' => array() );
+}
+
+function blts_watch_panel( $it ) {
+	$uid = get_current_user_id();
+	$h   = '<div class="rrpanel rrteams"><a class="rrall" href="' . esc_url( $it['url'] ) . '">Bill Watch: overview</a>';
+	foreach ( blts_watch_groups() as $place => $groups ) {
+		$h .= '<div class="rrsec">' . esc_html( ( '' !== $place ? $place : 'Legislature' ) . ' Legislature' ) . '</div><ul>';
+		foreach ( $groups as $t ) {
+			$gid = function_exists( 'groups_get_id' ) ? (int) groups_get_id( $t['slug'] ) : 0;
+			$g   = $gid && function_exists( 'groups_get_group' ) ? groups_get_group( $gid ) : null;
+			$u   = $g && ! empty( $g->id ) ? ( function_exists( 'bp_get_group_url' ) ? bp_get_group_url( $g ) : bp_get_group_permalink( $g ) ) : ( function_exists( 'blts_wk_url' ) ? blts_wk_url( array( 'read', basename( (string) $t['repo'] ), '' ) ) : '' );
+			$n   = $gid && function_exists( 'groups_get_total_member_count' ) ? (int) groups_get_total_member_count( $gid ) : 0;
+			$me  = $uid && $gid && function_exists( 'groups_is_user_member' ) && groups_is_user_member( $uid, $gid ) ? ' · you' : '';
+			$h  .= '<li class="rrteam d1"><a href="' . esc_url( $u ) . '"><span class="rrtn">' . esc_html( $t['name'] ) . '</span><span class="rrtm">' . esc_html( $n . ' ' . ( 1 === $n ? 'watcher' : 'watchers' ) . $me ) . '</span></a></li>';
+		}
+		$h .= '</ul>';
+	}
+	$h .= '<div class="rrfoot"><a href="' . esc_url( home_url( '/office/' ) ) . '">Office Holder pages</a><a href="' . esc_url( home_url( '/first-job/' ) ) . '">Become a watcher</a></div>';
+	return $h . '</div>';
+}
