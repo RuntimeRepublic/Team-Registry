@@ -237,14 +237,15 @@ function blts_members_html( $team, $rows ) {
 		$cnt['group']  += $ingrp ? 1 : 0;
 		$cnt['map']    += ( $cty && $call && $p['roster'] ) ? 1 : 0;
 		$miss = array();
+		$opt  = array(); // 0.83.9: GitHub records are optional now (James, 2027-01-01: members join on the website)
 		if ( ! $site ) {
 			$miss[] = 'no website account linked to this GitHub username (they add their GitHub username in their profile)';
 		}
 		if ( ! $call ) {
-			$miss[] = 'call sign file in Team-Registry';
+			$opt[] = 'their call sign isn\'t saved on GitHub yet (it is on the website)';
 		}
 		if ( ! $p['roster'] ) {
-			$miss[] = 'roster file in the team repo';
+			$opt[] = 'they\'re not on the team\'s GitHub roster yet';
 		}
 		if ( $site && ! $ingrp ) {
 			$miss[] = 'not in the group yet (Run now adds them)';
@@ -253,7 +254,7 @@ function blts_members_html( $team, $rows ) {
 			$miss[] = 'county not set (the reminder bar asks them)';
 		}
 		$name = $call ? (string) $map[ $l ] : ( $site && function_exists( 'blts_label_callsign' ) ? blts_label_callsign( $uid ) : ( '' !== $l ? $l : 'Member' ) );
-		$full = $call && $p['roster'] && $site;
+		$full = ( $call && $p['roster'] && $site ) || $ingrp; // in the team group on the website counts as a member
 		$stat = '';
 		if ( $full ) {
 			$dot  = blts_user_dot( $uid );
@@ -272,7 +273,8 @@ function blts_members_html( $team, $rows ) {
 		$rowsout[ strtolower( $name ) . '|' . $l ] = '<tr><td>' . esc_html( $name ) . '</td><td>' . $stat . '</td>'
 			. '<td style="text-align:center">' . $yes( $site, 'Website account' ) . '</td><td style="text-align:center">' . $yes( $call, 'Call sign' ) . '</td><td style="text-align:center">' . $yes( $p['roster'], 'Roster' ) . '</td><td style="text-align:center">' . $yes( $ingrp, 'Group' ) . '</td><td style="text-align:center">' . $yes( $cty, 'County' ) . '</td>'
 			. '<td style="text-align:center">' . ( $dt ? esc_html( $dn . ' of ' . $dt ) : '&ndash;' ) . '</td><td>' . esc_html( $ob ) . '</td>'
-			. '<td>' . ( $miss ? '<span class="muted">' . esc_html( 'Missing: ' . implode( '; ', $miss ) ) . '</span>' : '&#10004; Set up' ) . '</td></tr>';
+			. '<td>' . ( $miss ? '<span class="muted">' . esc_html( 'Needed: ' . implode( '; ', $miss ) . '.' ) . '</span>' : '&#10004; Set up' )
+			. ( $opt ? '<br><span class="muted" title="Optional. A GitHub record credits their work on GitHub; it isn\'t needed to take part.">' . esc_html( 'Optional, GitHub record: ' . implode( '; ', $opt ) . '. Not needed to take part.' ) . '</span>' : '' ) . '</td></tr>';
 	}
 	ksort( $rowsout );
 	$inv = blts_invited_rows( $team['slug'], $gid, $seen );
