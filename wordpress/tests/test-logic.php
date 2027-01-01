@@ -476,4 +476,7 @@ check( 'campaigns: tally drops unknown ids', 2 === blts_cp_tally( array( 'r72', 
 defined( 'ABSPATH' ) || define( 'ABSPATH', __DIR__ . '/' );
 require_once __DIR__ . '/../blueprint-liberty-team-sync/includes/campaign-qr.php';
 check( 'campaigns: every campaign has a back heading and a QR for its own address', ! array_diff_key( blts_cp_defs(), blts_cp_qr_data() ) && ! array_filter( blts_cp_defs(), function ( $c ) { return empty( $c['back'] ); } ) && 'https://blueprintliberty.com/registry/hr25/' === blts_cp_qr_data()['six-bars-hr25'][0] && 'https://blueprintliberty.com/agcl/' === blts_cp_qr_data()['agcl-10-points'][0] );
+// 0.81.2 control tiles
+$cc = blts_cp_control_counts( blts_cp_defs()['six-bars-hr25']['controls'] );
+check( 'campaigns: H.R. 25 against 14 controls = 3 met, 4 partly, 7 not addressed', 14 === count( blts_cp_defs()['six-bars-hr25']['controls'] ) && array( 'strong' => 3, 'partial' => 4, 'silent' => 7 ) === $cc );
 exit( $fail ? 1 : 0 );
