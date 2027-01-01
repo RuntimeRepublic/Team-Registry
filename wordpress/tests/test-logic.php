@@ -406,4 +406,8 @@ check( 'work: relative links resolve inside the repo', 'https://github.com/Runti
 $ac = blts_wk_actions( array( array( 'id' => 1, 'body' => "Action: Call Estes\nmore", 'reactions' => array( '+1' => 2 ) ), array( 'id' => 2, 'body' => 'nice', 'reactions' => array( '+1' => 9 ) ), array( 'id' => 3, 'body' => 'action: Write Moran', 'reactions' => array( '+1' => 5 ) ) ) );
 check( 'work: action proposals ranked by thumbs-up', 2 === count( $ac ) && 'Write Moran' === $ac[0]['text'] && 'Call Estes' === $ac[1]['text'] );
 
+// 0.73.0 Bill Watch menu
+check( 'billwatch: Bill-Watch repos are legislative groups', blts_is_legislative( array( 'repo' => 'RuntimeRepublic/Kansas-Bill-Watch' ) ) && blts_is_legislative( array( 'repo' => 'RuntimeRepublic/California-Bill-Watch' ) ) );
+check( 'billwatch: teams stay teams, even with a legislature topic', ! blts_is_legislative( array( 'repo' => 'RuntimeRepublic/Team-California', 'topics' => array( 'california-legislature' ) ) ) && ! blts_is_legislative( array( 'repo' => 'RuntimeRepublic/Team-America' ) ) && ! blts_is_legislative( array() ) );
+
 exit( $fail ? 1 : 0 );

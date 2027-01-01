@@ -2211,3 +2211,11 @@ function blts_wk_actions( $comments ) {
 	} );
 	return $out;
 }
+
+/* ---------- 0.73.0 Bill Watch menu: legislative groups apart from teams ---------- */
+
+/** Is this registry team a legislative watch group (Kansas Bill Watch and the like) rather than a team? */
+function blts_is_legislative( $t ) {
+	// The repo decides, not topics: Team California lists california-legislature but is a team.
+	return (bool) preg_match( '~/[A-Za-z-]*Bill-Watch$~', (string) ( $t['repo'] ?? '' ) );
+}
