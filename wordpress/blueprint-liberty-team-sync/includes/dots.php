@@ -274,7 +274,7 @@ function blts_members_html( $team, $rows ) {
 			. '<td style="text-align:center">' . $yes( $site, 'Website account' ) . '</td><td style="text-align:center">' . $yes( $call, 'Call sign' ) . '</td><td style="text-align:center">' . $yes( $p['roster'], 'Roster' ) . '</td><td style="text-align:center">' . $yes( $ingrp, 'Group' ) . '</td><td style="text-align:center">' . $yes( $cty, 'County' ) . '</td>'
 			. '<td style="text-align:center">' . ( $dt ? esc_html( $dn . ' of ' . $dt ) : '&ndash;' ) . '</td><td>' . esc_html( $ob ) . '</td>'
 			. '<td>' . ( $miss ? '<span class="muted">' . esc_html( 'Needed: ' . implode( '; ', $miss ) . '.' ) . '</span>' : '&#10004; Set up' )
-			. ( $opt ? '<br><span class="muted" title="Optional. A GitHub record credits their work on GitHub; it isn\'t needed to take part.">' . esc_html( 'Optional, GitHub record: ' . implode( '; ', $opt ) . '. Not needed to take part.' ) . '</span>' : '' ) . '</td></tr>';
+			. ( $opt ? '<br><span class="muted">' . esc_html( 'GitHub record: ' . implode( '; ', $opt ) . '. Not needed to take part, but vital to be a force multiplier: your work is credited to you, your AI can work in the team\'s files, and the record lasts.' ) . '</span>' : '' ) . '</td></tr>';
 	}
 	ksort( $rowsout );
 	$inv = blts_invited_rows( $team['slug'], $gid, $seen );
