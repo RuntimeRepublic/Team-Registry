@@ -254,19 +254,20 @@ add_action( 'wp_body_open', function () {
 		}
 		$on   = untrailingslashit( $it['url'] ) === untrailingslashit( $here ) ? ' on' : '';
 		$grid = 'plan' === $it['icon'] ? ' grid' : '';
-		$h   .= '<li class="rri' . $on . ( ( $it['kids'] || 'teams' === $it['icon'] || 'watch' === $it['icon'] || $is_map ) ? ' has' : '' ) . '"><a href="' . esc_url( $it['url'] ) . '" class="rrtop"' . ( ( $it['kids'] || 'teams' === $it['icon'] || 'watch' === $it['icon'] || $is_map ) ? ' aria-haspopup="true" aria-expanded="false"' : '' ) . '>' . blts_icon( $it['icon'] ) . '<span>' . esc_html( $it['title'] ) . '</span></a>';
+		$is_act = 'act' === $it['icon'] && function_exists( 'blts_wa_act_html' ); // 0.78.1: Want Ads listed under Act
+		$h   .= '<li class="rri' . $on . ( ( $it['kids'] || $is_act || 'teams' === $it['icon'] || 'watch' === $it['icon'] || $is_map ) ? ' has' : '' ) . '"><a href="' . esc_url( $it['url'] ) . '" class="rrtop"' . ( ( $it['kids'] || $is_act || 'teams' === $it['icon'] || 'watch' === $it['icon'] || $is_map ) ? ' aria-haspopup="true" aria-expanded="false"' : '' ) . '>' . blts_icon( $it['icon'] ) . '<span>' . esc_html( $it['title'] ) . '</span></a>';
 		if ( 'teams' === $it['icon'] ) {
 			$h .= blts_teams_panel( $it );
 		} elseif ( 'watch' === $it['icon'] ) {
 			$h .= blts_watch_panel( $it );
 		} elseif ( $is_map ) {
 			$h .= blts_map_panel( $it );
-		} elseif ( $it['kids'] ) {
+		} elseif ( $it['kids'] || $is_act ) {
 			$h .= '<div class="rrpanel' . $grid . '"><a class="rrall" href="' . esc_url( $it['url'] ) . '">' . esc_html( $it['title'] ) . ': overview</a><ul>';
 			foreach ( $it['kids'] as $k ) {
 				$h .= '<li><a href="' . esc_url( $k['url'] ) . '">' . esc_html( $k['title'] ) . '</a></li>';
 			}
-			$h .= '</ul></div>';
+			$h .= '</ul>' . ( $is_act ? blts_wa_act_html() : '' ) . '</div>';
 		}
 		$h .= '</li>';
 	}
@@ -300,6 +301,8 @@ add_action( 'wp_body_open', function () {
 	.rrpanel a{display:block;color:#fff;text-decoration:none;padding:6px 8px;border-radius:6px;font-size:14px}
 	.rrpanel a:hover{background:#22365e;color:#D4A017}
 	.rrpanel .rrall{color:#D4A017;font-weight:bold;border-bottom:1px solid #33497a;margin-bottom:4px}
+	.rrpanel .rrsub{color:#D4A017;font-size:12px;font-weight:bold;letter-spacing:.06em;text-transform:uppercase;border-top:1px solid #33497a;margin:6px 0 2px;padding:8px 8px 2px}
+	.rrpanel a.rrmore{color:#DCE7F5;font-weight:bold}
 	.rrteams{min-width:340px}
 	.rrteams .rrpick{display:block;color:#c9d3e8;font-size:13px;margin:6px 8px}
 	.rrmap .rrcount{opacity:.8;font-size:12px;margin-left:4px}.rrteams .rrstate{margin-left:4px;background:#0f1a30;color:#fff;border:1px solid #D4A017;border-radius:4px;padding:2px 6px}

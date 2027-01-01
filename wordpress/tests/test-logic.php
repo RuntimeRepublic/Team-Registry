@@ -459,4 +459,7 @@ check( 'topic list: 87 posts, every value a real topic', 87 === count( blts_pa_t
 // 0.78.0 footer
 $ftc = blts_ft_cols();
 check( 'footer: four columns, ten topics, soon links have no path', array( 'The Plan', 'Topics', 'Take Part', 'About' ) === array_keys( $ftc ) && 10 === count( $ftc['Topics'] ) && '/category/topics/culture-church-moral-order/' === $ftc['Topics'][8][1] && '' === $ftc['Take Part'][3][1] && false === strpos( json_encode( $ftc ), 'github.io' ) );
+// 0.78.1 Want Ads under Act
+$war = blts_wa_act_rows( array( array( 'head' => 'WANTED: 5 watchers for KS-04', 'url' => 'u1', 'need' => 5 ), array( 'head' => 'WANTED: 0 watchers for X', 'url' => 'u2', 'need' => 0 ), array( 'head' => 'WANTED: a vote', 'url' => 'u3', 'filled' => true ) ) );
+check( 'act panel: open ads only, WANTED dropped', array( array( '5 watchers for KS-04', 'u1' ) ) === $war );
 exit( $fail ? 1 : 0 );
