@@ -2544,3 +2544,18 @@ function blts_pa_topic_map() {
 	return array( 'sovereignty-authority' => 1, 'honest-money-sound-measurement' => 2, 'taxation-revenue-architecture' => 3, 'property-rights-ownership' => 4, 'labor-productivity-wages' => 5, 'social-insurance-intergenerational-security' => 6, 'governance-bureaucracy-transparency' => 7, 'justice-law-accountability' => 8, 'culture-church-moral-order' => 9, 'structural-replacement-transition-strategy' => 10 );
 }
 
+
+/**
+ * 0.77.3: the approved topic list (claude/Post-Topics-Proposal.md, James chose (a) 2027-01-01): post ID => pillar
+ * number. 84 posts with no topic plus 3 fixes (Point 09 and Point 05.1 get 2; FairTax + State Revenue Sharing gets 3).
+ * Applied from Tools › Post Audit after the admin confirms; adds the topic, removes nothing.
+ */
+function blts_pa_topic_plan() {
+	return array( 42 => 8, 82 => 7, 96 => 3, 341 => 10, 371 => 3, 380 => 1, 397 => 9, 418 => 6, 483 => 3, 491 => 3, 514 => 4, 545 => 9, 649 => 2, 658 => 9, 663 => 3, 679 => 2, 686 => 7, 746 => 10, 776 => 3, 1050 => 2, 1142 => 7, 1282 => 2, 1413 => 1, 1418 => 10, 1423 => 4, 1428 => 10, 1434 => 1, 1470 => 2, 1478 => 7, 1485 => 1, 1491 => 7, 1521 => 7, 1583 => 7, 1598 => 7, 1611 => 1, 1636 => 9, 1649 => 4, 1664 => 10, 1685 => 10, 1703 => 10, 1721 => 1, 1738 => 4, 1748 => 3, 1754 => 3, 1763 => 1, 1770 => 3, 1782 => 7, 1794 => 7, 1800 => 3, 1805 => 10, 1815 => 3, 1837 => 3, 1871 => 3, 1877 => 10, 1893 => 1, 1899 => 9, 1906 => 3, 1928 => 3, 1933 => 7, 1939 => 3, 1948 => 7, 1954 => 3, 1960 => 1, 1988 => 2, 2002 => 10, 2008 => 10, 2042 => 7, 2048 => 3, 2058 => 1, 2081 => 4, 2215 => 7, 2250 => 7, 2252 => 7, 2254 => 7, 2256 => 8, 2258 => 7, 2260 => 7, 2262 => 7, 2276 => 9, 2277 => 3, 2278 => 9, 2279 => 9, 2280 => 9, 2281 => 8, 2286 => 3, 2466 => 7, 2763 => 7 );
+}
+
+/** The topic category slug for a pillar number, or ''. */
+function blts_pa_topic_slug( $n ) {
+	$f = array_flip( blts_pa_topic_map() );
+	return $f[ (int) $n ] ?? '';
+}

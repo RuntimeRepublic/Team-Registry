@@ -44,6 +44,9 @@ function blts_pa_admin() {
 	$rows   = '';
 	$counts = array( 'ok' => 0, 'fix' => 0, 'check' => 0 );
 	$bypill = array();
+	$todo   = array(); // 0.77.3: approved topic list entries not yet on their post
+	$added  = isset( $_GET['added'] ) ? (int) $_GET['added'] : -1; // phpcs:ignore WordPress.Security.NonceVerification -- display only
+	$plan   = blts_pa_topic_plan();
 	$issue_n = array();
 	foreach ( $ids as $pid ) {
 		$post = get_post( $pid );
@@ -58,6 +61,9 @@ function blts_pa_admin() {
 		);
 		$issues = blts_pa_checks( $p );
 		$tops   = blts_pa_topics( $p['cats'] );
+		if ( isset( $plan[ $pid ] ) && ! in_array( $plan[ $pid ], $tops, true ) ) {
+			$todo[ $pid ] = $plan[ $pid ];
+		}
 		foreach ( $tops ? $tops : array( 0 ) as $t ) {
 			$lbl            = $t ? $t . ' ' . blts_pa_pillars()[ $t ] : 'No topic';
 			$bypill[ $lbl ] = ( $bypill[ $lbl ] ?? 0 ) + 1;
@@ -83,6 +89,20 @@ function blts_pa_admin() {
 	$base = admin_url( 'tools.php?page=blts-post-audit' );
 	echo '<div class="wrap"><h1>Post Audit</h1><p>Every published post, checked. Read-only: open a post to fix it. Every post needs at least one of the ten topic categories (the Policy Pillars).</p>';
 	echo '<p><b>' . (int) count( $ids ) . ' posts:</b> <a href="' . esc_url( add_query_arg( 'only', 'fix', $base ) ) . '">&#9888; ' . (int) $counts['fix'] . ' to fix</a> &middot; <a href="' . esc_url( add_query_arg( 'only', 'check', $base ) ) . '">&#9675; ' . (int) $counts['check'] . ' to check</a> &middot; <a href="' . esc_url( add_query_arg( 'only', 'ok', $base ) ) . '">&#10004; ' . (int) $counts['ok'] . ' OK</a> &middot; <a href="' . esc_url( $base ) . '">All</a></p>';
+	if ( $added >= 0 ) {
+		echo '<div class="notice notice-success"><p>' . esc_html( $added . ' posts got their topic from the approved list.' ) . '</p></div>';
+	}
+	if ( $todo ) {
+		if ( isset( $_GET['topics'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification -- display only
+			echo '<div class="card" style="max-width:none"><h2>Add topics to ' . (int) count( $todo ) . ' posts?</h2><p>From the approved list (claude/Post-Topics-Proposal.md). Each post gets the topic shown. Nothing is removed.</p><ol>';
+			foreach ( $todo as $tid => $n ) {
+				echo '<li>' . esc_html( get_the_title( $tid ) . ' → ' . $n . ' · ' . blts_pa_pillars()[ $n ] ) . '</li>';
+			}
+			echo '</ol><form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">' . wp_nonce_field( 'blts_pa_topics', '_wpnonce', true, false ) . '<input type="hidden" name="action" value="blts_pa_topics"><button class="button button-primary">Confirm: add these ' . (int) count( $todo ) . ' topics</button> <a class="button" href="' . esc_url( $base ) . '">Cancel</a></form></div>'; // phpcs:ignore WordPress.Security.EscapeOutput
+		} else {
+			echo '<p><a class="button button-primary" href="' . esc_url( add_query_arg( 'topics', '1', $base ) ) . '">Apply topic list (' . (int) count( $todo ) . ' posts)…</a> <span class="description">Shows the list first; nothing changes until you confirm.</span></p>';
+		}
+	}
 	arsort( $issue_n );
 	echo '<h2>Totals by problem</h2><ul>';
 	foreach ( $issue_n as $k => $n ) {
@@ -96,3 +116,25 @@ function blts_pa_admin() {
 	}
 	echo '</ul><table class="widefat striped"><thead><tr><th style="width:80px">Result</th><th>Post</th><th style="width:260px">Topics (Policy Pillars)</th><th>What to fix or check</th></tr></thead><tbody>' . $rows . '</tbody></table></div>'; // phpcs:ignore WordPress.Security.EscapeOutput -- built from escaped parts
 }
+
+/** 0.77.3: add each approved topic to its post, after the admin confirms. Adds only; never removes a category. */
+add_action( 'admin_post_blts_pa_topics', function () {
+	if ( ! current_user_can( 'manage_options' ) || ! check_admin_referer( 'blts_pa_topics' ) ) {
+		wp_die( 'Not allowed.' );
+	}
+	$n = 0;
+	foreach ( blts_pa_topic_plan() as $pid => $pillar ) {
+		$term = get_term_by( 'slug', blts_pa_topic_slug( $pillar ), 'category' );
+		if ( ! $term || 'publish' !== get_post_status( $pid ) ) {
+			continue;
+		}
+		$have = wp_get_post_categories( $pid );
+		if ( in_array( (int) $term->term_id, array_map( 'intval', $have ), true ) ) {
+			continue;
+		}
+		wp_set_post_categories( $pid, array( (int) $term->term_id ), true );
+		$n++;
+	}
+	wp_safe_redirect( add_query_arg( 'added', $n, admin_url( 'tools.php?page=blts-post-audit' ) ) );
+	exit;
+} );

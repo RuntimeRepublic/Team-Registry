@@ -237,6 +237,8 @@ Install: Plugins > Add New > Upload Plugin > choose blueprint-liberty-team-sync.
 
 0.66.0: AI-first letters (James, 2026-12-31). Step 4: the prompt has the member's AI interview them and make the two-page PDF with Team-America's make_letter.py (AIs that run Python) or LAYOUT.md (others), plus a backup block. c. Check your AI's PDF: the checklist from the back file; "My PDF passes" unlocks only when every line is checked; "Something's missing, or my AI can't make PDFs: use the website" opens the website letter maker (paste-back, now the backup). Step 5 (Log it) asks which AI helped, House or Senate, and the six bar numbers (team numbers pre-filled, or the ones from the website maker).
 
+0.77.3: Post Audit adds "Apply topic list": the approved topics for 87 posts (claude/Post-Topics-Proposal.md: 84 with no topic plus 3 fixes). It lists every change first and, after you confirm, adds each topic category. Nothing is removed.
+
 0.77.2: Post Audit uses the ten topic categories as the one source for the Policy Pillars (James, 2027-01-01). "No topic category" is the Fix; the old Policy Pillar ID box is no longer checked and the fill button is removed. Posts by topic counts a post under each of its topics.
 
 0.77.1: Post Audit adds totals by problem, a Suggested pillar column (from each post's topic category: Sovereignty & Authority = 1 … Structural Replacement & Transition Strategy = 10; posts with no topic or two topics say "Pick one"), and "Apply suggested pillars", which lists every change first and, after you confirm, fills only empty Policy Pillar ID boxes. Boxes with something typed in them (like "EAGLE-EYES-01") are never overwritten and are flagged "Fix by hand".
