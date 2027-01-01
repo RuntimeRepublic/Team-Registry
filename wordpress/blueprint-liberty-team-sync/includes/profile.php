@@ -195,12 +195,12 @@ function blts_mark( $done ) {
 		: '<svg class="blts-mk" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="#e8edf7" stroke-width="1.5"/></svg>';
 }
 
-/** 0.47.1: the 74-second "Why You Need GitHub" video (YouTube, privacy-enhanced), lazy-loaded, 16:9. */
+/** 0.47.1: the GitHub video (0.83.11: "GitHub: Your Force Multiplier", 54 s) (YouTube, privacy-enhanced), lazy-loaded, 16:9. */
 function blts_gh_video_html() {
 	return '<div class="blts-gh-video" style="max-width:560px;margin:4px 0 10px">'
-		. '<p style="margin:0 0 6px;font-weight:700">Why do I need GitHub? Watch this first (74 seconds).</p>'
+		. '<p style="margin:0 0 6px;font-weight:700">GitHub is optional, but it multiplies your work. Watch why (54 seconds).</p>'
 		. '<div style="position:relative;padding-top:56.25%;border:2px solid #D4A017;border-radius:6px;overflow:hidden">'
-		. '<iframe src="' . esc_url( BLTS_GH_VIDEO_EMBED ) . '" title="Why You Need GitHub to Join a Team" loading="lazy"'
+		. '<iframe src="' . esc_url( BLTS_GH_VIDEO_EMBED ) . '" title="GitHub: Your Force Multiplier" loading="lazy"'
 		. ' allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen'
 		. ' referrerpolicy="strict-origin-when-cross-origin" style="position:absolute;top:0;left:0;width:100%;height:100%;border:0"></iframe>'
 		. '</div>'
@@ -383,18 +383,18 @@ add_action( 'wp_footer', function () {
 			g.innerHTML = '<a href="https://github.com/signup" target="_blank" rel="noopener" style="display:inline-block;margin:6px 8px 6px 0;padding:8px 16px;background:#D4A017;color:#1B2A4A!important;border-radius:6px;font-weight:700;text-decoration:none!important">Create my free GitHub account \u2197</a>'
 				+ '<span style="font-size:14px">Opens in a new tab. Use the same email as here, then come back and type your new GitHub username in the box above.</span>';
 			h.insertAdjacentElement('afterend', g);
-			// 0.47.0: the 74-second "Why You Need GitHub" video, above the box, while the box is empty.
+			// 0.47.0: the GitHub video (0.83.11: "GitHub: Your Force Multiplier", 54 s), above the box, while the box is empty.
 			var v = document.createElement('div');
 			v.className = 'blts-gh-video';
 			v.style.cssText = 'max-width:560px;margin:0 0 12px';
 			var t = document.createElement('p');
 			t.style.cssText = 'margin:0 0 6px;font-weight:700';
-			t.textContent = 'Why do I need GitHub? Watch this first (74 seconds).';
+			t.textContent = 'GitHub is optional, but it multiplies your work. Watch why (54 seconds).';
 			var w = document.createElement('div');
 			w.style.cssText = 'position:relative;padding-top:56.25%;border:2px solid #1B2A4A;border-radius:6px;overflow:hidden';
 			var f = document.createElement('iframe');
 			f.src = <?php echo wp_json_encode( BLTS_GH_VIDEO_EMBED ); ?>;
-			f.title = 'Why You Need GitHub to Join a Team';
+			f.title = 'GitHub: Your Force Multiplier';
 			f.loading = 'lazy';
 			f.allow = 'accelerometer; encrypted-media; gyroscope; picture-in-picture; web-share';
 			f.setAttribute('allowfullscreen', '');

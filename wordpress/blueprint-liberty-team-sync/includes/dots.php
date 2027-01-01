@@ -274,7 +274,7 @@ function blts_members_html( $team, $rows ) {
 			. '<td style="text-align:center">' . $yes( $site, 'Website account' ) . '</td><td style="text-align:center">' . $yes( $call, 'Call sign' ) . '</td><td style="text-align:center">' . $yes( $p['roster'], 'Roster' ) . '</td><td style="text-align:center">' . $yes( $ingrp, 'Group' ) . '</td><td style="text-align:center">' . $yes( $cty, 'County' ) . '</td>'
 			. '<td style="text-align:center">' . ( $dt ? esc_html( $dn . ' of ' . $dt ) : '&ndash;' ) . '</td><td>' . esc_html( $ob ) . '</td>'
 			. '<td>' . ( $miss ? '<span class="muted">' . esc_html( 'Needed: ' . implode( '; ', $miss ) . '.' ) . '</span>' : '&#10004; Set up' )
-			. ( $opt ? '<br><span class="muted">' . esc_html( 'GitHub record: ' . implode( '; ', $opt ) . '. Not needed to take part, but vital to be a force multiplier: your work is credited to you, your AI can work in the team\'s files, and the record lasts.' ) . '</span>' : '' ) . '</td></tr>';
+			. ( $opt ? '<br><span class="muted">' . esc_html( 'GitHub record: ' . implode( '; ', $opt ) . '. Not needed to take part, but vital to be a force multiplier: your work is credited to you, your AI can work in the team\'s files, and the record lasts.' ) . ' <a href="' . esc_url( BLTS_GH_VIDEO_WATCH ) . '" target="_blank" rel="noopener" class="button" style="display:inline-block;margin-top:4px">&#9654; Watch why (54 s)</a></span>' : '' ) . '</td></tr>';
 	}
 	ksort( $rowsout );
 	$inv = blts_invited_rows( $team['slug'], $gid, $seen );
