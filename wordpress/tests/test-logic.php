@@ -454,4 +454,6 @@ check( 'audit: no topic, link in excerpt, no image, no place tag', 4 === count( 
 check( 'audit: a good post passes (topic category, no pillar box needed)', array() === blts_pa_checks( array( 'cats' => array( 'essay', 'taxation-revenue-architecture' ), 'excerpt' => 'Plain words.', 'thumb' => true, 'tags' => array( 'kansas' ) ) ) );
 check( 'topics: several topics listed in order', array( 3, 4 ) === blts_pa_topics( array( 'property-rights-ownership', 'essay', 'taxation-revenue-architecture' ) ) && array() === blts_pa_topics( array( 'essay' ) ) && 10 === count( blts_pa_topic_map() ) );
 
+// 0.77.3 approved topic list
+check( 'topic list: 87 posts, every value a real topic', 87 === count( blts_pa_topic_plan() ) && ! array_diff( array_unique( blts_pa_topic_plan() ), range( 1, 10 ) ) && 'culture-church-moral-order' === blts_pa_topic_slug( 9 ) && '' === blts_pa_topic_slug( 11 ) );
 exit( $fail ? 1 : 0 );
