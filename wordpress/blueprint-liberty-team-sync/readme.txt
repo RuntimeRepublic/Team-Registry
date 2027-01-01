@@ -237,6 +237,8 @@ Install: Plugins > Add New > Upload Plugin > choose blueprint-liberty-team-sync.
 
 0.66.0: AI-first letters (James, 2026-12-31). Step 4: the prompt has the member's AI interview them and make the two-page PDF with Team-America's make_letter.py (AIs that run Python) or LAYOUT.md (others), plus a backup block. c. Check your AI's PDF: the checklist from the back file; "My PDF passes" unlocks only when every line is checked; "Something's missing, or my AI can't make PDFs: use the website" opens the website letter maker (paste-back, now the backup). Step 5 (Log it) asks which AI helped, House or Senate, and the six bar numbers (team numbers pre-filled, or the ones from the website maker).
 
+0.83.3: Watch reports: pasted Items are tidied before checking: an item wrapped over several lines is joined back into one, and label lines ("Summary: …", "Office ID: …") pasted by mistake are dropped (James, 2027-01-01). The Watcher Kit now asks the AI for two copy boxes per office: ITEMS (one item per line) and SUMMARY.
+
 0.83.2: "N online" beside the icon bar: members signed in and active in the last 10 minutes (James, 2027-01-01). A count only, never names; hidden when it's zero and on narrow screens. Cached 2 minutes.
 
 0.83.1: A portrait that was sent but not checked shows on the Office Holder page with an UNVERIFIED band and "Found by <call sign>". Signed-in team members (not the sender) get "Click here to verify": open the official page, then "Yes, it matches: verify". The site posts the check to Team America for them, with their call sign, so members without GitHub can check too; both are credited (James, 2027-01-01). Read from the open Office update issues in Team America, cached 5 minutes.

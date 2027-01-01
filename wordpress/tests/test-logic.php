@@ -499,4 +499,8 @@ check( 'portrait: body matches the Office update form', false !== strpos( $oub, 
 $oup = blts_ou_parse( $oub );
 check( 'portrait: parse the filed body back (seat, value, call sign, login)', 'ks-sen-c3' === $oup['seat'] && 'Official portrait' === $oup['what'] && 'https://bioguide.congress.gov/photo/x.jpg' === $oup['value'] && 'Longbow' === $oup['callsign'] && 'jhodges07' === $oup['login'] );
 check( 'portrait: verify comment names the checker', 0 === strpos( blts_ou_verify_body( 'NewGuy', '' ), "/verify\n\nVerified on BlueprintLiberty.com by NewGuy.\nGitHub login: none" ) );
+// 0.83.3 tidy pasted items
+$wrap = "2026-12-31 | Moran's office announced that the President signed the ROTOR Act, an\naviation safety bill. |\nhttps://www.moran.senate.gov/newsroom/press-releases/signed-into-law-the-\nrotor-act/\n| watch\n2026-12-30 | Second item. | https://www.moran.senate.gov/a/ | watch\nSummary: No FairTax change.";
+$nw   = blts_wr_norm_items( $wrap );
+check( 'watch report: wrapped items are joined, the Summary line is dropped, and they pass', 2 === count( explode( "\n", $nw ) ) && false !== strpos( $nw, 'an aviation safety bill. | https://www.moran.senate.gov/newsroom/press-releases/signed-into-law-the-rotor-act/ | watch' ) && array() === blts_wr_problems( array( 'office' => 'ks-sen-c3', 'date' => '2027-01-01', 'summary' => 'No FairTax change.', 'items' => $nw ) ) );
 exit( $fail ? 1 : 0 );

@@ -103,7 +103,7 @@ add_action( 'admin_post_blts_wr', function () {
 		'date'    => sanitize_text_field( wp_unslash( $_POST['date'] ?? '' ) ),
 		'ai'      => sanitize_text_field( wp_unslash( $_POST['ai'] ?? '' ) ),
 		'cadence' => 'Daily' === ( $_POST['cadence'] ?? '' ) ? 'Daily' : 'Weekly', // the member's choice (0.82.3)
-		'items'   => sanitize_textarea_field( wp_unslash( $_POST['items'] ?? '' ) ),
+		'items'   => blts_wr_norm_items( sanitize_textarea_field( wp_unslash( $_POST['items'] ?? '' ) ) ), // 0.83.3: rejoin wrapped lines
 		'summary' => sanitize_text_field( wp_unslash( $_POST['summary'] ?? '' ) ),
 	);
 	$back = blts_op_url( $f['office'] );

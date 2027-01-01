@@ -2803,3 +2803,27 @@ function blts_ou_parse( $body ) {
 function blts_ou_verify_body( $cs, $login ) {
 	return "/verify\n\nVerified on BlueprintLiberty.com by " . $cs . ".\nGitHub login: " . ( '' !== $login ? $login : 'none' ) . "\nThey opened the official page and confirmed the photo matches.";
 }
+
+/**
+ * 0.83.3: tidy pasted Items (James, 2027-01-01). An AI's copy box can wrap one item over several lines; a line that
+ * doesn't start with a date is joined to the item above. Label lines pasted by mistake (Office ID, Report date,
+ * Items, Summary) and "(none)" are dropped.
+ */
+function blts_wr_norm_items( $text ) {
+	$out = array();
+	foreach ( explode( "\n", str_replace( "\r", '', (string) $text ) ) as $l ) {
+		$l = trim( $l );
+		if ( '' === $l || preg_match( '/^(office id|report date|items|summary)\s*:/i', $l ) || preg_match( '/^\(?none\)?\.?$/i', $l ) ) {
+			continue;
+		}
+		if ( preg_match( '/^\d{4}-\d{2}-\d{2}\b/', $l ) || ! $out ) {
+			$out[] = $l;
+		} else {
+			$prev = $out[ count( $out ) - 1 ];
+			$url  = (bool) preg_match( '#https://\S+$#', $prev ) && '|' !== $l[0] && ! preg_match( '#^[^|]*\s#', $l ); // a link cut in the middle
+			$glue = $url ? '' : ' ';
+			$out[ count( $out ) - 1 ] = $prev . $glue . $l;
+		}
+	}
+	return implode( "\n", $out );
+}
