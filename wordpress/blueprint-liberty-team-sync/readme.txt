@@ -237,6 +237,8 @@ Install: Plugins > Add New > Upload Plugin > choose blueprint-liberty-team-sync.
 
 0.66.0: AI-first letters (James, 2026-12-31). Step 4: the prompt has the member's AI interview them and make the two-page PDF with Team-America's make_letter.py (AIs that run Python) or LAYOUT.md (others), plus a backup block. c. Check your AI's PDF: the checklist from the back file; "My PDF passes" unlocks only when every line is checked; "Something's missing, or my AI can't make PDFs: use the website" opens the website letter maker (paste-back, now the backup). Step 5 (Log it) asks which AI helped, House or Senate, and the six bar numbers (team numbers pre-filled, or the ones from the website maker).
 
+0.83.5: Watch log: "My reports this week" lists the offices in that state, each ✔ Filed or ☐ To do, with a "Next report: …" button to the next one (James, 2027-01-01).
+
 0.83.4: Watch reports: when a whole AI report box is pasted into Items, everything from the "Summary:" line on is left out of Items, even when the summary wraps onto a second line.
 
 0.83.3: Watch reports: pasted Items are tidied before checking: an item wrapped over several lines is joined back into one, and label lines ("Summary: …", "Office ID: …") pasted by mistake are dropped (James, 2027-01-01). The Watcher Kit now asks the AI for two copy boxes per office: ITEMS (one item per line) and SUMMARY.

@@ -2830,3 +2830,15 @@ function blts_wr_norm_items( $text ) {
 	}
 	return implode( "\n", $out );
 }
+
+/** 0.83.5: has this member filed a report for this office this week (Monday to Sunday)? $done holds "office|Y-m-d". */
+function blts_wr_week_done( $done, $office, $today ) {
+	$mon = gmdate( 'Y-m-d', strtotime( $today . ' -' . ( ( (int) gmdate( 'N', strtotime( $today ) ) ) - 1 ) . ' days' ) );
+	foreach ( (array) $done as $k ) {
+		$p = explode( '|', (string) $k );
+		if ( ( $p[0] ?? '' ) === $office && ( $p[1] ?? '' ) >= $mon && ( $p[1] ?? '' ) <= $today ) {
+			return true;
+		}
+	}
+	return false;
+}

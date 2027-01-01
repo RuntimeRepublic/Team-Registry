@@ -70,6 +70,7 @@ function blts_wr_form( $office ) {
 		delete_transient( 'blts_wr_err_' . $uid );
 	}
 	$h .= '' !== $msg ? '<p><b>' . $msg . '</b></p>' : '';
+	$h .= blts_wr_todo_html( $uid, $office ); // 0.83.5: my reports this week, with a Next report button
 	if ( $errs ) {
 		$h .= '<ul>' . implode( '', array_map( function ( $e ) {
 			return '<li>' . esc_html( $e ) . '</li>';
@@ -194,3 +195,32 @@ add_action( 'admin_post_blts_rs', function () {
 	wp_safe_redirect( add_query_arg( 'rs', 'ok', blts_op_url() ) . '#research' );
 	exit;
 } );
+
+/**
+ * 0.83.5: "My reports this week" (James, 2027-01-01: a handy button that takes the member to the next report).
+ * The offices in this office's state, each marked filed (this week) or to do, and a Next report button.
+ */
+function blts_wr_todo_html( $uid, $office ) {
+	$offs = blts_op_offices();
+	$st   = strtoupper( (string) ( $offs[ $office ]['state'] ?? '' ) );
+	if ( '' === $st ) {
+		return '';
+	}
+	$done  = (array) get_user_meta( $uid, 'blts_wr_done', true );
+	$today = function_exists( 'blts_ss_today' ) ? blts_ss_today() : wp_date( 'Y-m-d' );
+	$rows  = '';
+	$next  = '';
+	foreach ( $offs as $oid => $o ) {
+		if ( strtoupper( (string) ( $o['state'] ?? '' ) ) !== $st ) {
+			continue;
+		}
+		$filed = blts_wr_week_done( $done, $oid, $today );
+		$name  = trim( ( $o['title'] ?? '' ) . ' ' . ( $o['name'] ?? $oid ) );
+		if ( ! $filed && $oid !== $office && '' === $next ) {
+			$next = '<a class="op-btn" href="' . esc_url( blts_op_url( $oid ) ) . '#watch">Next report: ' . esc_html( $name ) . ' &rarr;</a>';
+		}
+		$rows .= '<li>' . ( $filed ? '&#10004; Filed' : '&#9744; To do' ) . ' &middot; <a href="' . esc_url( blts_op_url( $oid ) ) . '#watch">' . esc_html( $name ) . '</a>' . ( $oid === $office ? ' <span class="muted">(this page)</span>' : '' ) . '</li>';
+	}
+	return '<div class="op-cov" style="margin:8px 0"><div class="op-k" style="color:#1B2A4A">My reports this week</div><ul style="margin:6px 0 8px 18px">' . $rows . '</ul>'
+		. ( '' !== $next ? $next : '<span class="muted">&#10004; All your ' . esc_html( $st ) . ' offices are filed this week.</span>' ) . '</div>';
+}
