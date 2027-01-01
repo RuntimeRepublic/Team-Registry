@@ -9,15 +9,15 @@ MY OFFICES (fill these in once from My Districts on BlueprintLiberty.com):
 - House: <office ID, e.g. ks-04>
 - Senate: <e.g. ks-sen-c2>
 - Senate: <e.g. ks-sen-c3>
-- White House: us-president
+- White House (optional): us-president
 My call sign: <call sign>
 
-WHEN I SAY "Watch today":
-1. For each office, open its Office Holder page https://blueprintliberty.com/office/<office ID>/ to get the official website and press page. Then check, for yesterday and today (Central time): the office's press releases, House roll calls (clerk.house.gov) or Senate roll calls (senate.gov), bills on congress.gov, and for the White House whitehouse.gov and federalregister.gov.
+WHEN I SAY "Watch this week":
+1. For each office, open its Office Holder page https://blueprintliberty.com/office/<office ID>/ to get the official website and press page. Then check the last 7 days (Central time), press releases first: the office's press releases, House roll calls (clerk.house.gov) or Senate roll calls (senate.gov), bills on congress.gov, and for the White House whitehouse.gov and federalregister.gov.
 2. Use only official .gov pages. Never guess, never invent. If you can't confirm something on an official page, mark it "unverified". If a page won't open, say so.
 3. For each real change write one line: date | what happened, one plain sentence, no opinion | the official https link | signal. Signals: progress (toward the FairTax, H.R. 25), setback (away from it), watch (no change, keep looking), action (members should act now).
 4. Then one summary line per office, 200 characters at most. If nothing changed: "No change."
-5. Show me everything, one office at a time, in this exact form so I can paste it into "File today's report":
+5. Show me everything, one office at a time, in this exact form so I can paste it into "File this week's report":
    Office ID: <id>
    Report date: <YYYY-MM-DD>
    Items:

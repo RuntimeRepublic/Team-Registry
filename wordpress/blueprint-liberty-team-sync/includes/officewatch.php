@@ -4,7 +4,7 @@
  * claude/Office-Research-Service-Brainstorm.md, claude/GitHub-Free-Rule.md.
  *
  * Watch log tab: how many watchers cover this office ("2 of 5 watchers, recruiting") and, for signed-in members,
- * "File today's report". The form files the same "Watch report" issue in Team-America that GitHub users file;
+ * "File this week's report" (weekly since 0.81.3). The form files the same "Watch report" issue in Team-America that GitHub users file;
  * a different member checks and comments /verify, the bot opens a pull request, the Human Engineer merges it.
  * Members need no GitHub account. Call signs only.
  *
@@ -52,7 +52,7 @@ function blts_op_cover_html( $office ) {
 		. '<div class="muted">Active means a verified report in the last 7 days. ' . ( $cv['covered'] ? 'This office is covered, so we are not recruiting for it.' : 'We need ' . (int) ( $cv['need'] - $cv['n'] ) . ' more.' ) . ' <a href="' . esc_url( $kit ) . '">How anyone can be a watcher</a>.</div></div>';
 }
 
-/* ---------- File today's report ---------- */
+/* ---------- File this week's report ---------- */
 
 function blts_wr_form( $office ) {
 	$msg = '';
@@ -60,7 +60,7 @@ function blts_wr_form( $office ) {
 		$w   = sanitize_key( wp_unslash( $_GET['wr'] ) ); // phpcs:ignore WordPress.Security.NonceVerification
 		$msg = array( 'ok' => '&#10004; Filed. A different member checks it next. Thank you for watching.', 'dup' => 'You already filed a report for this office today.', 'fail' => 'It couldn\'t be filed just now. Please try again later.', 'bad' => 'Please fix the report and try again.' )[ $w ] ?? '';
 	}
-	$h = '<h3 id="file-report">File today\'s report</h3>';
+	$h = '<h3 id="file-report">File this week\'s report</h3>';
 	if ( ! is_user_logged_in() ) {
 		return $h . '<p class="muted">Members sign in to file a report. <a href="' . esc_url( home_url( '/first-job/' ) ) . '">Become a watcher</a>.</p>';
 	}

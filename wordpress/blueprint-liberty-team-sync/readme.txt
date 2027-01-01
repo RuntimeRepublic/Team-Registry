@@ -237,6 +237,8 @@ Install: Plugins > Add New > Upload Plugin > choose blueprint-liberty-team-sync.
 
 0.66.0: AI-first letters (James, 2026-12-31). Step 4: the prompt has the member's AI interview them and make the two-page PDF with Team-America's make_letter.py (AIs that run Python) or LAYOUT.md (others), plus a backup block. c. Check your AI's PDF: the checklist from the back file; "My PDF passes" unlocks only when every line is checked; "Something's missing, or my AI can't make PDFs: use the website" opens the website letter maker (paste-back, now the backup). Step 5 (Log it) asks which AI helped, House or Senate, and the six bar numbers (team numbers pre-filled, or the ones from the website maker).
 
+0.81.3: Office watch is weekly (James, 2027-01-01: "weekly, not monthly. We have a sense of urgency."). The Watcher Kit says "Watch this week" and checks the last 7 days, press releases first; the White House is optional. The Office Holder form reads "File this week's report".
+
 0.81.2: The Six Slider Bars card front adds a box showing how H.R. 25 rates against the 14 AGCL controls: 3 met, 4 partly, 7 not addressed, as 14 tiles marked with a check, a half circle or a hollow circle (shape, not color). This is a first read, marked as still to be checked against the bill text.
 
 0.81.1: Campaign card backs. Each campaign's More information page shows the card front and back side by side, as it would arrive in the mail. The back has a working QR code (made for that campaign's page), the printed link, the EDDM postage block, "Local Postal Customer", and "Paid for by [buyer's name] · Printed by Lean Office Pro LLC". /campaigns/ shows the one back every card shares. /agcl/ is a short link to the AGCL pages, for the AGCL card's QR code.
