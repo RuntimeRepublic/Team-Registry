@@ -2559,3 +2559,39 @@ function blts_pa_topic_slug( $n ) {
 	$f = array_flip( blts_pa_topic_map() );
 	return $f[ (int) $n ] ?? '';
 }
+
+/* ---------- 0.78.0 Site footer ---------- */
+
+/**
+ * The footer's four columns (James, 2027-01-01: "make it so - go" on the footer demo). Each link: array( words, path
+ * or '' when the page isn't built yet ("soon"), small note ). Paths are site-relative.
+ */
+function blts_ft_cols() {
+	$t = array();
+	$short = array( 1 => 'Sovereignty', 2 => 'Honest Money', 3 => 'Taxation', 4 => 'Property', 5 => 'Labor & Wages', 6 => 'Social Insurance', 7 => 'Governance', 8 => 'Justice & Law', 9 => 'Culture & Church', 10 => 'Transition Strategy' );
+	foreach ( $short as $n => $w ) {
+		$t[] = array( $w, '/category/topics/' . blts_pa_topic_slug( $n ) . '/', '' );
+	}
+	return array(
+		'The Plan'  => array(
+			array( 'American Gold Contract for Liberty', '/category/structural-governance-framework/frameworks/the-gold-contract-for-american-liberty/', 'AGCL · the 10 points' ),
+			array( 'Node-Based Budget Framework', '/nbbf/', 'NBBF · the budget rules' ),
+			array( 'Structural Governance & Accountability', '/category/structural-governance-framework/frameworks/structural-governance-accountability/', 'SGAF' ),
+			array( 'Control Documents', '/work/read/?r=AGCL-Control-Documents', 'read them on the site' ),
+		),
+		'Topics'    => $t,
+		'Take Part' => array(
+			array( 'Join Us', '/first-job/', 'your first job, about 10 minutes' ),
+			array( 'Want Ads', '/want-ads/', 'watchers, researchers, mappers' ),
+			array( 'The Watch', '/session/', 'Congress and the Kansas Legislature' ),
+			array( 'Registries', '', 'H.R. 25 · end property taxes' ),
+		),
+		'About'     => array(
+			array( 'About Us', '/about/', '' ),
+			array( "Publisher's Statement", '/about/publisher/', 'an online newspaper, published by Lean Office Pro LLC' ),
+			array( 'Sponsors', '', '' ),
+			array( 'Privacy', '', '' ),
+			array( 'Contact', '', '' ),
+		),
+	);
+}

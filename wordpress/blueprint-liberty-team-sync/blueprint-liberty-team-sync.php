@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Blueprint Liberty Team Sync
  * Description: National team registry. Reads the Team-Registry feed from GitHub (data/registry.json), creates each team's private BuddyPress group, and copies its members from GitHub. Shows onboarding, a GitHub work log and a county map by call sign to signed-in members; the public sees counts only. The site is read-only: the work happens in GitHub and AI.
- * Version: 0.77.3
+ * Version: 0.78.0
  * Author: Lean Office Pro LLC for Runtime Republic
  * Requires Plugins: buddypress
  * License: GPL-2.0-or-later
@@ -2064,6 +2064,7 @@ require_once __DIR__ . "/includes/nbbf.php"; // 0.76.0: NBBF control pages (/nbb
 require_once __DIR__ . "/includes/wantads.php"; // 0.76.0: automatic Want Ads (/want-ads/)
 require_once __DIR__ . "/includes/agcl.php"; // 0.77.0: AGCL point pages in the front-page style, no sidebar on posts
 require_once __DIR__ . "/includes/postaudit.php"; // 0.77.0: Tools > Post Audit
+require_once __DIR__ . "/includes/footer.php"; // 0.78.0: site footer (Tools > Footer switch)
 require_once __DIR__ . "/includes/about.php"; // 0.69.0: About Us pages and menu icon
 require_once __DIR__ . "/includes/firstjob.php"; // 0.70.0: first job = who is watching your government
 require_once __DIR__ . "/includes/workpanels.php"; // 0.71.0: GitHub menu links open as site panels
