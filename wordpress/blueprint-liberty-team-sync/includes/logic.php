@@ -2496,23 +2496,15 @@ function blts_pa_pillars() {
 }
 
 /**
- * Problems with one published post's settings. $p: array( pillar_id, pillar_status, cats (slugs), excerpt, thumb (bool),
- * tags (slugs) ). Returns array of array( level: fix|check, words ).
+ * Problems with one published post's settings. $p: array( cats (slugs), excerpt, thumb (bool),
+ * tags (slugs) ). Returns array of array( level: fix|check, words ). 0.77.2 (James, 2027-01-01): the topic categories are
+ * the one source for the ten pillars; the old Policy Pillar ID box is no longer required.
  */
 function blts_pa_checks( $p ) {
 	$out = array();
-	$id  = trim( (string) ( $p['pillar_id'] ?? '' ) );
-	if ( '' === $id ) {
-		$out[] = array( 'fix', 'Policy Pillar ID is empty (must be 1 to 10).' );
-	} elseif ( ! ctype_digit( $id ) || (int) $id < 1 || (int) $id > 10 ) {
-		$out[] = array( 'fix', 'Policy Pillar ID "' . $id . '" is not 1 to 10.' );
-	}
-	if ( 'draft' === strtolower( trim( (string) ( $p['pillar_status'] ?? '' ) ) ) ) {
-		$out[] = array( 'check', 'Policy Pillar Status is Draft on a published post.' );
-	}
 	$cats = array_diff( (array) ( $p['cats'] ?? array() ), array( 'uncategorized' ) );
-	if ( ! $cats ) {
-		$out[] = array( 'fix', 'No category.' );
+	if ( ! blts_pa_topics( $cats ) ) {
+		$out[] = array( 'fix', 'No topic category (pick at least one of the ten Policy Pillar topics).' );
 	}
 	$ex = trim( (string) ( $p['excerpt'] ?? '' ) );
 	if ( '' === $ex ) {
@@ -2531,32 +2523,24 @@ function blts_pa_checks( $p ) {
 	return $out;
 }
 
-/* ---------- 0.77.1 Suggested Policy Pillars ---------- */
+/* ---------- Topic categories = Policy Pillars ---------- */
+
+/** The pillar numbers a post's category slugs cover, sorted (a post may have several). */
+function blts_pa_topics( $cat_slugs ) {
+	$map = blts_pa_topic_map();
+	$ids = array();
+	foreach ( (array) $cat_slugs as $c ) {
+		if ( isset( $map[ $c ] ) ) {
+			$ids[ $map[ $c ] ] = true;
+		}
+	}
+	$ids = array_keys( $ids );
+	sort( $ids );
+	return $ids;
+}
 
 /** Topic category slug => Policy Pillar ID (the topic categories carry the pillar names). */
 function blts_pa_topic_map() {
 	return array( 'sovereignty-authority' => 1, 'honest-money-sound-measurement' => 2, 'taxation-revenue-architecture' => 3, 'property-rights-ownership' => 4, 'labor-productivity-wages' => 5, 'social-insurance-intergenerational-security' => 6, 'governance-bureaucracy-transparency' => 7, 'justice-law-accountability' => 8, 'culture-church-moral-order' => 9, 'structural-replacement-transition-strategy' => 10 );
 }
 
-/**
- * The pillar a post's categories point to: array( id or 0, words ). One topic => its pillar; none => "Pick one";
- * topics for different pillars => "Pick one" with the choices named.
- */
-function blts_pa_suggest( $cat_slugs ) {
-	$map = blts_pa_topic_map();
-	$ids = array();
-	foreach ( (array) $cat_slugs as $s ) {
-		if ( isset( $map[ $s ] ) ) {
-			$ids[ $map[ $s ] ] = true;
-		}
-	}
-	$ids = array_keys( $ids );
-	sort( $ids );
-	if ( 1 === count( $ids ) ) {
-		return array( $ids[0], $ids[0] . ' · ' . blts_pa_pillars()[ $ids[0] ] );
-	}
-	if ( ! $ids ) {
-		return array( 0, 'Pick one (no topic category)' );
-	}
-	return array( 0, 'Pick one: ' . implode( ' or ', $ids ) . ' (more than one topic)' );
-}
