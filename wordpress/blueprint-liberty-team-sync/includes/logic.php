@@ -2336,7 +2336,7 @@ function blts_wr_problems( $f ) {
 function blts_wr_body( $f, $callsign, $ai, $login ) {
 	$items = trim( str_replace( "\r", '', (string) ( $f['items'] ?? '' ) ) );
 	return "### Office ID\n\n" . $f['office'] . "\n\n### Report date\n\n" . $f['date'] . "\n\n### Your call sign\n\n" . $callsign
-		. "\n\n### Your AI\n\n" . $ai . "\n\n### Items\n\n" . ( '' !== $items ? $items : '_No response_' ) . "\n\n### Summary\n\n" . trim( (string) $f['summary'] )
+		. "\n\n### Your AI\n\n" . $ai . "\n\n### How often your robot runs\n\n" . ( 'Daily' === ( $f['cadence'] ?? '' ) ? 'Daily' : 'Weekly' ) . "\n\n### Items\n\n" . ( '' !== $items ? $items : '_No response_' ) . "\n\n### Summary\n\n" . trim( (string) $f['summary'] )
 		. "\n\n---\nFiled on BlueprintLiberty.com for " . $callsign . ".\nGitHub login: " . ( '' !== $login ? $login : 'none' ) . "\nA **different** team member: open each link, then comment `/verify`.";
 }
 

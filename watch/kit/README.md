@@ -17,6 +17,7 @@
 A quiet week still gets a report: "No change." A missing report is what tells us an office went unwatched.
 
 ## Your routine (keeps it from getting overwhelming)
+- **Weekly or daily: your choice.** Weekly is the standard. Pick Daily on the report form if you want your robot to run every day ("Watch today").
 - **Weekly, about 20 to 30 minutes, on the day you pick:** run "Watch this week" (or let a scheduled run do it), check every link, file each office, and verify one teammate's report.
 - **Daily, about 5 minutes, optional:** glance at your dashboard for ⚠ items, calls from other teams and "action" signals. Share one member's post. Then close it.
 - **Rule of one:** at most one interesting item a week gets saved for analysis and rated against the AGCL. Everything else waits.

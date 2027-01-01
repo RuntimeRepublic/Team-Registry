@@ -489,4 +489,6 @@ check( 'situation: a report three weeks old is not active', false === $sf2[0]['a
 $sh = blts_sf_share( 'https://blueprintliberty.com/a-post/', 'A & B' );
 check( 'situation: share links encode the post link and title', false !== strpos( $sh['x'], 'text=A%20%26%20B' ) && false !== strpos( $sh['facebook'], 'u=https%3A%2F%2Fblueprintliberty.com%2Fa-post%2F' ) );
 check( 'situation: call sign check', blts_sf_cs_ok( 'Longbow' ) && ! blts_sf_cs_ok( 'a/b' ) && ! blts_sf_cs_ok( 'x' ) );
+// 0.82.3 robot cadence on the report body
+check( 'watch report: body carries Weekly by default and Daily when picked', false !== strpos( blts_wr_body( $wr, 'Longbow', 'Claude', '' ), "### How often your robot runs\n\nWeekly" ) && false !== strpos( blts_wr_body( array_merge( $wr, array( 'cadence' => 'Daily' ) ), 'Longbow', 'Claude', '' ), "### How often your robot runs\n\nDaily" ) );
 exit( $fail ? 1 : 0 );

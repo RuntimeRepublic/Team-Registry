@@ -237,6 +237,8 @@ Install: Plugins > Add New > Upload Plugin > choose blueprint-liberty-team-sync.
 
 0.66.0: AI-first letters (James, 2026-12-31). Step 4: the prompt has the member's AI interview them and make the two-page PDF with Team-America's make_letter.py (AIs that run Python) or LAYOUT.md (others), plus a backup block. c. Check your AI's PDF: the checklist from the back file; "My PDF passes" unlocks only when every line is checked; "Something's missing, or my AI can't make PDFs: use the website" opens the website letter maker (paste-back, now the backup). Step 5 (Log it) asks which AI helped, House or Senate, and the six bar numbers (team numbers pre-filled, or the ones from the website maker).
 
+0.82.3: A member picks how often their robot runs, Weekly (standard) or Daily, on the "File this week's report" form; the report filed to Team America carries the choice (James, 2027-01-01). The Watcher Kit explains the daily option ("Watch today").
+
 0.82.2: Portraits credit the member and team who found them: "Found by <call sign> · <team>" under the photo, from photo_by in Team-America's officials file (James, 2027-01-01). The portrait Help now asks for your call sign and team.
 
 0.82.1: An Office Holder page with no portrait yet shows "Find the portrait" (the member's bioguide.congress.gov page when the Bioguide ID is on file) and a Help button with the three steps to add it through an Office update (James, 2027-01-01).

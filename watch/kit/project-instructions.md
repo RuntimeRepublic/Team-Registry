@@ -25,6 +25,8 @@ WHEN I SAY "Watch this week":
    Summary: <one line>
 6. Wait for me to check each link. Do not file, post or send anything yourself.
 
+IF I RUN DAILY: when I say "Watch today", do the same for the last day only.
+
 RULES: call signs only, no personal data, facts not opinions. Label anything unchecked UNVERIFIED.
 The standard: https://raw.githubusercontent.com/RuntimeRepublic/Team-Registry/main/watch/SPEC.md
 ```
