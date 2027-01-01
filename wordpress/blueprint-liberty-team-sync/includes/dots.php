@@ -314,7 +314,7 @@ function blts_invited_rows( $slug, $gid, $seen ) {
 				continue;
 			}
 			if ( 'wait' === ( $req['st'] ?? '' ) ) {
-				$add( $req['uid'], 'Asked to join', $req['t'] ?? 0, 'A team admin answers on the team Home tab' );
+				$add( $req['uid'], ! empty( $req['inv'] ) ? 'Invited by ' . $name( (int) $req['inv'] ) . ', asked to join' : 'Asked to join', $req['t'] ?? 0, 'A team admin answers on the team Home tab' );
 			} elseif ( 'yes' === ( $req['st'] ?? '' ) ) {
 				$add( $req['uid'], 'Approved', $req['at'] ?? 0, 'GitHub org invite, call sign file, roster file (links on the Home tab)' );
 			}
