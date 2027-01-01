@@ -454,4 +454,8 @@ check( 'audit: empty pillar, draft status, no category, link in excerpt, no imag
 check( 'audit: pillar must be 1 to 10', false !== strpos( blts_pa_checks( array( 'pillar_id' => '11' ) )[0][1], 'not 1 to 10' ) && 'Policy Pillar ID is empty (must be 1 to 10).' !== blts_pa_checks( array( 'pillar_id' => '4' ) )[0][1] );
 check( 'audit: a good post passes', array() === blts_pa_checks( array( 'pillar_id' => '3', 'pillar_status' => 'Active', 'cats' => array( 'essay' ), 'excerpt' => 'Plain words.', 'thumb' => true, 'tags' => array( 'kansas' ) ) ) );
 
+// 0.77.1 Suggested pillars
+check( 'pillar: one topic gives its pillar', array( 9, '9 · Culture Church & Moral Order' ) === blts_pa_suggest( array( 'essay', 'culture-church-moral-order' ) ) );
+check( 'pillar: no topic or two topics means pick one', 0 === blts_pa_suggest( array( 'essay' ) )[0] && false !== strpos( blts_pa_suggest( array( 'taxation-revenue-architecture', 'property-rights-ownership' ) )[1], '3 or 4' ) && 10 === count( blts_pa_topic_map() ) );
+
 exit( $fail ? 1 : 0 );

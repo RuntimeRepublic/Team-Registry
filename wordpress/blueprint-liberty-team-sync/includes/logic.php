@@ -2530,3 +2530,33 @@ function blts_pa_checks( $p ) {
 	}
 	return $out;
 }
+
+/* ---------- 0.77.1 Suggested Policy Pillars ---------- */
+
+/** Topic category slug => Policy Pillar ID (the topic categories carry the pillar names). */
+function blts_pa_topic_map() {
+	return array( 'sovereignty-authority' => 1, 'honest-money-sound-measurement' => 2, 'taxation-revenue-architecture' => 3, 'property-rights-ownership' => 4, 'labor-productivity-wages' => 5, 'social-insurance-intergenerational-security' => 6, 'governance-bureaucracy-transparency' => 7, 'justice-law-accountability' => 8, 'culture-church-moral-order' => 9, 'structural-replacement-transition-strategy' => 10 );
+}
+
+/**
+ * The pillar a post's categories point to: array( id or 0, words ). One topic => its pillar; none => "Pick one";
+ * topics for different pillars => "Pick one" with the choices named.
+ */
+function blts_pa_suggest( $cat_slugs ) {
+	$map = blts_pa_topic_map();
+	$ids = array();
+	foreach ( (array) $cat_slugs as $s ) {
+		if ( isset( $map[ $s ] ) ) {
+			$ids[ $map[ $s ] ] = true;
+		}
+	}
+	$ids = array_keys( $ids );
+	sort( $ids );
+	if ( 1 === count( $ids ) ) {
+		return array( $ids[0], $ids[0] . ' · ' . blts_pa_pillars()[ $ids[0] ] );
+	}
+	if ( ! $ids ) {
+		return array( 0, 'Pick one (no topic category)' );
+	}
+	return array( 0, 'Pick one: ' . implode( ' or ', $ids ) . ' (more than one topic)' );
+}
