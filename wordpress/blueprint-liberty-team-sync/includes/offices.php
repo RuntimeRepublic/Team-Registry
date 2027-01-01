@@ -395,7 +395,7 @@ function blts_op_money( $o ) {
 
 function blts_op_css() {
 	return '<style>.op{background:#fff;border:1px solid #dcdfe5;border-radius:6px;overflow:hidden;color:#111}.op-hd{background:#1B2A4A;color:#fff;display:flex;gap:16px;padding:16px;border-bottom:4px solid #D4A017;align-items:center;flex-wrap:wrap}'
-		. '.op-photo{width:96px;height:120px;object-fit:cover;border:2px solid #D4A017;background:#2c3d63;flex:none}.op-nophoto{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;font-size:11px;color:#cfd6e4;padding:6px;position:relative}.op-fig{margin:0;flex:none;display:flex;flex-direction:column;align-items:center;gap:4px}.op-ph-by{font-size:10.5px;color:#cfd6e4;max-width:120px;text-align:center;line-height:1.25}.op-ph-a{color:#F3D98B;font-weight:700;text-decoration:underline}.op-ph-help summary{cursor:pointer;border:1px solid #D4A017;border-radius:4px;padding:1px 8px;color:#fff;list-style:none}.op-ph-help summary::-webkit-details-marker{display:none}.op-ph-help[open]>div{position:absolute;left:0;top:100%;margin-top:6px;z-index:5;width:300px;background:#fff;color:#1B2A4A;border:2px solid #D4A017;border-radius:6px;padding:10px 12px;text-align:left;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.25)}.op-ph-help label{display:block;font-weight:700;margin-top:6px}.op-ph-help input{width:100%;box-sizing:border-box;padding:5px 6px;border:1px solid #9aa6bd;border-radius:4px;font-size:13px}.op-ph-help .op-btn{margin-top:8px}.op-ph-m{font-weight:700;margin:0 0 6px}.op-ph-w{font-size:10.5px;color:#F3D98B}.op-ph-help ol{margin:6px 0 6px 18px;padding:0}.op-ph-help a{color:#1B2A4A;text-decoration:underline}.op-ph-n{font-size:12px;color:#4a5570}'
+		. '.op-photo{width:96px;height:120px;object-fit:cover;border:2px solid #D4A017;background:#2c3d63;flex:none}.op-nophoto{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;font-size:11px;color:#cfd6e4;padding:6px;position:relative}.op-fig{margin:0;flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;position:relative;max-width:140px}.op-ph-by{font-size:10.5px;color:#cfd6e4;max-width:120px;text-align:center;line-height:1.25}.op-ph-a{color:#F3D98B;font-weight:700;text-decoration:underline}.op-ph-help summary{cursor:pointer;border:1px solid #D4A017;border-radius:4px;padding:1px 8px;color:#fff;list-style:none}.op-ph-help summary::-webkit-details-marker{display:none}.op-ph-help[open]>div{position:absolute;left:0;top:100%;margin-top:6px;z-index:5;width:300px;background:#fff;color:#1B2A4A;border:2px solid #D4A017;border-radius:6px;padding:10px 12px;text-align:left;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.25)}.op-ph-help label{display:block;font-weight:700;margin-top:6px}.op-ph-help input{width:100%;box-sizing:border-box;padding:5px 6px;border:1px solid #9aa6bd;border-radius:4px;font-size:13px}.op-ph-help .op-btn{margin-top:8px}.op-ph-m{font-weight:700;margin:0 0 6px}.op-ph-w{font-size:10.5px;color:#F3D98B}.op-pend{position:relative;width:96px;height:120px}.op-unv{position:absolute;left:0;right:0;bottom:0;background:#F3D98B;color:#1B2A4A;font-size:10px;font-weight:700;text-align:center;padding:2px 0}.op-ph-help ol{margin:6px 0 6px 18px;padding:0}.op-ph-help a{color:#1B2A4A;text-decoration:underline}.op-ph-n{font-size:12px;color:#4a5570}'
 		. '.op-k{color:#D4A017;font:700 11px Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase}.op-hd h1{color:#fff;margin:4px 0;font:700 26px Georgia,"Times New Roman",serif}.op-sub{color:#dfe5ef;font-size:14px}.op-pills{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.op-pill{border:1px solid #6d7ea3;border-radius:12px;padding:2px 9px;font-size:12px;color:#fff}'
 		. '.op-tabs{display:flex;overflow-x:auto;border-bottom:1px solid #dcdfe5;background:#fff}.op-tabs button{flex:none;border:0;background:none;padding:11px 13px;font:600 14px Arial,sans-serif;color:#555;cursor:pointer;border-bottom:3px solid transparent;border-radius:0}.op-tabs button.on{color:#1B2A4A;border-bottom-color:#D4A017}'
 		. '.op-pane{display:none;padding:16px}.op-pane.on{display:block}.op-pane h2{font:700 19px Georgia,serif;color:#1B2A4A;margin:0 0 8px}.op-pane h3{font:700 16px Georgia,serif;color:#1B2A4A;margin:14px 0 6px}.op .muted{color:#555;font-size:13px}'
@@ -429,15 +429,33 @@ function blts_op_js() {
  */
 function blts_op_nophoto( $id, $o ) {
 	$src  = blts_op_photo_source( $o );
-	$wait = get_transient( 'blts_ou_pending_' . $id );
-	$h    = '<div class="op-photo op-nophoto"><span>Official portrait not added yet</span>';
-	if ( is_array( $wait ) ) {
-		return $h . '<span class="op-ph-w">Sent by ' . esc_html( $wait['cs'] ?? '' ) . '. Waiting for a second member to check it.</span></div>';
+	$pend = blts_ou_pending( $id );
+	$note = array( 'ok' => '&#10004; Sent. It shows here as unverified until a different team member checks it.', 'ver' => '&#10004; Thank you. Your check was sent; the photo goes live after the team merges it.', 'bad' => 'That link isn\'t an official portrait. Copy the image address of the photo itself (it ends in .jpg or .png).', 'fail' => 'It couldn\'t be sent just now. Please try again later.', 'self' => 'A different member must check it. You sent this one.' )[ sanitize_key( $_GET['ou'] ?? '' ) ] ?? ''; // phpcs:ignore WordPress.Security.NonceVerification
+	if ( $pend ) {
+		$uid  = get_current_user_id();
+		$mine = $uid && blts_ou_is_filer( $uid, $pend );
+		$h    = '<figure class="op-fig"><div class="op-pend"><img class="op-photo" src="' . esc_url( $pend['url'] ) . '" alt="Portrait sent for ' . esc_attr( $o['name'] ?? '' ) . ', not checked yet"><span class="op-unv">&#9888; UNVERIFIED</span></div>'
+			. '<figcaption class="op-ph-by">Found by ' . esc_html( $pend['cs'] ) . '</figcaption>';
+		if ( $pend['verified'] ) {
+			$h .= '<span class="op-ph-w">&#10004; Checked. Live after the team merges it.</span>';
+		} elseif ( $mine ) {
+			$h .= '<span class="op-ph-w">You sent this. Another team member checks it.</span>';
+		} elseif ( $uid && blts_ou_can_check( $uid ) ) {
+			$h .= '<details class="op-ph-help" id="portrait"><summary>Click here to verify</summary><div>'
+				. '<ol><li><a href="' . esc_url( $src ) . '" target="_blank" rel="noopener">Open the official page</a> (new tab).</li><li>Is it the same person and photo as here?</li></ol>'
+				. '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">' . wp_nonce_field( 'blts_ou_verify', '_wpnonce', true, false )
+				. '<input type="hidden" name="action" value="blts_ou_verify"><input type="hidden" name="seat" value="' . esc_attr( $id ) . '">'
+				. '<button type="submit" class="op-btn">Yes, it matches: verify</button></form>'
+				. '<p class="op-ph-n">You\'ll be credited as the checker under the portrait. If it doesn\'t match, don\'t verify; tell the team.</p></div></details>';
+		} elseif ( ! $uid ) {
+			$h .= '<span class="op-ph-w"><a class="op-ph-a" href="' . esc_url( wp_login_url( blts_op_url( $id ) . '#portrait' ) ) . '">Sign in</a> to check it.</span>';
+		}
+		return $h . ( '' !== $note ? '<span class="op-ph-w">' . $note . '</span>' : '' ) . '</figure>';
 	}
-	$h .= '<details class="op-ph-help" id="portrait"' . ( isset( $_GET['ou'] ) ? ' open' : '' ) . '><summary>Find the portrait</summary><div>'; // phpcs:ignore WordPress.Security.NonceVerification
-	$msg = array( 'ok' => '&#10004; Sent. A different team member checks it next; you both get credit.', 'bad' => 'That link isn\'t an official portrait. Copy the image address of the photo itself (it ends in .jpg or .png).', 'fail' => 'It couldn\'t be sent just now. Please try again later.' )[ sanitize_key( $_GET['ou'] ?? '' ) ] ?? ''; // phpcs:ignore WordPress.Security.NonceVerification
-	if ( '' !== $msg ) {
-		$h .= '<p class="op-ph-m">' . $msg . '</p>';
+	$h = '<div class="op-photo op-nophoto"><span>Official portrait not added yet</span>';
+	$h .= '<details class="op-ph-help" id="portrait"' . ( '' !== $note ? ' open' : '' ) . '><summary>Find the portrait</summary><div>';
+	if ( '' !== $note ) {
+		$h .= '<p class="op-ph-m">' . $note . '</p>';
 	}
 	$h .= '<ol><li><a href="' . esc_url( $src ) . '" target="_blank" rel="noopener">Open the official page</a> (it opens in a new tab).</li>'
 		. '<li>Right-click the photo and choose <i>Copy image address</i>.</li><li>Paste it here and press Submit.</li></ol>';
@@ -449,9 +467,80 @@ function blts_op_nophoto( $id, $o ) {
 		. '<label for="ou-url">Image address</label><input id="ou-url" name="url" type="url" required placeholder="https://bioguide.congress.gov/photo/....jpg">'
 		. '<label for="ou-team">Your team</label><input id="ou-team" name="team" maxlength="60" value="Team America">'
 		. '<button type="submit" class="op-btn">Submit</button></form>'
-		. '<p class="op-ph-n">A different team member checks it before it goes live. You and the checker are both credited under the portrait.</p></div></details></div>';
+		. '<p class="op-ph-n">It shows here as unverified until a different team member checks it. You and the checker are both credited under the portrait.</p></div></details></div>';
 	return $h;
 }
+
+/** Open portrait updates in Team America, by seat (the source of truth), cached 5 minutes. */
+function blts_ou_pending( $seat ) {
+	$all = get_transient( 'blts_watch_ou' );
+	if ( ! is_array( $all ) ) {
+		$all = array();
+		$r   = blts_vote_api( 'GET', '/repos/' . ( defined( 'BLTS_WR_REPO' ) ? BLTS_WR_REPO : 'RuntimeRepublic/Team-America' ) . '/issues?labels=office-update&state=open&per_page=50' );
+		foreach ( (array) ( $r['data'] ?? array() ) as $i ) {
+			if ( ! empty( $i['pull_request'] ) ) {
+				continue;
+			}
+			$f = blts_ou_parse( (string) ( $i['body'] ?? '' ) );
+			if ( 'Official portrait' !== $f['what'] || array() !== blts_ou_photo_problems( $f['value'] ) || isset( $all[ $f['seat'] ] ) ) {
+				continue;
+			}
+			$labels               = array_map( function ( $l ) { return (string) ( $l['name'] ?? '' ); }, (array) ( $i['labels'] ?? array() ) );
+			$all[ $f['seat'] ]    = array( 'n' => (int) $i['number'], 'url' => $f['value'], 'cs' => $f['callsign'], 'login' => $f['login'], 'verified' => in_array( 'verified', $labels, true ) );
+		}
+		set_transient( 'blts_watch_ou', $all, 200 === (int) ( $r['code'] ?? 0 ) ? 5 * MINUTE_IN_SECONDS : MINUTE_IN_SECONDS );
+	}
+	return $all[ $seat ] ?? null;
+}
+
+function blts_ou_is_filer( $uid, $pend ) {
+	$cs    = function_exists( 'blts_label_callsign' ) ? (string) blts_label_callsign( $uid ) : '';
+	$login = ( function_exists( 'xprofile_get_field_data' ) && function_exists( 'blts_github_login' ) ) ? (string) blts_github_login( (string) xprofile_get_field_data( BLTS_FIELD_NAME, $uid ) ) : '';
+	return ( '' !== $cs && 0 === strcasecmp( $cs, (string) $pend['cs'] ) ) || ( '' !== $login && '' !== $pend['login'] && 0 === strcasecmp( $login, (string) $pend['login'] ) );
+}
+
+/** Who may check a portrait on the site: a member of any team group (or a site admin). */
+function blts_ou_can_check( $uid ) {
+	if ( user_can( $uid, 'manage_options' ) ) {
+		return true;
+	}
+	if ( ! function_exists( 'groups_is_user_member' ) || ! function_exists( 'groups_get_id' ) ) {
+		return false;
+	}
+	foreach ( array_keys( blts_teams() ) as $slug ) {
+		$gid = (int) groups_get_id( $slug );
+		if ( $gid && groups_is_user_member( $uid, $gid ) ) {
+			return true;
+		}
+	}
+	return false;
+}
+
+add_action( 'admin_post_blts_ou_verify', function () {
+	if ( ! is_user_logged_in() || ! check_admin_referer( 'blts_ou_verify' ) ) {
+		wp_die( 'Please sign in.' );
+	}
+	$uid  = get_current_user_id();
+	$seat = sanitize_key( wp_unslash( $_POST['seat'] ?? '' ) );
+	$back = blts_op_url( $seat );
+	delete_transient( 'blts_watch_ou' );
+	$pend = blts_ou_pending( $seat );
+	if ( ! $pend || $pend['verified'] || ! blts_ou_can_check( $uid ) ) {
+		wp_safe_redirect( $back . '#portrait' );
+		exit;
+	}
+	if ( blts_ou_is_filer( $uid, $pend ) ) {
+		wp_safe_redirect( add_query_arg( 'ou', 'self', $back ) . '#portrait' );
+		exit;
+	}
+	$cs    = function_exists( 'blts_label_callsign' ) ? (string) blts_label_callsign( $uid ) : '';
+	$cs    = preg_match( '/^[A-Za-z0-9]{3,20}$/', $cs ) ? $cs : 'Member' . $uid;
+	$login = ( function_exists( 'xprofile_get_field_data' ) && function_exists( 'blts_github_login' ) ) ? (string) blts_github_login( (string) xprofile_get_field_data( BLTS_FIELD_NAME, $uid ) ) : '';
+	$r     = blts_vote_api( 'POST', '/repos/' . ( defined( 'BLTS_WR_REPO' ) ? BLTS_WR_REPO : 'RuntimeRepublic/Team-America' ) . '/issues/' . (int) $pend['n'] . '/comments', array( 'body' => blts_ou_verify_body( $cs, $login ) ) );
+	delete_transient( 'blts_watch_ou' );
+	wp_safe_redirect( add_query_arg( 'ou', 201 === (int) $r['code'] ? 'ver' : 'fail', $back ) . '#portrait' );
+	exit;
+} );
 
 add_action( 'admin_post_blts_ou_photo', function () {
 	if ( ! is_user_logged_in() || ! check_admin_referer( 'blts_ou_photo' ) ) {
@@ -483,7 +572,7 @@ add_action( 'admin_post_blts_ou_photo', function () {
 		wp_safe_redirect( add_query_arg( 'ou', 'fail', $back ) . '#portrait' );
 		exit;
 	}
-	set_transient( 'blts_ou_pending_' . $seat, array( 'cs' => $cs ), 14 * DAY_IN_SECONDS );
+	delete_transient( 'blts_watch_ou' ); // show the new photo as unverified right away
 	wp_safe_redirect( add_query_arg( 'ou', 'ok', $back ) . '#portrait' );
 	exit;
 } );
@@ -508,8 +597,8 @@ function blts_op_photo_credit( $o ) {
 	}
 	$t  = trim( (string) ( $b['team'] ?? '' ) );
 	$v  = (string) ( $b['verified_by'] ?? '' );
-	$vc = '';
-	if ( '' !== $v && function_exists( 'blts_callsign_map' ) ) { // the checker's GitHub login, shown as their call sign
+	$vc = preg_match( '/^[A-Za-z0-9]{3,20}$/', (string) ( $b['checked_by'] ?? '' ) ) ? (string) $b['checked_by'] : ''; // checked on the site (call sign)
+	if ( '' === $vc && '' !== $v && function_exists( 'blts_callsign_map' ) ) { // the checker's GitHub login, shown as their call sign
 		foreach ( blts_callsign_map() as $lg => $c ) {
 			if ( 0 === strcasecmp( (string) $lg, $v ) ) {
 				$vc = (string) $c;

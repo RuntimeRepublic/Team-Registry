@@ -2784,3 +2784,22 @@ function blts_ou_photo_body( $seat, $url, $source, $cs, $team, $login ) {
 		. "\n\n### Official source link\n\n" . $source
 		. "\n\n---\nFiled on BlueprintLiberty.com for " . $cs . ".\nGitHub login: " . ( '' !== $login ? $login : 'none' ) . "\nA **different** team member: open the source link, check the photo matches, then comment `/verify`.";
 }
+
+/** 0.82.5: fields of an Office update issue body (Team America's form). */
+function blts_ou_parse( $body ) {
+	$b = str_replace( "\r", '', (string) $body );
+	$f = function ( $label ) use ( $b ) {
+		if ( ! preg_match( '/^### ' . preg_quote( $label, '/' ) . '[ \t]*\n+([\s\S]*?)(?=\n### |\n---|\z)/m', $b, $m ) ) {
+			return '';
+		}
+		$v = trim( $m[1] );
+		return '_No response_' === $v ? '' : $v;
+	};
+	$login = preg_match( '/^GitHub login: ([A-Za-z0-9-]{1,39})$/m', $b, $m ) ? $m[1] : '';
+	return array( 'seat' => strtolower( $f( 'Seat ID' ) ), 'what' => $f( 'What to update' ), 'value' => $f( 'New value' ), 'callsign' => $f( 'Your call sign' ), 'login' => 'none' === $login ? '' : $login );
+}
+
+/** The /verify comment the site posts for a team member who clicked "Click here to verify". */
+function blts_ou_verify_body( $cs, $login ) {
+	return "/verify\n\nVerified on BlueprintLiberty.com by " . $cs . ".\nGitHub login: " . ( '' !== $login ? $login : 'none' ) . "\nThey opened the official page and confirmed the photo matches.";
+}
