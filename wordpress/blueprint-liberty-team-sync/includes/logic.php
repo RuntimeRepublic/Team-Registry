@@ -2471,3 +2471,62 @@ function blts_wa_sort( $ads ) {
 	} );
 	return $ads;
 }
+
+/* ---------- 0.77.0 AGCL point pages and the post audit ---------- */
+
+/** AGCL point category slug => array( number label, short name, plan files in AGCL-Control-Documents/plan ). */
+function blts_ag_points() {
+	return array(
+		'point-01-end-the-tax-trap'                         => array( '1', 'End the Tax Trap', array( '01_tax_trap.md' ) ),
+		'point-02-fairtax-state-revenue-sharing'            => array( '2', 'FairTax + State Revenue Sharing', array( '02_revenue_sharing.md' ) ),
+		'point-03-restore-the-dollar-to-the-gold-standard'  => array( '3', 'Restore the Dollar to Gold', array( '03_constitutional_money.md' ) ),
+		'point-04-social-security-gold-lockbox'             => array( '4', 'Social Security Gold Lockbox', array( '04_social_security_gold.md' ) ),
+		'point-05-hamilton-power-of-72-sinking-fund'        => array( '5', 'Power of 72 Sinking Liberty Fund', array( '05_1_power_72.md', '05_2_clawback.md', '05_3_credit_act.md' ) ),
+		'point-06-end-work-visas-that-undercut-u-s-workers' => array( '6', 'End Work Visas That Undercut Workers', array( '06_labor_sovereignty.md' ) ),
+		'point-07-no-cbdc-blockchain-transparency'          => array( '7', 'No CBDC + Blockchain Transparency', array( '07_no_cbdc.md' ) ),
+		'point-08-national-jury-reform-amendment'           => array( '8', 'National Jury Reform', array( '08_jury_reform.md' ) ),
+		'point-09-ending-the-national-debt-wealth-plan'     => array( '9', 'End the National Debt', array( '09_national_debt.md' ) ),
+		'point-10-the-american-health-freedom-plan'         => array( '10', 'American Health Freedom', array( '10_health_plan.md' ) ),
+	);
+}
+
+/** The ten Policy Pillars (James's tblPolicyPillars, 2026-12-31): ID => name. */
+function blts_pa_pillars() {
+	return array( 1 => 'Sovereignty & Authority', 2 => 'Honest Money & Sound Measurement', 3 => 'Taxation & Revenue Architecture', 4 => 'Property Rights & Ownership', 5 => 'Labor Productivity & Wages', 6 => 'Social Insurance & Intergenerational Security', 7 => 'Governance Bureaucracy & Transparency', 8 => 'Justice Law & Accountability', 9 => 'Culture Church & Moral Order', 10 => 'Structural Replacement & Transition Strategy' );
+}
+
+/**
+ * Problems with one published post's settings. $p: array( pillar_id, pillar_status, cats (slugs), excerpt, thumb (bool),
+ * tags (slugs) ). Returns array of array( level: fix|check, words ).
+ */
+function blts_pa_checks( $p ) {
+	$out = array();
+	$id  = trim( (string) ( $p['pillar_id'] ?? '' ) );
+	if ( '' === $id ) {
+		$out[] = array( 'fix', 'Policy Pillar ID is empty (must be 1 to 10).' );
+	} elseif ( ! ctype_digit( $id ) || (int) $id < 1 || (int) $id > 10 ) {
+		$out[] = array( 'fix', 'Policy Pillar ID "' . $id . '" is not 1 to 10.' );
+	}
+	if ( 'draft' === strtolower( trim( (string) ( $p['pillar_status'] ?? '' ) ) ) ) {
+		$out[] = array( 'check', 'Policy Pillar Status is Draft on a published post.' );
+	}
+	$cats = array_diff( (array) ( $p['cats'] ?? array() ), array( 'uncategorized' ) );
+	if ( ! $cats ) {
+		$out[] = array( 'fix', 'No category.' );
+	}
+	$ex = trim( (string) ( $p['excerpt'] ?? '' ) );
+	if ( '' === $ex ) {
+		$out[] = array( 'fix', 'No excerpt (the front page box shows the start of the post instead).' );
+	} elseif ( preg_match( '~https?://|\[[a-z_]+~i', $ex ) ) {
+		$out[] = array( 'fix', 'Excerpt has a web address or shortcode in it.' );
+	}
+	if ( empty( $p['thumb'] ) ) {
+		$out[] = array( 'check', 'No featured image.' );
+	}
+	$tags   = (array) ( $p['tags'] ?? array() );
+	$states = array_intersect( $tags, array( 'kansas', 'california', 'united-states' ) ) || preg_grep( '/-county$/', $tags );
+	if ( ! $states ) {
+		$out[] = array( 'check', 'No place tag (Kansas, a county, or United States), so it only shows in national sections.' );
+	}
+	return $out;
+}

@@ -447,4 +447,11 @@ check( 'nbbf: bullets become a list, wrapped lines join, text is escaped', false
 $ws = blts_wa_sort( array( array( 'k' => 'a', 'need' => 2 ), array( 'k' => 'b', 'need' => 0, 'filled' => true ), array( 'k' => 'c', 'need' => 9 ) ) );
 check( 'wantads: unfilled first, most needed first', 'c' === $ws[0]['k'] && 'a' === $ws[1]['k'] && 'b' === $ws[2]['k'] );
 
+// 0.77.0 AGCL point pages and post audit
+check( 'agcl: ten points, Point 5 has three parts', 10 === count( blts_ag_points() ) && 3 === count( blts_ag_points()['point-05-hamilton-power-of-72-sinking-fund'][2] ) && 10 === count( blts_pa_pillars() ) );
+$pa = blts_pa_checks( array( 'pillar_id' => '', 'pillar_status' => 'Draft', 'cats' => array( 'uncategorized' ), 'excerpt' => 'Watch https://youtu.be/x', 'thumb' => false, 'tags' => array() ) );
+check( 'audit: empty pillar, draft status, no category, link in excerpt, no image, no place tag', 6 === count( $pa ) && 'fix' === $pa[0][0] );
+check( 'audit: pillar must be 1 to 10', false !== strpos( blts_pa_checks( array( 'pillar_id' => '11' ) )[0][1], 'not 1 to 10' ) && 'Policy Pillar ID is empty (must be 1 to 10).' !== blts_pa_checks( array( 'pillar_id' => '4' ) )[0][1] );
+check( 'audit: a good post passes', array() === blts_pa_checks( array( 'pillar_id' => '3', 'pillar_status' => 'Active', 'cats' => array( 'essay' ), 'excerpt' => 'Plain words.', 'thumb' => true, 'tags' => array( 'kansas' ) ) ) );
+
 exit( $fail ? 1 : 0 );
