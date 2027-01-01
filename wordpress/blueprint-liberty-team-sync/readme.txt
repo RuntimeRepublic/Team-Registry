@@ -237,6 +237,8 @@ Install: Plugins > Add New > Upload Plugin > choose blueprint-liberty-team-sync.
 
 0.66.0: AI-first letters (James, 2026-12-31). Step 4: the prompt has the member's AI interview them and make the two-page PDF with Team-America's make_letter.py (AIs that run Python) or LAYOUT.md (others), plus a backup block. c. Check your AI's PDF: the checklist from the back file; "My PDF passes" unlocks only when every line is checked; "Something's missing, or my AI can't make PDFs: use the website" opens the website letter maker (paste-back, now the backup). Step 5 (Log it) asks which AI helped, House or Senate, and the six bar numbers (team numbers pre-filled, or the ones from the website maker).
 
+0.82.2: Portraits credit the member and team who found them: "Found by <call sign> · <team>" under the photo, from photo_by in Team-America's officials file (James, 2027-01-01). The portrait Help now asks for your call sign and team.
+
 0.82.1: An Office Holder page with no portrait yet shows "Find the portrait" (the member's bioguide.congress.gov page when the Bioguide ID is on file) and a Help button with the three steps to add it through an Office update (James, 2027-01-01).
 
 0.82.0: Public situation feed for the /Dashboard_BPL skill in a member's Claude Member Desk (James, 2027-01-01). /feed/situation.json lists site news (with open, Facebook and X share links), open Want Ads, campaign votes, registry counts and office watcher coverage. /feed/member/<call sign>.json lists that member's public groups, robots (watch duties, last report, Active) and badges. Counts and call signs only; nothing Only Me. Cached 10 minutes.
