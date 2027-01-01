@@ -1,6 +1,6 @@
 {
   "format": "registry/1",
-  "updated": "2026-12-31",
+  "updated": "2027-01-01",
   "teams": [
     {
       "slug": "kansas-budget-watch",
@@ -239,7 +239,7 @@
       ],
       "goal": "Pass the FairTax (H.R. 25, and its new number in the 120th Congress) by April 15, 2028.",
       "deadline": "2028-04-15",
-      "days_left": 471,
+      "days_left": 470,
       "repo": "RuntimeRepublic/Team-America",
       "members_path": "members",
       "roster": "login",
@@ -621,7 +621,7 @@
       ],
       "goal": "Watch the Riverside County Board of Supervisors, city councils and school boards between elections, and get the Riverside County property tax report to Level 2, Verified.",
       "deadline": "2027-03-31",
-      "days_left": 90,
+      "days_left": 89,
       "repo": "RuntimeRepublic/Team-CA-Riverside-County",
       "members_path": "members",
       "roster": "callsign",
@@ -683,7 +683,7 @@
       ],
       "goal": "Show every Sedgwick County owner who taxes their lot, and test My Map with 25 county members.",
       "deadline": "2027-03-31",
-      "days_left": 90,
+      "days_left": 89,
       "repo": "RuntimeRepublic/Team-Sedgwick-County",
       "members_path": "members",
       "roster": "callsign",
@@ -734,7 +734,7 @@
       ],
       "goal": "Map every government that taxes a spot in Sheridan County (2026 levies and boundaries) and get the county report to Level 2, Verified.",
       "deadline": "2027-03-29",
-      "days_left": 88,
+      "days_left": 87,
       "repo": "RuntimeRepublic/Team-KS-Sheridan-County",
       "members_path": "members",
       "roster": "callsign",
