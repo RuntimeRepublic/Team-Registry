@@ -503,4 +503,8 @@ check( 'portrait: verify comment names the checker', 0 === strpos( blts_ou_verif
 $wrap = "2026-12-31 | Moran's office announced that the President signed the ROTOR Act, an\naviation safety bill. |\nhttps://www.moran.senate.gov/newsroom/press-releases/signed-into-law-the-\nrotor-act/\n| watch\n2026-12-30 | Second item. | https://www.moran.senate.gov/a/ | watch\nSummary: No FairTax change.";
 $nw   = blts_wr_norm_items( $wrap );
 check( 'watch report: wrapped items are joined, the Summary line is dropped, and they pass', 2 === count( explode( "\n", $nw ) ) && false !== strpos( $nw, 'an aviation safety bill. | https://www.moran.senate.gov/newsroom/press-releases/signed-into-law-the-rotor-act/ | watch' ) && array() === blts_wr_problems( array( 'office' => 'ks-sen-c3', 'date' => '2027-01-01', 'summary' => 'No FairTax change.', 'items' => $nw ) ) );
+$whole = "Office ID: ks-sen-c3\nReport date: 2027-01-01\nItems:\n2026-12-30 | Second item. | https://www.moran.senate.gov/a/ | watch\nSummary: No FairTax change. Office announced three bills and two\nKansas funding items.";
+check( 'watch report: a whole pasted box keeps only the items (summary and its wrap left out)', "2026-12-30 | Second item. | https://www.moran.senate.gov/a/ | watch" === blts_wr_norm_items( $whole ) );
+// 0.83.5 my reports this week
+check( 'watch to-do: filed this week counts; last week does not', blts_wr_week_done( array( 'ks-sen-c3|2027-01-01' ), 'ks-sen-c3', '2027-01-01' ) && ! blts_wr_week_done( array( 'ks-sen-c3|2026-12-24' ), 'ks-sen-c3', '2027-01-01' ) && ! blts_wr_week_done( array( 'ks-sen-c3|2027-01-01' ), 'ks-04', '2027-01-01' ) );
 exit( $fail ? 1 : 0 );
