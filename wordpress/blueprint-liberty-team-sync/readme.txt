@@ -237,6 +237,8 @@ Install: Plugins > Add New > Upload Plugin > choose blueprint-liberty-team-sync.
 
 0.66.0: AI-first letters (James, 2026-12-31). Step 4: the prompt has the member's AI interview them and make the two-page PDF with Team-America's make_letter.py (AIs that run Python) or LAYOUT.md (others), plus a backup block. c. Check your AI's PDF: the checklist from the back file; "My PDF passes" unlocks only when every line is checked; "Something's missing, or my AI can't make PDFs: use the website" opens the website letter maker (paste-back, now the backup). Step 5 (Log it) asks which AI helped, House or Senate, and the six bar numbers (team numbers pre-filled, or the ones from the website maker).
 
+0.74.5: Publisher's Statement now says "since July 4, 1776", states the goal of a nation free of national debt by July 4, 2076, and shows the live national debt clock (Treasury Debt to the Penny estimate, the same as the profile clock) with "Goal: $0 by July 4, 2076" and the years to go.
+
 0.74.4: About Us adds a Publisher's Statement page (/about/publisher/, James 2026-12-31): Lean Office Pro LLC publishes BlueprintLiberty.com as an online newspaper and reserves the rights, functions and product offerings normal for American newspapers since 1776: news, opinion, letters to the editor, want ads and notices, subscriptions and sales, sponsors, corrections and editorial control; plus what the site is not, and privacy. Marked not yet reviewed by an attorney.
 
 0.74.3: Team maps (James, 2026-12-31): once you zoom in close enough to see local streets, the gold county shading (stripes for mapped, dots for being mapped) hides and the county stays solid deep blue; it comes back when you zoom out.
