@@ -67,6 +67,7 @@ function blts_about_page( $slug ) {
 		$nav .= $s === $slug ? '<b>' . esc_html( $p[0] ) . '</b>' : '<a href="' . esc_url( blts_about_url( $s ) ) . '">' . esc_html( $p[0] ) . '</a>';
 		$nav .= ' &middot; ';
 	}
+	$h = str_replace( '<!--DEBTCLOCK-->', blts_about_debt_clock(), $h ); // 0.74.5: live debt clock on the Publisher's Statement
 	return '<p style="font:14px Arial,sans-serif;margin:0 0 8px"><a href="' . esc_url( blts_about_url() ) . '">About Us</a> &rsaquo; ' . rtrim( $nav, ' &middot; ' ) . '</p>' . $h;
 }
 
@@ -77,4 +78,23 @@ function blts_about_index() {
 		$h .= '<a href="' . esc_url( blts_about_url( $slug ) ) . '" style="display:block;border:1px solid #dcdfe5;border-radius:6px;padding:14px;text-decoration:none;color:#111"><b style="color:#1B2A4A;font:700 18px Georgia,serif">' . esc_html( $p[0] ) . '</b><br><span style="font:14px Arial,sans-serif;color:#555">' . esc_html( $p[1] ) . '</span></a>';
 	}
 	return $h . '</div><p style="font:13px Arial,sans-serif;color:#555;text-align:center">Sponsored by Lean Office Pro LLC &middot; <a href="' . esc_url( home_url( '/sponsors/' ) ) . '">Become a sponsor</a></p>';
+}
+
+/**
+ * 0.74.5 (James, 2026-12-31: "Put the Debt Clock on this page."): the same Treasury-based estimate as the profile
+ * debt clock, shown large, ticking once a second (once a minute with reduced motion), with the 2076 goal beside it.
+ * No ampersands or closing script tags inside the script.
+ */
+function blts_about_debt_clock() {
+	$clock = function_exists( 'blts_debt_clock_html' ) ? blts_debt_clock_html() : '';
+	if ( '' === $clock ) {
+		return '<p class="m">The national debt clock loads after the site\'s next Treasury update.</p>';
+	}
+	$left = max( 0, 2076 - (int) wp_date( 'Y' ) );
+	return '<style>.rrpg .dc .blts-debt{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:.5em;background:#0f1a30;border:2px solid #D4A017;border-radius:8px;padding:14px 12px;margin:12px 0 6px;color:#fff}'
+		. '.rrpg .dc .blts-debt-l{font:700 14px Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#dfe5ef}.rrpg .dc .blts-debt-n{color:#D4A017;font:700 clamp(24px,5vw,40px) Georgia,serif;font-variant-numeric:tabular-nums}'
+		. '.rrpg .dc .blts-debt-s{color:#b8c4dc!important;font-size:12px;text-decoration:underline;flex-basis:100%;text-align:center}</style>'
+		. '<div class="dc">' . $clock . '<p class="m" style="text-align:center">Goal: $0 by July 4, 2076. ' . esc_html( $left . ' years to go.' ) . '</p></div>'
+		. '<script>(function(){var el=document.getElementById("blts-debt");if(!el)return;var a=parseFloat(el.dataset.a),r=parseFloat(el.dataset.r),t=parseInt(el.dataset.t,10),n=el.querySelector(".blts-debt-n");'
+		. 'var slow=window.matchMedia?window.matchMedia("(prefers-reduced-motion: reduce)").matches:false;function draw(){n.textContent="$"+Math.round(a+r*(Date.now()/1000-t)).toLocaleString("en-US")}draw();setInterval(draw,slow?60000:1000)})();</script>';
 }
