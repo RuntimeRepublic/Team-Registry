@@ -6,6 +6,7 @@
  * /about/how-it-works/  How BlueprintLiberty.com Works
  * /about/concept/       The Runtime Republic Concept (R72 accounts, clawback, runtime error handling)
  * /about/lean-civics/   Lean Civics (incremental process improvement)
+ * /about/publisher/     Publisher's Statement (0.74.4): Lean Office Pro LLC publishes the site as an online newspaper
  *
  * The pages are static HTML and SVG fragments in pages/ (no scripts), with their CSS scoped to .rrpg so the theme isn't touched.
  * Sources and decisions: claude/Site-and-Concept-Diagram-Pages.md.
@@ -19,6 +20,7 @@ function blts_about_pages() {
 		'concept'      => array( 'The Runtime Republic Concept', 'Make the taxpayer the lender, and catch government errors before they crash the country.' ),
 		'how-it-works' => array( 'How BlueprintLiberty.com Works', 'Front door, filing cabinet, and how a fact gets checked before you see it.' ),
 		'lean-civics'  => array( 'Lean Civics', 'Small, steady improvements by citizen teams, checked every step of the way.' ),
+		'publisher'    => array( 'Publisher\'s Statement', 'BlueprintLiberty.com is an online newspaper published by Lean Office Pro LLC.' ), // 0.74.4
 	);
 }
 
