@@ -274,7 +274,7 @@ function blts_op_bars( $o ) {
 
 function blts_op_letters( $o ) {
 	$counts = blts_op_letter_counts( function_exists( 'blts_lg_cards' ) ? blts_lg_cards() : array(), $o, time() );
-	$h      = '<h2>Letters to this office</h2>';
+	$h      = '<h2>Letters to this office</h2>' . apply_filters( 'blts_op_letters_top', '', $o ); // 0.80.0: registry counts
 	if ( ! $counts ) {
 		return $h . '<p class="muted">No letters logged to this office yet.</p>';
 	}

@@ -19,7 +19,12 @@ function blts_wa_ads( $st = '' ) {
 	$today = function_exists( 'blts_ss_today' ) ? blts_ss_today() : gmdate( 'Y-m-d' );
 
 	// Votes wanted.
-	$ads[] = array( 'kind' => 'Votes wanted', 'head' => 'WANTED: a vote on H.R. 25 (FairTax)', 'body' => 'The national registry opens after our product audit. Registered and Verified counts will show here.', 'btn' => 'Act', 'url' => home_url( '/first-job/' ), 'need' => 218, 'place' => 'US' );
+	if ( function_exists( 'blts_reg_open' ) && blts_reg_open() ) { // 0.80.0: live registry counts
+		$rc    = blts_reg_counts( 'hr25' );
+		$ads[] = array( 'kind' => 'Votes wanted', 'head' => blts_reg_wanted( blts_reg_defs()['hr25'], $rc['reg'], $rc['ver'] ), 'body' => 'Registered in ' . count( $rc['districts'] ) . ' of 435 U.S. House districts. Members register free in one click.', 'btn' => 'Register', 'url' => blts_reg_url( 'hr25' ), 'need' => 218, 'place' => 'US' );
+	} else {
+		$ads[] = array( 'kind' => 'Votes wanted', 'head' => 'WANTED: a vote on H.R. 25 (FairTax)', 'body' => 'The national registry opens after our product audit. Registered and Verified counts will show here.', 'btn' => 'See the registry', 'url' => home_url( '/registry/hr25/' ), 'need' => 218, 'place' => 'US' );
+	}
 	if ( '' === $st || 'KS' === $st ) {
 		$ads[] = array( 'kind' => 'Votes wanted', 'head' => 'WANTED: an end to Kansas property taxes', 'body' => 'The Kansas registry opens after our product audit. Counts go to legislative leaders weekly during the session.', 'btn' => 'Act', 'url' => home_url( '/first-job/' ), 'need' => 125, 'place' => 'KS' );
 	}

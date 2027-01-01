@@ -462,4 +462,9 @@ check( 'footer: four columns, ten topics, soon links have no path', array( 'The 
 // 0.78.1 Want Ads under Act
 $war = blts_wa_act_rows( array( array( 'head' => 'WANTED: 5 watchers for KS-04', 'url' => 'u1', 'need' => 5 ), array( 'head' => 'WANTED: 0 watchers for X', 'url' => 'u2', 'need' => 0 ), array( 'head' => 'WANTED: a vote', 'url' => 'u3', 'filled' => true ) ) );
 check( 'act panel: open ads only, WANTED dropped', array( array( '5 watchers for KS-04', 'u1' ) ) === $war );
+// 0.80.0 registry
+check( 'registry: district codes normalize', 'KS-04' === blts_reg_norm_cd( 'KS-4' ) && 'KS-04' === blts_reg_norm_cd( 'ks 04' ) && 'WY-AL' === blts_reg_norm_cd( 'WY-AL' ) && 'DE-AL' === blts_reg_norm_cd( 'DE-0' ) && '' === blts_reg_norm_cd( 'Kansas' ) );
+$rt = blts_reg_tally( array( array( 'KS-4', true ), array( 'KS-04', false ), array( 'CA-41', false ), array( '', true ) ) );
+check( 'registry: tally counts only rows with a district', 3 === $rt['reg'] && 1 === $rt['ver'] && array( 2, 1 ) === $rt['states']['KS'] && array( 2, 1 ) === $rt['districts']['KS-04'] && 2 === count( $rt['districts'] ) );
+check( 'registry: want ad line', 'WANTED: a vote on H.R. 25 (FairTax). 1,204 Registered, 311 Verified.' === blts_reg_wanted( blts_reg_defs()['hr25'], 1204, 311 ) );
 exit( $fail ? 1 : 0 );

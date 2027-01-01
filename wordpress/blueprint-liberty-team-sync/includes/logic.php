@@ -2608,3 +2608,51 @@ function blts_wa_act_rows( $ads ) {
 	}
 	return $out;
 }
+
+/* ---------- 0.80.0 National registry (H.R. 25 first) ---------- */
+
+/** Open registries. Rules (James, 2027-01-01): Registered = a member who gave their U.S. House district (Only Me). */
+function blts_reg_defs() {
+	return array(
+		'hr25' => array( 'name' => 'H.R. 25 (FairTax)', 'want' => 'a vote on H.R. 25 (FairTax)', 'session' => 'us-congress-120', 'needs' => 'cd', 'bill' => 'https://www.congress.gov/bill/119th-congress/house-bill/25' ),
+	);
+}
+
+/** A U.S. House district as "KS-04" ("KS-4", "ks 4", "KS-04"); at-large "WY-AL"; '' if it can't be read. */
+function blts_reg_norm_cd( $v ) {
+	$v = strtoupper( trim( (string) $v ) );
+	if ( preg_match( '/^([A-Z]{2})[\s\-]*(AL|AT[\s\-]*LARGE|0*\d{1,2})$/', $v, $m ) ) {
+		$d = ctype_digit( $m[2] ) ? str_pad( (string) (int) $m[2], 2, '0', STR_PAD_LEFT ) : 'AL';
+		return '00' === $d ? $m[1] . '-AL' : $m[1] . '-' . $d;
+	}
+	return '';
+}
+
+/**
+ * Counts from rows of array( cd, verified bool ). Returns array( reg, ver, states => ST => [reg, ver], districts => CD => [reg, ver] ).
+ * Rows with no readable district are not counted (Registered needs a district).
+ */
+function blts_reg_tally( $rows ) {
+	$t = array( 'reg' => 0, 'ver' => 0, 'states' => array(), 'districts' => array() );
+	foreach ( (array) $rows as $r ) {
+		$cd = blts_reg_norm_cd( $r[0] ?? '' );
+		if ( '' === $cd ) {
+			continue;
+		}
+		$v  = ! empty( $r[1] ) ? 1 : 0;
+		$st = substr( $cd, 0, 2 );
+		$t['reg']++;
+		$t['ver'] += $v;
+		foreach ( array( array( 'states', $st ), array( 'districts', $cd ) ) as $k ) {
+			$t[ $k[0] ][ $k[1] ] = array( ( $t[ $k[0] ][ $k[1] ][0] ?? 0 ) + 1, ( $t[ $k[0] ][ $k[1] ][1] ?? 0 ) + $v );
+		}
+	}
+	ksort( $t['states'] );
+	ksort( $t['districts'] );
+	return $t;
+}
+
+/** The Want Ad line: "WANTED: a vote on H.R. 25 (FairTax). 1,204 Registered, 311 Verified." */
+function blts_reg_wanted( $def, $reg, $ver ) {
+	return 'WANTED: ' . $def['want'] . '. ' . number_format( (int) $reg ) . ' Registered, ' . number_format( (int) $ver ) . ' Verified.';
+}
