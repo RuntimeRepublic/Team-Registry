@@ -1,8 +1,9 @@
 <?php
 /**
  * 0.35.0 (James, 2026-12-29): members-only checkout. Lean Office Pro LLC sells the Openness Survey ($4.97) and,
- * for members whose survey passed, the County Liberty at a Glance Review ($19.97). Only signed-in members with a
- * verified GitHub name and member-at-large (or team member) standing can buy. The Stripe restricted key lives in
+ * for members whose survey passed, the County Liberty at a Glance Review ($19.97). Only signed-in members can buy.
+ * 0.79.0 (product audit, GitHub-Free rule): no GitHub name is needed. Joining is free ($2.97 suggested), so every
+ * signed-in account is at least a Member at Large. The Stripe restricted key lives in
  * wp-config.php as BLTS_STRIPE_KEY and never in the database, a page or GitHub.
  */
 if ( ! defined( 'ABSPATH' ) ) {
@@ -28,17 +29,9 @@ function blts_shop_ready() {
 	return defined( 'BLTS_STRIPE_KEY' ) && 0 === strpos( (string) BLTS_STRIPE_KEY, 'rk_' );
 }
 
-/** Member-at-large or team member, with a verified GitHub name. */
+/** 0.79.0: any signed-in member (Member at Large is free to join). No GitHub account needed (GitHub-Free rule). */
 function blts_can_buy( $uid ) {
-	if ( ! $uid || ! function_exists( 'blts_gh_ok' ) || ! blts_gh_ok( $uid ) ) {
-		return false;
-	}
-	$login = blts_linked_users()[ (int) $uid ] ?? '';
-	if ( ! $login ) {
-		return false;
-	}
-	$level = blts_member_level( $login, blts_callsign_map(), (array) get_option( BLTS_ROSTER_OPTION, array() ) );
-	return in_array( $level, array( 'team-member', 'member-at-large' ), true );
+	return (bool) $uid && (bool) get_userdata( (int) $uid );
 }
 
 add_action( 'admin_post_blts_buy', function () {
@@ -55,7 +48,7 @@ add_action( 'admin_post_blts_buy', function () {
 		$say( 'The shop is not open yet.' );
 	}
 	if ( ! blts_can_buy( $uid ) ) {
-		$say( 'Buying is for members: verify your GitHub name and finish joining first.' );
+		$say( 'Buying is for members: sign in or join free first.' );
 	}
 	if ( 'review' === $item && ! get_user_meta( $uid, 'blts_review_ok', true ) ) {
 		$say( 'The Review opens after your county passes the Openness Survey.' );
@@ -117,7 +110,7 @@ function blts_shop_box_html( $uid ) {
 	$h = '<section id="blts-shop" class="blts-finish"><h3>Lean Office Pro services</h3>' . blts_shop_notes_html( $uid );
 	$h .= '<p>Try it yourself first: your AI and the How to Train Your AI page can do much of this for free.</p>';
 	if ( ! blts_can_buy( $uid ) ) {
-		return $h . '<p class="muted">Buying opens once your GitHub name is verified and you are a member at large or on a team.</p></section>';
+		return $h . '<p class="muted">Buying is for members: sign in or join free first.</p></section>';
 	}
 	list( $county, $state ) = blts_split_county_state( blts_profile_field( BLTS_COUNTY_FIELD, $uid ) );
 	$h .= '<p>For: <b>' . esc_html( $county ? $county . ', ' . $state : 'set your County, State on your profile' ) . '</b></p>';

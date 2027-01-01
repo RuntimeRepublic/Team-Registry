@@ -2,6 +2,7 @@
 /**
  * First job page (0.70.0, James 2026-12-31 16:00): "The first job should be identifying who is watching your
  * government. Setting up your AI Bot, sponsoring and/or joining a team, or becoming a member at large: $2.97 a year."
+ * 0.79.0 (James, 2026-12-31 product audit): Member at Large is free, $2.97 suggested; no automatic charges.
  *
  * Replaces the body of the WordPress page with the slug first-job (the old "find your county's budget" text).
  * The MailPoet sign-up form (id 2) stays, in the right column. Decisions: claude/Robot-Member-Claude-Brainstorm.md,
@@ -53,9 +54,9 @@ function blts_fj_html() {
 		. $step( 3, 'Sponsor and/or join a team',
 			'Teams of up to 9 work one issue at a time. Sponsors keep the site running: no ads, and no data sold.',
 			$btn( $team, 'Find a team' ) . $btn( home_url( '/sponsors/' ), 'Become a sponsor', true ) )
-		. $step( 4, 'Become a Member at Large: $2.97 a year',
-			'Full sign-in access, comments, My Map and My Districts, and you are counted on the maps (counts only, never by name).',
-			$btn( $signup, 'Join for $2.97 a year' ) )
+		. $step( 4, 'Become a Member at Large: free ($2.97 suggested)',
+			'Full sign-in access, comments, My Map and My Districts, and you are counted on the maps (counts only, never by name). Joining is free. A $2.97 gift is suggested, never required, and never charged automatically.',
+			$btn( $signup, 'Join free' ) . $btn( home_url( '/sponsors/' ), 'Chip in $2.97', true ) )
 		. '</ol>'
 		. '<p class="fj-note">Outside Kansas? Same first job: your own offices. Your ZIP and districts stay private (Only Me). Call signs only in public.</p>'
 		. '<p class="fj-note"><a href="' . esc_url( blts_about_url( 'concept' ) ) . '">What is a Runtime Republic?</a></p>'

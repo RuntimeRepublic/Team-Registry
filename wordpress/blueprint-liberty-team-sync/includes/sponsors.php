@@ -12,7 +12,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-const BLTS_SP_AMOUNTS = array( 'm3' => '$3 a month', 'm10' => '$10 a month', 'm25' => '$25 a month', 'once' => 'One time, any amount' );
+const BLTS_SP_AMOUNTS = array( 'm3' => '$3 each month (reminder)', 'm10' => '$10 each month (reminder)', 'm25' => '$25 each month (reminder)', 'once' => 'One time, any amount' ); // 0.79.0: no automatic charges; monthly = a reminder and a new one-time payment
 
 function blts_sp_all() {
 	$a = get_option( 'blts_sponsor_pledges', array() );
@@ -77,7 +77,7 @@ function blts_sp_page() {
 		. '<label><input type="checkbox" name="show_amt" value="1"> Show the amount next to my name</label>'
 		. '<label>Email, for the payment link only<input type="email" name="email" required value="' . esc_attr( $u && $u->ID ? $u->user_email : '' ) . '"></label>'
 		. '<button>Send my pledge</button>'
-		. '<p class="sp-m">Online checkout opens soon. Until then we email a secure Stripe payment link. We never ask for card numbers here, and we never sell your email.</p></form>';
+		. '<p class="sp-m">Online checkout opens soon. Until then we email a secure Stripe payment link. Monthly sponsors get a reminder each month and pay again; nothing is charged automatically. We never ask for card numbers here, and we never sell your email.</p></form>';
 	return $css . '<div class="sp"><div>'
 		. '<h1>Sponsor BlueprintLiberty.com</h1>'
 		. '<p>This site runs on paid hosting, domains, AI tools and narration. It carries <b>no ads</b> and <b>sells no data</b>. Members and friends keep it running and improving.</p>'
