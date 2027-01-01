@@ -156,3 +156,86 @@ add_action( 'bp_core_activated_user', function ( $uid ) {
 		)
 	);
 }, 1 );
+
+/* ---------- 0.83.8: team admins add members themselves (James, 2027-01-01: "This will not scale.") ---------- */
+
+/** Add a site member to a team group (the self-join block stays on for everyone else). */
+function blts_team_add( $gid, $uid ) {
+	if ( groups_is_user_member( (int) $uid, (int) $gid ) ) {
+		return true;
+	}
+	$GLOBALS['blts_allow_join'] = true;
+	$ok                         = groups_join_group( (int) $gid, (int) $uid );
+	$GLOBALS['blts_allow_join'] = false;
+	return (bool) $ok;
+}
+
+/** The site user with this call sign (or username), or 0. */
+function blts_uid_by_callsign( $cs ) {
+	$cs = trim( (string) $cs );
+	if ( ! preg_match( '/^[A-Za-z0-9_-]{2,60}$/', $cs ) ) {
+		return 0;
+	}
+	$u = get_user_by( 'login', $cs );
+	if ( $u ) {
+		return (int) $u->ID;
+	}
+	foreach ( get_users( array( 'search' => $cs, 'search_columns' => array( 'display_name', 'user_nicename' ), 'number' => 5, 'fields' => 'ID' ) ) as $id ) {
+		if ( 0 === strcasecmp( blts_label_callsign( (int) $id ), $cs ) ) {
+			return (int) $id;
+		}
+	}
+	foreach ( get_users( array( 'meta_key' => BLTS_SITE_CS_META, 'meta_value' => $cs, 'number' => 1, 'fields' => 'ID' ) ) as $id ) { // phpcs:ignore WordPress.DB.SlowDBQuery
+		return (int) $id;
+	}
+	return 0;
+}
+
+/** On the team Home tab, for that team's admins (and site admins): add a member by call sign. */
+function blts_gadd_box( $slug, $gid, $uid ) {
+	if ( ! $uid || ! $gid || ! blts_join_can_answer( $uid, $gid ) ) {
+		return '';
+	}
+	$msg = array( 'ok' => '&#10004; Added to the team.', 'none' => 'No member has that call sign. Check the spelling, or invite them by email below.', 'already' => 'They are already on the team.', 'fail' => 'They couldn\'t be added just now.' )[ sanitize_key( $_GET['gadd'] ?? '' ) ] ?? ''; // phpcs:ignore WordPress.Security.NonceVerification
+	return '<div class="card" id="blts-gadd"><h3>Add a member (team admins)</h3>' . ( '' !== $msg ? '<p><b>' . $msg . '</b></p>' : '' )
+		. '<p class="muted">For someone who already has a BlueprintLiberty.com account. Type their call sign. They stay on the team; the GitHub roster is optional.</p>'
+		. '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">' . wp_nonce_field( 'blts_gadd_' . $slug, '_wpnonce', true, false )
+		. '<input type="hidden" name="action" value="blts_gadd"><input type="hidden" name="team" value="' . esc_attr( $slug ) . '">'
+		. '<input type="text" name="cs" required placeholder="Call sign" style="max-width:240px"> <button type="submit" class="button">Add to team</button></form></div>';
+}
+
+add_action( 'bp_before_group_home_content', function () {
+	if ( ! is_user_logged_in() || ! function_exists( 'bp_get_current_group_slug' ) ) {
+		return;
+	}
+	$slug = bp_get_current_group_slug();
+	if ( ! isset( blts_teams()[ $slug ] ) ) {
+		return;
+	}
+	$h = blts_gadd_box( $slug, (int) bp_get_current_group_id(), get_current_user_id() );
+	if ( '' !== $h ) {
+		echo blts_css() . blts_page_css() . '<div class="blts">' . $h . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput -- built from escaped parts.
+	}
+}, 5 );
+
+add_action( 'admin_post_blts_gadd', function () {
+	$me   = get_current_user_id();
+	$slug = sanitize_key( wp_unslash( $_POST['team'] ?? '' ) );
+	check_admin_referer( 'blts_gadd_' . $slug );
+	$gid  = isset( blts_teams()[ $slug ] ) ? (int) groups_get_id( $slug ) : 0;
+	$back = home_url( '/groups/' . $slug . '/' );
+	if ( ! $me || ! $gid || ! blts_join_can_answer( $me, $gid ) ) {
+		wp_safe_redirect( $back );
+		exit;
+	}
+	$who = blts_uid_by_callsign( sanitize_text_field( wp_unslash( $_POST['cs'] ?? '' ) ) );
+	$res = ! $who ? 'none' : ( groups_is_user_member( $who, $gid ) ? 'already' : ( blts_team_add( $gid, $who ) ? 'ok' : 'fail' ) );
+	if ( 'ok' === $res ) {
+		$u = get_userdata( $who );
+		if ( $u ) {
+			blts_join_mail( $u->user_email, 'You were added to ' . blts_teams()[ $slug ]['name'], array( blts_label_callsign( $me ) . ', a team admin, added you to ' . blts_teams()[ $slug ]['name'] . ' on BlueprintLiberty.com.', 'Your team page: ' . $back ) );
+		}
+	}
+	wp_safe_redirect( add_query_arg( 'gadd', $res, $back ) . '#blts-gadd' );
+	exit;
+} );

@@ -120,6 +120,9 @@ add_action( 'admin_post_blts_join_answer', function () {
 		$req['by'] = $me;
 		$req['at'] = time();
 		blts_join_put( $team, $who, $req );
+		if ( 'yes' === $do ) {
+			blts_team_add( $gid, $who ); // 0.83.8: approval puts them in the team group on the website right away
+		}
 		if ( $u ) {
 			blts_join_mail(
 				$u->user_email,
