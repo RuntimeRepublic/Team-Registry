@@ -1,0 +1,91 @@
+{
+  "format": "session/1",
+  "id": "ks-statewide-2027-2031",
+  "name": "Kansas Executive Branch, 2027–2031 term",
+  "kind": "executive",
+  "place": "KS",
+  "from": "2027-01-11",
+  "to": "2031-01-13",
+  "checked": "2026-12-31",
+  "researched_by": "Longbow",
+  "status": "upcoming",
+  "note": "One group per term of office. The Governor and the other statewide officers Kansans elect separately, including the Attorney General. Separate from the Legislature. Terms start the second Monday in January after the election.",
+  "sources": [
+    "https://www.kansas.gov/",
+    "https://sos.ks.gov/"
+  ],
+  "coverage": {
+    "governor": 5,
+    "statewide": 3
+  },
+  "calendar": [
+    {
+      "date": "2027-01-11",
+      "what": "New terms begin for the Governor and statewide officers elected in November 2026.",
+      "chamber": "executive",
+      "verified": false,
+      "source": "https://sos.ks.gov/"
+    }
+  ],
+  "controls": [
+    {
+      "name": "Kansas Constitution, Article 1 (Executive)",
+      "level": "constitution",
+      "governs": "the Governor and statewide officers",
+      "link": "https://www.kslegislature.gov/li/"
+    },
+    {
+      "name": "Kansas Statutes (K.S.A.)",
+      "level": "statute",
+      "governs": "agencies and their duties",
+      "link": "https://www.kslegislature.gov/li/"
+    },
+    {
+      "name": "AGCL Control Documents",
+      "level": "order",
+      "governs": "how we rate actions (our standard, not law)",
+      "link": "https://github.com/RuntimeRepublic/AGCL-Control-Documents"
+    }
+  ],
+  "offices": [
+    {
+      "id": "ks-governor",
+      "title": "Governor",
+      "holder": null,
+      "elect": "Cindy Holscher (elected Nov. 3, 2026)",
+      "researched": false
+    },
+    {
+      "id": "ks-lt-governor",
+      "title": "Lieutenant Governor",
+      "holder": null,
+      "researched": false
+    },
+    {
+      "id": "ks-secretary-of-state",
+      "title": "Secretary of State",
+      "holder": null,
+      "researched": false
+    },
+    {
+      "id": "ks-attorney-general",
+      "title": "Attorney General",
+      "holder": null,
+      "researched": false
+    },
+    {
+      "id": "ks-treasurer",
+      "title": "State Treasurer",
+      "holder": null,
+      "researched": false
+    },
+    {
+      "id": "ks-insurance-commissioner",
+      "title": "Commissioner of Insurance",
+      "holder": null,
+      "researched": false
+    }
+  ],
+  "committees": [],
+  "caucuses": []
+}

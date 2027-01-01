@@ -99,13 +99,13 @@ add_action( 'template_redirect', function () {
 function blts_op_index( $all ) {
 	$h = '<div class="card"><h2>Office Holders</h2><p class="muted">Each office has its own page: the public record, how it stands on the bills we rate, letters from constituents and replies.</p>';
 	if ( ! $all ) {
-		return $h . '<p>No office pages yet. They come from letters/officials.json in Team America.</p></div>';
+		return $h . '<p>No office pages yet. They come from letters/officials.json in Team America.</p></div>' . ( function_exists( 'blts_rs_form' ) ? blts_rs_form() : '' );
 	}
 	$h .= '<ul>';
 	foreach ( $all as $id => $o ) {
 		$h .= '<li><a href="' . esc_url( blts_op_url( $id ) ) . '">' . esc_html( blts_op_label( $o ) ) . '</a> <span class="muted">' . esc_html( 'senate' === ( $o['chamber'] ?? '' ) ? 'U.S. Senate' : 'U.S. House' ) . '</span></li>';
 	}
-	return $h . '</ul></div>';
+	return $h . '</ul></div>' . ( function_exists( 'blts_rs_form' ) ? blts_rs_form() : '' );
 }
 
 function blts_op_tabs() {
@@ -154,7 +154,8 @@ function blts_op_page( $o ) {
 		$h .= '<section class="op-pane" id="op-' . esc_attr( $k ) . '">' . $p . '</section>';
 	}
 	$h .= '<div class="op-foot">BlueprintLiberty.com, a citizens\' site; not a government website. Data: <a href="https://github.com/' . esc_attr( BLTS_LP_REPO ) . '/blob/main/letters/officials.json" target="_blank" rel="noopener">officials.json</a> and <a href="https://github.com/' . esc_attr( BLTS_LP_REPO ) . '/blob/main/bills/ratings.json" target="_blank" rel="noopener">ratings.json</a> in Team America'
-		. ( ! empty( $o['checked'] ) ? ', checked ' . esc_html( $o['checked'] ) : '' ) . '. &middot; BlueprintLiberty.com &middot; RuntimeRepublic.com</div></div>';
+		. ( ! empty( $o['checked'] ) ? ', checked ' . esc_html( $o['checked'] ) : '' ) . '. &middot; BlueprintLiberty.com &middot; RuntimeRepublic.com'
+		. '<span class="op-credit">' . ( preg_match( '/^[A-Za-z0-9]{3,20}$/', (string) ( $o['researched_by'] ?? '' ) ) ? 'Researched by ' . esc_html( $o['researched_by'] ) . ( ! empty( $o['checked'] ) ? ', ' . esc_html( $o['checked'] ) : '' ) : 'Not researched yet &middot; <a href="' . esc_url( blts_op_url() . '#research' ) . '">Research this office</a>' ) . '</span></div></div>';
 	return $h . blts_op_js();
 }
 
@@ -380,7 +381,8 @@ function blts_op_watch( $o ) {
 		}
 		$rows .= '<li><b>' . esc_html( $w['date'] ) . ':</b> ' . esc_html( $w['what'] ) . ' <a href="' . esc_url( $src ) . '" target="_blank" rel="noopener">source</a></li>';
 	}
-	return '<h2>Watch log (Eagle Eyes)</h2>' . ( '' !== $rows ? '<ul>' . $rows . '</ul>' : '<p class="muted">Nothing logged yet.</p>' ) . '<p class="muted">Town halls, hearings and public events, from official sources only.</p>';
+	return blts_op_cover_html( $o['id'] ) . '<h2>Watch log (Eagle Eyes)</h2>' . ( '' !== $rows ? '<ul>' . $rows . '</ul>' : '<p class="muted">Nothing logged yet.</p>' ) . '<p class="muted">Town halls, hearings and public events, from official sources only.</p>'
+		. ( function_exists( 'blts_wr_form' ) ? blts_wr_form( $o['id'] ) : '' );
 }
 
 function blts_op_money( $o ) {
@@ -403,7 +405,7 @@ function blts_op_css() {
 		. '.op-bar{margin:10px 0}.op-bt{display:flex;justify-content:space-between;font-size:14px}.op-track{height:14px;background:#e3e7ee;border-radius:7px;margin-top:4px;overflow:hidden}.op-track i{display:block;height:100%;background:#1B2A4A}.op-spark{display:flex;gap:3px;align-items:flex-end;height:34px;margin-top:4px}.op-spark span{flex:1;background:#8a97b5;border-radius:2px 2px 0 0;min-height:1px}'
 		. '.op-steps{display:flex;flex-wrap:wrap;margin:10px 0}.op-step{flex:1 1 110px;text-align:center;font-size:12px;padding:6px 2px}.op-d{width:18px;height:18px;margin:0 auto 4px;transform:rotate(45deg);border:2px solid #1B2A4A;background:#fff}.op-step.done .op-d{background:#1B2A4A}.op-step.now .op-d{background:#D4A017}.op-step.now{font-weight:700}.op-w{display:block;font-size:11px;color:#555}'
 		. '.op-btn{display:inline-block;background:#1B2A4A;color:#fff;border:0;border-radius:3px;padding:9px 16px;font:600 14px Arial,sans-serif;cursor:pointer;text-decoration:none}.op-ghost{background:#fff;color:#1B2A4A;border:1px solid #1B2A4A;margin-bottom:10px}'
-		. '.op-foot{border-top:1px solid #dcdfe5;padding:10px 16px;font-size:12px;color:#555}@media (max-width:640px){.op-hd h1{font-size:21px}}</style>';
+		. '.op-foot{border-top:1px solid #dcdfe5;padding:10px 16px;font-size:12px;color:#555;display:flex;flex-wrap:wrap;gap:8px 16px}.op-credit{margin-left:auto;font-style:italic;text-align:right}.op-cov{border:1px solid #dcdfe5;border-radius:6px;padding:10px 12px;margin:0 0 14px;background:#f7f8fb}.op-cov b{font-size:17px}.op-form label{display:block;font-weight:600;margin:10px 0 3px}.op-form input,.op-form select,.op-form textarea{width:100%;box-sizing:border-box;padding:7px;border:1px solid #b9c0cc;border-radius:3px;font:14px Arial,sans-serif}@media (max-width:640px){.op-hd h1{font-size:21px}}</style>';
 }
 
 /** Tabs and bill pages by URL hash (#reply, #glance, #bill-hr25), no reloads. No ampersands or closing script tags in here. */

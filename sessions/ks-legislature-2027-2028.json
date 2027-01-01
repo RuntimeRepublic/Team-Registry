@@ -1,0 +1,124 @@
+{
+  "format": "session/1",
+  "id": "ks-legislature-2027-2028",
+  "name": "Kansas Legislature 2027–2028",
+  "kind": "legislature",
+  "place": "KS",
+  "from": "2027-01-11",
+  "to": "2029-01-08",
+  "checked": "2026-12-31",
+  "researched_by": "Longbow",
+  "status": "upcoming",
+  "note": "One group for the two-year Kansas Legislature. The House is elected every 2 years; the Senate every 4 (Senators elected in 2024 serve this whole term). Ends and becomes history when the next Legislature convenes.",
+  "sources": [
+    "https://www.kslegislature.gov/li/",
+    "https://www.kslegislature.gov/li/b2025_26/chamber/calendars/"
+  ],
+  "coverage": {
+    "member": 3,
+    "committee": 3
+  },
+  "calendar": [
+    {
+      "date": "2027-01-11",
+      "what": "2027 session convenes (second Monday in January, Kansas Constitution Art. 2 §8). Joint Rules and 2027 deadlines adopted.",
+      "chamber": "both",
+      "verified": true,
+      "source": "https://www.kslegislature.gov/li/"
+    },
+    {
+      "date": "2027-01-11",
+      "what": "2027 bill deadlines (turnaround, second chamber, first adjournment, veto session) not published yet. 2026 pattern: turnaround Feb 19, second chamber Mar 20, first adjournment Mar 27, veto session Apr 9–11.",
+      "chamber": "both",
+      "verified": false,
+      "source": "https://kslegislature.gov/li/documents/2026_deadlines.pdf"
+    },
+    {
+      "date": "2028-01-10",
+      "what": "2028 session convenes. Even-year sessions are limited to 90 days unless two-thirds of each chamber vote to extend.",
+      "chamber": "both",
+      "verified": true,
+      "source": "https://www.kslegislature.gov/li/"
+    }
+  ],
+  "controls": [
+    {
+      "name": "U.S. Constitution",
+      "level": "constitution",
+      "governs": "limits every state law",
+      "link": "https://www.archives.gov/founding-docs/constitution-transcript"
+    },
+    {
+      "name": "Kansas Constitution",
+      "level": "constitution",
+      "governs": "the Legislature, sessions, taxes (Art. 2 and Art. 11)",
+      "link": "https://www.kslegislature.gov/li/"
+    },
+    {
+      "name": "Rules of the Kansas House",
+      "level": "rules",
+      "governs": "House",
+      "link": "https://www.kslegislature.gov/li/",
+      "note": "Adopted at the start of the term."
+    },
+    {
+      "name": "Rules of the Kansas Senate",
+      "level": "rules",
+      "governs": "Senate",
+      "link": "https://www.kslegislature.gov/li/",
+      "note": "Adopted at the start of the term."
+    },
+    {
+      "name": "Joint Rules of the Senate and House",
+      "level": "joint-rules",
+      "governs": "both chambers: deadlines (Joint Rule 4), conference committees",
+      "link": "https://www.kslegislature.gov/li/",
+      "note": "They expire when House members' terms end, so they are adopted again each term."
+    },
+    {
+      "name": "AGCL Control Documents",
+      "level": "order",
+      "governs": "how we rate bills (our standard, not law)",
+      "link": "https://github.com/RuntimeRepublic/AGCL-Control-Documents"
+    }
+  ],
+  "committees": [
+    {
+      "name": "Taxation",
+      "chamber": "house",
+      "why": "property and income tax bills",
+      "members": [],
+      "researched": false,
+      "link": "https://www.kslegislature.gov/li/"
+    },
+    {
+      "name": "Assessment and Taxation",
+      "chamber": "senate",
+      "why": "property and income tax bills",
+      "members": [],
+      "researched": false,
+      "link": "https://www.kslegislature.gov/li/"
+    },
+    {
+      "name": "Appropriations",
+      "chamber": "house",
+      "why": "the budget",
+      "members": [],
+      "researched": false,
+      "link": "https://www.kslegislature.gov/li/"
+    },
+    {
+      "name": "Ways and Means",
+      "chamber": "senate",
+      "why": "the budget",
+      "members": [],
+      "researched": false,
+      "link": "https://www.kslegislature.gov/li/"
+    }
+  ],
+  "caucuses": [],
+  "caucus_note": "Caucuses are added by researchers from official or member pages, with the date checked.",
+  "groups": [
+    "Kansas-Bill-Watch"
+  ]
+}

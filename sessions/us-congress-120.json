@@ -1,0 +1,121 @@
+{
+  "format": "session/1",
+  "id": "us-congress-120",
+  "name": "120th Congress",
+  "kind": "legislature",
+  "place": "US",
+  "from": "2027-01-03",
+  "to": "2029-01-03",
+  "checked": "2026-12-31",
+  "researched_by": "Longbow",
+  "status": "upcoming",
+  "note": "One group for the two-year Congress. Bills not passed by the end die and must be filed again. When it ends it becomes history (read-only).",
+  "sources": [
+    "https://www.congress.gov/",
+    "https://www.house.gov/legislative-activity",
+    "https://www.senate.gov/legislative/schedule/floor_schedule.htm"
+  ],
+  "coverage": {
+    "member": 5,
+    "committee": 3
+  },
+  "calendar": [
+    {
+      "date": "2027-01-03",
+      "what": "120th Congress convenes at noon (Amendment XX). House elects a Speaker and adopts its rules.",
+      "chamber": "both",
+      "verified": true,
+      "source": "https://constitution.congress.gov/constitution/amendment-20/"
+    },
+    {
+      "date": "2027-01-03",
+      "what": "House 2027 calendar: 33 voting weeks, proposed by the incoming Majority Leader. Week-by-week dates not entered yet.",
+      "chamber": "house",
+      "verified": false,
+      "source": "https://www.majorityleader.gov/schedule"
+    },
+    {
+      "date": "2027-01-03",
+      "what": "Senate floor schedule for 2027 not entered yet.",
+      "chamber": "senate",
+      "verified": false,
+      "source": "https://www.senate.gov/legislative/schedule/floor_schedule.htm"
+    }
+  ],
+  "controls": [
+    {
+      "name": "U.S. Constitution",
+      "level": "constitution",
+      "governs": "both chambers and every bill",
+      "link": "https://www.archives.gov/founding-docs/constitution-transcript"
+    },
+    {
+      "name": "Rules of the House, 120th Congress",
+      "level": "rules",
+      "governs": "House",
+      "link": "https://rules.house.gov/",
+      "note": "Adopted again at the start of each Congress; until then the 119th rules are the guide."
+    },
+    {
+      "name": "Standing Rules of the Senate",
+      "level": "rules",
+      "governs": "Senate",
+      "link": "https://www.rules.senate.gov/rules-of-the-senate",
+      "note": "The Senate is a continuing body: its rules carry over."
+    },
+    {
+      "name": "AGCL Control Documents",
+      "level": "order",
+      "governs": "how we rate bills (our standard, not law)",
+      "link": "https://github.com/RuntimeRepublic/AGCL-Control-Documents"
+    }
+  ],
+  "committees": [
+    {
+      "name": "Ways and Means",
+      "chamber": "house",
+      "why": "tax bills start here; H.R. 25 goes here",
+      "members": [],
+      "researched": false,
+      "link": "https://waysandmeans.house.gov/"
+    },
+    {
+      "name": "Finance",
+      "chamber": "senate",
+      "why": "Senate tax committee",
+      "members": [],
+      "researched": false,
+      "link": "https://www.finance.senate.gov/"
+    },
+    {
+      "name": "Rules",
+      "chamber": "house",
+      "why": "sets how bills reach the floor",
+      "members": [],
+      "researched": false,
+      "link": "https://rules.house.gov/"
+    },
+    {
+      "name": "Budget",
+      "chamber": "house",
+      "why": "budget resolution",
+      "members": [],
+      "researched": false,
+      "link": "https://budget.house.gov/"
+    },
+    {
+      "name": "Budget",
+      "chamber": "senate",
+      "why": "budget resolution",
+      "members": [],
+      "researched": false,
+      "link": "https://www.budget.senate.gov/"
+    }
+  ],
+  "caucuses": [],
+  "caucus_note": "Caucuses are added by researchers from the caucus's own official or member .gov pages, with the date checked.",
+  "offices_link": "https://blueprintliberty.com/office/",
+  "groups": [
+    "Team-America"
+  ]
+}

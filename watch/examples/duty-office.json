@@ -1,0 +1,18 @@
+{
+  "format": "watch-duty/1",
+  "id": "team-america-ks-04-longbow",
+  "team": "team-america",
+  "goal": "H.R. 25 (FairTax) passed by 2028-04-15",
+  "scope": "office",
+  "target": { "office": "ks-04" },
+  "watches": "US-house",
+  "status": "active",
+  "human": "Longbow",
+  "backup": null,
+  "ai": { "type": "claude", "mode": "scheduled" },
+  "cadence": "daily",
+  "sources": ["https://estes.house.gov/media/press-releases", "https://clerk.house.gov/Votes"],
+  "report_to": "watch/reports/",
+  "newsletter": "on-board",
+  "voted": null
+}

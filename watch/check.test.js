@@ -38,3 +38,11 @@ test('personal data is refused', () => {
   const r = clone(report); r.items[0].what = 'Call me at 316-555-1212';
   assert.ok(check(r).some((m) => m.includes('phone')));
 });
+test('an office watch passes and needs a good office ID', () => {
+  const d = require('./examples/duty-office.json');
+  assert.deepStrictEqual(check(d), []);
+  const bad = clone(d); bad.target.office = 'KS 04';
+  assert.ok(check(bad).some((p) => p.startsWith('target.office')));
+  const none = clone(d); delete none.target.office;
+  assert.ok(check(none).some((p) => p.includes('target.office is required')));
+});

@@ -398,6 +398,19 @@ function blts_watch_panel( $it ) {
 		}
 		$h .= '</ul>';
 	}
-	$h .= '<div class="rrfoot"><a href="' . esc_url( home_url( '/office/' ) ) . '">Office Holder pages</a><a href="' . esc_url( home_url( '/first-job/' ) ) . '">Become a watcher</a></div>';
+	$ss = function_exists( 'blts_ss_all' ) ? blts_ss_all() : array();
+	if ( $ss ) { // 0.74.0: session and term groups, in this panel (no icon of their own)
+		$today = function_exists( 'blts_ss_today' ) ? blts_ss_today() : gmdate( 'Y-m-d' );
+		foreach ( array( 'legislature' => 'Sessions', 'executive' => 'Executive terms' ) as $k => $label ) {
+			$li = '';
+			foreach ( $ss as $id => $s ) {
+				if ( $k === $s['kind'] && 'history' !== blts_ss_status( $s, $today ) ) {
+					$li .= '<li class="rrteam d1"><a href="' . esc_url( blts_ss_url( $id ) ) . '"><span class="rrtn">' . esc_html( $s['name'] ) . '</span><span class="rrtm">' . esc_html( blts_ss_words( blts_ss_status( $s, $today ) ) ) . '</span></a></li>';
+				}
+			}
+			$h .= '' !== $li ? '<div class="rrsec">' . esc_html( $label ) . '</div><ul>' . $li . '</ul>' : '';
+		}
+	}
+	$h .= '<div class="rrfoot"><a href="' . esc_url( home_url( '/session/' ) ) . '">All sessions and terms</a><a href="' . esc_url( home_url( '/office/' ) ) . '">Office Holder pages</a><a href="' . esc_url( home_url( '/first-job/' ) ) . '">Become a watcher</a></div>';
 	return $h . '</div>';
 }

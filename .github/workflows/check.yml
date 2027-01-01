@@ -17,7 +17,7 @@ jobs:
         with:
           node-version: 22
       - name: Tests
-        run: node --test .github/check/check.test.js .github/registry/build.test.js .github/registry/weeks.test.js .github/registry/work.test.js .github/seasons/plan.test.js watch/check.test.js
+        run: node --test .github/check/check.test.js .github/registry/build.test.js .github/registry/weeks.test.js .github/registry/work.test.js .github/seasons/plan.test.js .github/sessions/check.test.js watch/check.test.js
       - name: Check every team folder
         run: node .github/check/check.js .
 

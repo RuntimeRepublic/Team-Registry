@@ -2219,3 +2219,123 @@ function blts_is_legislative( $t ) {
 	// The repo decides, not topics: Team California lists california-legislature but is a team.
 	return (bool) preg_match( '~/[A-Za-z-]*Bill-Watch$~', (string) ( $t['repo'] ?? '' ) );
 }
+
+/* ---------- 0.74.0 Session and term groups, research credit, office watch (James, 2026-12-31: "Make all plans") ---------- */
+
+/** A session/1 file cleaned for display, or null when it isn't one. */
+function blts_ss_clean( $s ) {
+	if ( ! is_array( $s ) || 'session/1' !== ( $s['format'] ?? '' ) || ! preg_match( '/^[a-z0-9-]{3,60}$/', (string) ( $s['id'] ?? '' ) ) ) {
+		return null;
+	}
+	foreach ( array( 'from', 'to', 'checked' ) as $k ) {
+		if ( ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', (string) ( $s[ $k ] ?? '' ) ) ) {
+			return null;
+		}
+	}
+	$s['kind'] = 'executive' === ( $s['kind'] ?? '' ) ? 'executive' : 'legislature';
+	foreach ( array( 'calendar', 'controls', 'committees', 'caucuses', 'offices', 'groups', 'sources' ) as $k ) {
+		$s[ $k ] = is_array( $s[ $k ] ?? null ) ? array_values( $s[ $k ] ) : array();
+	}
+	usort( $s['calendar'], function ( $a, $b ) {
+		return strcmp( (string) ( $a['date'] ?? '' ), (string) ( $b['date'] ?? '' ) );
+	} );
+	return $s;
+}
+
+/** upcoming, active or history, from the dates (today is YYYY-MM-DD, Central). */
+function blts_ss_status( $s, $today ) {
+	if ( $today < $s['from'] ) {
+		return 'upcoming';
+	}
+	return $today >= $s['to'] ? 'history' : 'active';
+}
+
+/** Calendar rows for one filter: house, senate, both (joint and both-chamber days), committee, or all. */
+function blts_ss_filter( $cal, $f ) {
+	return array_values( array_filter( $cal, function ( $e ) use ( $f ) {
+		$c = (string) ( $e['chamber'] ?? '' );
+		return 'all' === $f || $c === $f || ( in_array( $f, array( 'house', 'senate' ), true ) && 'both' === $c );
+	} ) );
+}
+
+/** How many active watchers cover an office: 10 for the White House, 5 for a member of Congress, else 3. */
+function blts_op_cover_need( $office ) {
+	if ( 'us-president' === $office ) {
+		return 10;
+	}
+	return preg_match( '/^[a-z]{2}-(\d{2}|al|sen-c[123])$/', (string) $office ) ? 5 : 3;
+}
+
+/**
+ * Coverage for one office. $duties: watch-duty/1 arrays; $reports: report file names (<Monday>-<duty id>.json).
+ * Active = an active office duty with a report for this week or last week. Returns n, need, covered, words.
+ */
+function blts_op_coverage( $duties, $reports, $office, $today ) {
+	$mon  = gmdate( 'Y-m-d', strtotime( $today . ' -' . ( ( (int) gmdate( 'N', strtotime( $today ) ) ) - 1 ) . ' days' ) );
+	$prev = gmdate( 'Y-m-d', strtotime( $mon . ' -7 days' ) );
+	$ids  = array();
+	foreach ( (array) $duties as $d ) {
+		if ( 'office' === ( $d['scope'] ?? '' ) && 'active' === ( $d['status'] ?? '' ) && $office === strtolower( (string) ( $d['target']['office'] ?? '' ) ) && ! empty( $d['id'] ) ) {
+			$ids[ (string) $d['id'] ] = true;
+		}
+	}
+	$n = 0;
+	foreach ( array_keys( $ids ) as $id ) {
+		if ( in_array( $mon . '-' . $id . '.json', (array) $reports, true ) || in_array( $prev . '-' . $id . '.json', (array) $reports, true ) ) {
+			$n++;
+		}
+	}
+	$need = blts_op_cover_need( $office );
+	$cov  = $n >= $need;
+	return array( 'n' => $n, 'need' => $need, 'covered' => $cov, 'words' => $n . ' of ' . $need . ' watchers, ' . ( $cov ? 'covered' : 'recruiting' ) );
+}
+
+/** Watch report fields from the site form: problems (empty list = OK). Same rules as Team-America's workflow. */
+function blts_wr_problems( $f ) {
+	$p = array();
+	if ( ! preg_match( '/^(us-president|[a-z]{2}-(\d{2}|al|sen-c[123]))$/', (string) ( $f['office'] ?? '' ) ) ) {
+		$p[] = 'Office ID must look like ks-04, ks-sen-c2 or us-president.';
+	}
+	if ( ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', (string) ( $f['date'] ?? '' ) ) ) {
+		$p[] = 'Report date must be YYYY-MM-DD.';
+	}
+	$sum = trim( (string) ( $f['summary'] ?? '' ) );
+	if ( '' === $sum || strlen( $sum ) > 200 ) {
+		$p[] = 'Summary is required, 200 characters at most.';
+	}
+	$lines = array_values( array_filter( array_map( 'trim', explode( "\n", str_replace( "\r", '', (string) ( $f['items'] ?? '' ) ) ) ) ) );
+	if ( count( $lines ) > 20 ) {
+		$p[] = 'At most 20 items in one report.';
+	}
+	foreach ( $lines as $i => $l ) {
+		$x = array_map( 'trim', explode( '|', $l ) );
+		$n = 'Item ' . ( $i + 1 );
+		if ( ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $x[0] ?? '' ) ) {
+			$p[] = $n . ': date YYYY-MM-DD first.';
+		}
+		if ( '' === ( $x[1] ?? '' ) || strlen( $x[1] ) > 240 ) {
+			$p[] = $n . ': what happened, 240 characters at most.';
+		}
+		$h = strtolower( (string) parse_url( (string) ( $x[2] ?? "" ), PHP_URL_HOST ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions -- pure logic, tested without WordPress
+		if ( 0 !== strpos( (string) ( $x[2] ?? '' ), 'https://' ) || ! preg_match( '/(^|\.)[a-z0-9-]+\.gov$/', $h ) ) {
+			$p[] = $n . ': the link must be an official https .gov page.';
+		}
+		if ( ! in_array( strtolower( $x[3] ?? '' ), array( 'progress', 'setback', 'watch', 'action' ), true ) ) {
+			$p[] = $n . ': signal must be progress, setback, watch or action.';
+		}
+	}
+	$text = $sum . ' ' . implode( ' ', $lines );
+	$text = preg_replace( '~https://\S+~', '', $text );
+	if ( preg_match( '/[^@\s\/]+@[^@\s]+\.[a-z]{2,}/i', $text ) || preg_match( '/\(?\b\d{3}\)?[-. ]\d{3}[-. ]\d{4}\b/', $text ) ) {
+		$p[] = 'It looks like it contains an email or phone number. Remove personal data.';
+	}
+	return $p;
+}
+
+/** The issue body, in the same form the Team-America "Watch report" issue form makes. */
+function blts_wr_body( $f, $callsign, $ai, $login ) {
+	$items = trim( str_replace( "\r", '', (string) ( $f['items'] ?? '' ) ) );
+	return "### Office ID\n\n" . $f['office'] . "\n\n### Report date\n\n" . $f['date'] . "\n\n### Your call sign\n\n" . $callsign
+		. "\n\n### Your AI\n\n" . $ai . "\n\n### Items\n\n" . ( '' !== $items ? $items : '_No response_' ) . "\n\n### Summary\n\n" . trim( (string) $f['summary'] )
+		. "\n\n---\nFiled on BlueprintLiberty.com for " . $callsign . ".\nGitHub login: " . ( '' !== $login ? $login : 'none' ) . "\nA **different** team member: open each link, then comment `/verify`.";
+}
