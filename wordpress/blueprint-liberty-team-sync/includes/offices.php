@@ -153,8 +153,8 @@ function blts_op_page( $o ) {
 	foreach ( $panes as $k => $p ) {
 		$h .= '<section class="op-pane" id="op-' . esc_attr( $k ) . '">' . $p . '</section>';
 	}
-	$h .= '<div class="op-foot">BlueprintLiberty.com, a citizens\' site; not a government website. Data: <a href="https://github.com/' . esc_attr( BLTS_LP_REPO ) . '/blob/main/letters/officials.json" target="_blank" rel="noopener">officials.json</a> and <a href="https://github.com/' . esc_attr( BLTS_LP_REPO ) . '/blob/main/bills/ratings.json" target="_blank" rel="noopener">ratings.json</a> in Team America'
-		. ( ! empty( $o['checked'] ) ? ', checked ' . esc_html( $o['checked'] ) : '' ) . '. &middot; BlueprintLiberty.com &middot; RuntimeRepublic.com'
+	$h .= '<div class="op-foot"><span>BlueprintLiberty.com, a citizens\' site; not a government website. Data: <a href="https://github.com/' . esc_attr( BLTS_LP_REPO ) . '/blob/main/letters/officials.json" target="_blank" rel="noopener">officials.json</a> and <a href="https://github.com/' . esc_attr( BLTS_LP_REPO ) . '/blob/main/bills/ratings.json" target="_blank" rel="noopener">ratings.json</a> in Team America'
+		. ( ! empty( $o['checked'] ) ? ', checked ' . esc_html( $o['checked'] ) : '' ) . '. &middot; BlueprintLiberty.com &middot; RuntimeRepublic.com</span>'
 		. '<span class="op-credit">' . ( preg_match( '/^[A-Za-z0-9]{3,20}$/', (string) ( $o['researched_by'] ?? '' ) ) ? 'Researched by ' . esc_html( $o['researched_by'] ) . ( ! empty( $o['checked'] ) ? ', ' . esc_html( $o['checked'] ) : '' ) : 'Not researched yet &middot; <a href="' . esc_url( blts_op_url() . '#research' ) . '">Research this office</a>' ) . '</span></div></div>';
 	return $h . blts_op_js();
 }
