@@ -273,6 +273,7 @@ add_action( 'wp_body_open', function () {
 	}
 	$h .= '</ul></nav>';
 	$h .= '<form class="rrsearch" role="search" action="' . esc_url( home_url( '/' ) ) . '"><label><span class="screen-reader-text">Search</span><input type="search" name="s" placeholder="Search"></label><button type="submit" aria-label="Search">' . blts_icon( 'search' ) . '</button></form>';
+	$h .= function_exists( 'blts_online_html' ) ? blts_online_html() : ''; // 0.83.2: members online (count only)
 	if ( ! is_user_logged_in() ) {
 		$h .= '<a class="rrjoin" href="' . esc_url( blts_join_url() ) . '">Join</a>';
 	}
@@ -316,6 +317,8 @@ add_action( 'wp_body_open', function () {
 	.rrteams .rrnone{color:#8fa3c8;font-size:12px;padding:4px 8px 4px 36px;font-style:italic}
 	.rrteams .rrfoot{display:flex;flex-wrap:wrap;gap:4px 12px;border-top:1px solid #33497a;margin-top:6px;padding-top:6px}
 	.rrteams .rrfoot a{color:#D4A017;font-size:12px;padding:4px 8px}
+	.rronline{color:#F3D98B;font-size:12px;font-weight:700;white-space:nowrap}
+	@media (max-width:900px){.rronline{display:none}}
 	.rrsearch{display:flex;align-items:center;background:#1b2a4a;border:1px solid #33497a;border-radius:8px}
 	.rrsearch input{background:transparent!important;border:0!important;color:#fff!important;width:120px;padding:6px 8px!important}
 	.rrsearch button{background:transparent!important;border:0!important;color:#fff!important;padding:4px 8px!important}
