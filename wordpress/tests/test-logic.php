@@ -449,13 +449,9 @@ check( 'wantads: unfilled first, most needed first', 'c' === $ws[0]['k'] && 'a' 
 
 // 0.77.0 AGCL point pages and post audit
 check( 'agcl: ten points, Point 5 has three parts', 10 === count( blts_ag_points() ) && 3 === count( blts_ag_points()['point-05-hamilton-power-of-72-sinking-fund'][2] ) && 10 === count( blts_pa_pillars() ) );
-$pa = blts_pa_checks( array( 'pillar_id' => '', 'pillar_status' => 'Draft', 'cats' => array( 'uncategorized' ), 'excerpt' => 'Watch https://youtu.be/x', 'thumb' => false, 'tags' => array() ) );
-check( 'audit: empty pillar, draft status, no category, link in excerpt, no image, no place tag', 6 === count( $pa ) && 'fix' === $pa[0][0] );
-check( 'audit: pillar must be 1 to 10', false !== strpos( blts_pa_checks( array( 'pillar_id' => '11' ) )[0][1], 'not 1 to 10' ) && 'Policy Pillar ID is empty (must be 1 to 10).' !== blts_pa_checks( array( 'pillar_id' => '4' ) )[0][1] );
-check( 'audit: a good post passes', array() === blts_pa_checks( array( 'pillar_id' => '3', 'pillar_status' => 'Active', 'cats' => array( 'essay' ), 'excerpt' => 'Plain words.', 'thumb' => true, 'tags' => array( 'kansas' ) ) ) );
-
-// 0.77.1 Suggested pillars
-check( 'pillar: one topic gives its pillar', array( 9, '9 · Culture Church & Moral Order' ) === blts_pa_suggest( array( 'essay', 'culture-church-moral-order' ) ) );
-check( 'pillar: no topic or two topics means pick one', 0 === blts_pa_suggest( array( 'essay' ) )[0] && false !== strpos( blts_pa_suggest( array( 'taxation-revenue-architecture', 'property-rights-ownership' ) )[1], '3 or 4' ) && 10 === count( blts_pa_topic_map() ) );
+$pa = blts_pa_checks( array( 'cats' => array( 'uncategorized' ), 'excerpt' => 'Watch https://youtu.be/x', 'thumb' => false, 'tags' => array() ) );
+check( 'audit: no topic, link in excerpt, no image, no place tag', 4 === count( $pa ) && 'fix' === $pa[0][0] && false !== strpos( $pa[0][1], 'No topic' ) );
+check( 'audit: a good post passes (topic category, no pillar box needed)', array() === blts_pa_checks( array( 'cats' => array( 'essay', 'taxation-revenue-architecture' ), 'excerpt' => 'Plain words.', 'thumb' => true, 'tags' => array( 'kansas' ) ) ) );
+check( 'topics: several topics listed in order', array( 3, 4 ) === blts_pa_topics( array( 'property-rights-ownership', 'essay', 'taxation-revenue-architecture' ) ) && array() === blts_pa_topics( array( 'essay' ) ) && 10 === count( blts_pa_topic_map() ) );
 
 exit( $fail ? 1 : 0 );
