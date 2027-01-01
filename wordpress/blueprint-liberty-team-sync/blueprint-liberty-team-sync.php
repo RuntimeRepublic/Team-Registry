@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Blueprint Liberty Team Sync
  * Description: National team registry. Reads the Team-Registry feed from GitHub (data/registry.json), creates each team's private BuddyPress group, and copies its members from GitHub. Shows onboarding, a GitHub work log and a county map by call sign to signed-in members; the public sees counts only. The site is read-only: the work happens in GitHub and AI.
- * Version: 0.74.2
+ * Version: 0.74.3
  * Author: Lean Office Pro LLC for Runtime Republic
  * Requires Plugins: buddypress
  * License: GPL-2.0-or-later
@@ -1185,7 +1185,7 @@ function blts_map_html( $logins, $names = true, $opts = array() ) {
 			$mw   = array( 'mapped' => ' (property taxes mapped)', 'working' => ' (being mapped)' );
 			$svg .= '<path d="' . esc_attr( $cd['d'] ) . '" fill="' . ( $has ? '#33497a' : 'none' ) . '" stroke="#6f86b8" stroke-width="0.6" vector-effect="non-scaling-stroke"><title>' . esc_html( ucwords( $cname ) . ', ' . $st . ( $mw[ $ms ] ?? '' ) ) . '</title></path>';
 			if ( isset( $mw[ $ms ] ) ) {
-				$svg .= '<path d="' . esc_attr( $cd['d'] ) . '" fill="url(#' . esc_attr( $id . '-' . $ms ) . ')" stroke="#D4A017" stroke-width="' . ( 'mapped' === $ms ? '1.6' : '0.9' ) . '" vector-effect="non-scaling-stroke" pointer-events="none"/>';
+				$svg .= '<path class="msh" d="' . esc_attr( $cd['d'] ) . '" fill="url(#' . esc_attr( $id . '-' . $ms ) . ')" stroke="#D4A017" stroke-width="' . ( 'mapped' === $ms ? '1.6' : '0.9' ) . '" vector-effect="non-scaling-stroke" pointer-events="none"/>';
 			}
 		}
 		$svg .= '</g>';
@@ -1301,7 +1301,7 @@ function blts_map_html( $logins, $names = true, $opts = array() ) {
 		. 'if(!off&&P.length<250)for(var t=0,mv=true;t<40&&mv;t++){mv=false;for(var i=0;i<P.length;i++)for(var j=i+1;j<P.length;j++){var dx=P[j].x-P[i].x,dy=P[j].y-P[i].y,d=Math.sqrt(dx*dx+dy*dy);if(d>=need-0.2)continue;if(d<0.01){dx=1;dy=0;d=1}var m=(need-Math.min(d,need))/2;P[i].x-=dx/d*m;P[i].y-=dy/d*m;P[j].x+=dx/d*m;P[j].y+=dy/d*m;mv=true}}'
 		. 'P.forEach(function(p){p.g.setAttribute("transform","translate("+p.x*px+" "+p.y*px+") scale("+z*px+")");p.g.style.display=off?"none":""})}'
 		. 'if(window.ResizeObserver)new ResizeObserver(function(){dots()}).observe(svg);'
-		. 'function setVB(v){cur=v;svg.setAttribute("viewBox",v.join(" "));var k=v[2]/975,dim=!!sD.value;dots();svg.querySelectorAll(".dlab").forEach(function(t){t.setAttribute("font-size",11*k)});if(typeof streets==="function")streets();if(typeof lots==="function")lots();if(hm){hm.setAttribute("r",6*k);hm.setAttribute("stroke-width",2.5*k)}if(typeof selDraw==="function")selDraw();layVis()}'
+		. 'function setVB(v){cur=v;svg.setAttribute("viewBox",v.join(" "));svg.querySelectorAll(".msh").forEach(function(p){p.style.display=v[2]<3.5?"none":""});var k=v[2]/975,dim=!!sD.value;dots();svg.querySelectorAll(".dlab").forEach(function(t){t.setAttribute("font-size",11*k)});if(typeof streets==="function")streets();if(typeof lots==="function")lots();if(hm){hm.setAttribute("r",6*k);hm.setAttribute("stroke-width",2.5*k)}if(typeof selDraw==="function")selDraw();layVis()}'
 		. 'function layVis(){var x1=cur[0]+cur[2],y1=cur[1]+cur[3],hit=function(M){return Object.keys(M).some(function(k){var b=M[k].bbox;return !(b[2]<cur[0]||b[0]>x1||b[3]<cur[1]||b[1]>y1)})};[[".lay-str",STR],[".lay-lot",LOTS]].forEach(function(a){var e=bar.querySelector(a[0]);if(e)e.style.display=hit(a[1])?"":"none"})}'
 		. 'function pt(cx,cy){var r=svg.getBoundingClientRect();return [cur[0]+(cx-r.left)/r.width*cur[2],cur[1]+(cy-r.top)/r.height*cur[3]]}'
 		. 'function zoomAt(f,p){var w=Math.min(975*1.5,Math.max(0.02,cur[2]*f)),h=w*cur[3]/cur[2];p=p||[cur[0]+cur[2]/2,cur[1]+cur[3]/2];setVB([p[0]-(p[0]-cur[0])*w/cur[2],p[1]-(p[1]-cur[1])*h/cur[3],w,h])}'
