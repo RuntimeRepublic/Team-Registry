@@ -19,7 +19,12 @@ function blts_wa_ads( $st = '' ) {
 	$today = function_exists( 'blts_ss_today' ) ? blts_ss_today() : gmdate( 'Y-m-d' );
 
 	// Votes wanted.
-	$ads[] = array( 'kind' => 'Votes wanted', 'head' => 'WANTED: a vote on H.R. 25 (FairTax)', 'body' => 'The national registry opens after our product audit. Registered and Verified counts will show here.', 'btn' => 'Act', 'url' => home_url( '/first-job/' ), 'need' => 218, 'place' => 'US' );
+	if ( function_exists( 'blts_reg_open' ) && blts_reg_open() ) { // 0.80.0: live registry counts
+		$rc    = blts_reg_counts( 'hr25' );
+		$ads[] = array( 'kind' => 'Votes wanted', 'head' => blts_reg_wanted( blts_reg_defs()['hr25'], $rc['reg'], $rc['ver'] ), 'body' => 'Registered in ' . count( $rc['districts'] ) . ' of 435 U.S. House districts. Members register free in one click.', 'btn' => 'Register', 'url' => blts_reg_url( 'hr25' ), 'need' => 218, 'place' => 'US' );
+	} else {
+		$ads[] = array( 'kind' => 'Votes wanted', 'head' => 'WANTED: a vote on H.R. 25 (FairTax)', 'body' => 'The national registry opens after our product audit. Registered and Verified counts will show here.', 'btn' => 'See the registry', 'url' => home_url( '/registry/hr25/' ), 'need' => 218, 'place' => 'US' );
+	}
 	if ( '' === $st || 'KS' === $st ) {
 		$ads[] = array( 'kind' => 'Votes wanted', 'head' => 'WANTED: an end to Kansas property taxes', 'body' => 'The Kansas registry opens after our product audit. Counts go to legislative leaders weekly during the session.', 'btn' => 'Act', 'url' => home_url( '/first-job/' ), 'need' => 125, 'place' => 'KS' );
 	}
@@ -88,7 +93,8 @@ function blts_wa_act_html() {
 	foreach ( array_slice( blts_wa_act_rows( blts_wa_ads() ), 0, 6 ) as $r ) {
 		$li .= '<li><a href="' . esc_url( $r[1] ) . '">' . esc_html( $r[0] ) . '</a></li>';
 	}
-	$h = '<div class="rrsub">Want Ads</div><ul>' . $li . '<li><a class="rrmore" href="' . esc_url( home_url( '/want-ads/' ) ) . '">All Want Ads</a></li></ul>';
+	$cp = function_exists( 'blts_cp_on' ) && blts_cp_on() ? '<ul><li><a class="rrmore" href="' . esc_url( blts_cp_url() ) . '">Campaigns: vote</a></li></ul>' : ''; // 0.81.0
+	$h  = $cp . '<div class="rrsub">Want Ads</div><ul>' . $li . '<li><a class="rrmore" href="' . esc_url( home_url( '/want-ads/' ) ) . '">All Want Ads</a></li></ul>';
 	set_transient( 'blts_watch_wa_act', $h, 10 * MINUTE_IN_SECONDS );
 	return $h;
 }

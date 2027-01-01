@@ -2608,3 +2608,87 @@ function blts_wa_act_rows( $ads ) {
 	}
 	return $out;
 }
+
+/* ---------- 0.80.0 National registry (H.R. 25 first) ---------- */
+
+/** Open registries. Rules (James, 2027-01-01): Registered = a member who gave their U.S. House district (Only Me). */
+function blts_reg_defs() {
+	return array(
+		'hr25' => array( 'name' => 'H.R. 25 (FairTax)', 'want' => 'a vote on H.R. 25 (FairTax)', 'session' => 'us-congress-120', 'needs' => 'cd', 'bill' => 'https://www.congress.gov/bill/119th-congress/house-bill/25' ),
+	);
+}
+
+/** A U.S. House district as "KS-04" ("KS-4", "ks 4", "KS-04"); at-large "WY-AL"; '' if it can't be read. */
+function blts_reg_norm_cd( $v ) {
+	$v = strtoupper( trim( (string) $v ) );
+	if ( preg_match( '/^([A-Z]{2})[\s\-]*(AL|AT[\s\-]*LARGE|0*\d{1,2})$/', $v, $m ) ) {
+		$d = ctype_digit( $m[2] ) ? str_pad( (string) (int) $m[2], 2, '0', STR_PAD_LEFT ) : 'AL';
+		return '00' === $d ? $m[1] . '-AL' : $m[1] . '-' . $d;
+	}
+	return '';
+}
+
+/**
+ * Counts from rows of array( cd, verified bool ). Returns array( reg, ver, states => ST => [reg, ver], districts => CD => [reg, ver] ).
+ * Rows with no readable district are not counted (Registered needs a district).
+ */
+function blts_reg_tally( $rows ) {
+	$t = array( 'reg' => 0, 'ver' => 0, 'states' => array(), 'districts' => array() );
+	foreach ( (array) $rows as $r ) {
+		$cd = blts_reg_norm_cd( $r[0] ?? '' );
+		if ( '' === $cd ) {
+			continue;
+		}
+		$v  = ! empty( $r[1] ) ? 1 : 0;
+		$st = substr( $cd, 0, 2 );
+		$t['reg']++;
+		$t['ver'] += $v;
+		foreach ( array( array( 'states', $st ), array( 'districts', $cd ) ) as $k ) {
+			$t[ $k[0] ][ $k[1] ] = array( ( $t[ $k[0] ][ $k[1] ][0] ?? 0 ) + 1, ( $t[ $k[0] ][ $k[1] ][1] ?? 0 ) + $v );
+		}
+	}
+	ksort( $t['states'] );
+	ksort( $t['districts'] );
+	return $t;
+}
+
+/** The Want Ad line: "WANTED: a vote on H.R. 25 (FairTax). 1,204 Registered, 311 Verified." */
+function blts_reg_wanted( $def, $reg, $ver ) {
+	return 'WANTED: ' . $def['want'] . '. ' . number_format( (int) $reg ) . ' Registered, ' . number_format( (int) $ver ) . ' Verified.';
+}
+
+/* ---------- 0.81.0 Campaigns proof of concept ---------- */
+
+/** The five POC campaigns (James, 2027-01-01). status: ok = ready to mail; wait = needs something first. */
+function blts_cp_defs() {
+	return array(
+		'kansas-property-tax' => array( 'n' => 1, 'title' => 'Kansas Property Tax Elimination: Draft Bill', 'badge' => 'WANTED', 'head' => 'An end to Kansas property taxes', 'gold' => 'Draft bill', 'lines' => array( 'Own your home outright, with no yearly tax bill on it.', 'Register to be counted in your Kansas House and Senate districts.' ), 'qr' => '/registry/', 'qr_words' => 'the Kansas property tax registry (coming)', 'status' => 'wait', 'needs' => 'Needs its registry (Kansas House and Senate districts).' ),
+		'agcl-10-points'      => array( 'n' => 2, 'title' => 'AGCL 10 Point Plan', 'badge' => 'THE PLAN', 'head' => 'The American Gold Contract for Liberty', 'gold' => '10 points', 'lines' => array( 'End the tax trap · FairTax + state revenue sharing · Dollar backed by gold · Social Security gold lockbox · and six more.', 'Read all ten: scan the back.' ), 'qr' => '/category/structural-governance-framework/frameworks/the-gold-contract-for-american-liberty/', 'qr_words' => 'the AGCL pages on the site', 'status' => 'ok', 'needs' => '' ),
+		'in-the-way'          => array( 'n' => 3, 'title' => 'Who is in the way of your Liberty', 'badge' => 'QUESTION', 'head' => 'Who is in the way of your Liberty?', 'gold' => '', 'lines' => array( 'See your own officials\' public record on the bills that matter to you, with sources.', 'Find your officials: scan the back.' ), 'qr' => '/office/', 'qr_words' => 'Office Holder pages', 'status' => 'wait', 'needs' => 'Needs an attorney check, because it names office holders.' ),
+		'six-bars-hr25'       => array( 'n' => 4, 'title' => 'Six Slider Bars: H.R. 25', 'badge' => 'SIX BARS', 'head' => 'Now, and if H.R. 25 passes', 'gold' => '', 'lines' => array(), 'bars' => array( array( 'Property Security', 83, 100 ), array( 'Spending Power', 79, 93.2 ), array( 'Safety', 0, 75 ), array( 'Simplicity', 0, 83 ) ), 'qr' => '/registry/hr25/', 'qr_words' => 'the H.R. 25 registry', 'status' => 'ok', 'needs' => '' ),
+		'r72'                 => array( 'n' => 5, 'title' => 'R72 and the Runtime Republic', 'badge' => 'R72', 'head' => 'Make the taxpayer the lender', 'gold' => 'The Runtime Republic', 'lines' => array( 'The Treasury borrows from citizens\' own R72 accounts first, and all the interest goes to the account owner.', 'See how it works: scan the back.' ), 'qr' => '/about/concept/', 'qr_words' => 'the Runtime Republic Concept page', 'status' => 'ok', 'needs' => '' ),
+	);
+}
+
+/** Cost estimate for one EDDM campaign: array of array( line, dollars or null when a quote is pending ) and the known subtotal. */
+function blts_cp_costs( $pieces = 500, $print = null, $ship = 0.0 ) {
+	$post  = round( $pieces * 0.26, 2 ); // EDDM Retail, USPS price since July 12, 2026
+	$lines = array(
+		array( 'Postage: ' . $pieces . ' pieces at $0.26 (USPS Every Door Direct Mail)', $post ),
+		array( 'Printing: ' . $pieces . ' cards, 6.25" x 9", full color both sides', null === $print ? null : (float) $print ),
+		array( 'Shipping the bundles by Priority Mail (outside Wichita only, at cost)', (float) $ship ),
+	);
+	$known = $post + ( null === $print ? 0 : (float) $print ) + (float) $ship;
+	return array( $lines, round( $known, 2 ) );
+}
+
+/** Vote totals from a list of campaign ids (one per member); unknown ids are dropped. */
+function blts_cp_tally( $votes ) {
+	$t = array_fill_keys( array_keys( blts_cp_defs() ), 0 );
+	foreach ( (array) $votes as $v ) {
+		if ( isset( $t[ $v ] ) ) {
+			$t[ $v ]++;
+		}
+	}
+	return $t;
+}
