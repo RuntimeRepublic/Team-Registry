@@ -479,4 +479,14 @@ check( 'campaigns: every campaign has a back heading and a QR for its own addres
 // 0.81.2 control tiles
 $cc = blts_cp_control_counts( blts_cp_defs()['six-bars-hr25']['controls'] );
 check( 'campaigns: H.R. 25 against 14 controls = 3 met, 4 partly, 7 not addressed', 14 === count( blts_cp_defs()['six-bars-hr25']['controls'] ) && array( 'strong' => 3, 'partial' => 4, 'silent' => 7 ) === $cc );
+// 0.82.0 situation feed
+$sfd = array( array( 'id' => 'team-america-ks-04-longbow', 'human' => 'Longbow', 'status' => 'active', 'target' => array( 'office' => 'ks-04' ) ), array( 'id' => 'team-america-ks-sen-c3-other', 'human' => 'Other', 'status' => 'active', 'target' => array( 'office' => 'ks-sen-c3' ) ) );
+$sfr = array( '2026-12-21-team-america-ks-04-longbow.json', '2026-12-28-team-america-ks-04-longbow.json', 'README.md' );
+$sf  = blts_sf_robots( $sfd, $sfr, 'longbow', '2027-01-01' );
+check( 'situation: Longbow has one robot, last report 2026-12-28, active (this week is Dec 28)', 1 === count( $sf ) && '2026-12-28' === $sf[0]['last'] && true === $sf[0]['active'] && 'ks-04' === $sf[0]['office'] );
+$sf2 = blts_sf_robots( $sfd, $sfr, 'longbow', '2027-01-20' );
+check( 'situation: a report three weeks old is not active', false === $sf2[0]['active'] );
+$sh = blts_sf_share( 'https://blueprintliberty.com/a-post/', 'A & B' );
+check( 'situation: share links encode the post link and title', false !== strpos( $sh['x'], 'text=A%20%26%20B' ) && false !== strpos( $sh['facebook'], 'u=https%3A%2F%2Fblueprintliberty.com%2Fa-post%2F' ) );
+check( 'situation: call sign check', blts_sf_cs_ok( 'Longbow' ) && ! blts_sf_cs_ok( 'a/b' ) && ! blts_sf_cs_ok( 'x' ) );
 exit( $fail ? 1 : 0 );

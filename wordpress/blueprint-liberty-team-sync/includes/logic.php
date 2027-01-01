@@ -2706,3 +2706,54 @@ function blts_cp_control_counts( $controls ) {
 	}
 	return $n;
 }
+
+/* ---------- 0.82.0 Situation feed for /Dashboard_BPL (James, 2027-01-01: a public feed, counts and call signs only) ---------- */
+
+/**
+ * A member's robots (office watch duties) from the duty files and report file names.
+ * Report files are "<Monday>-<duty id>.json". Active = a report for this week or last week (same rule as coverage).
+ * Returns a list of array( duty, office, last (Y-m-d or ''), active (bool) ).
+ */
+function blts_sf_robots( $duties, $reports, $cs, $today ) {
+	$cs   = strtolower( trim( (string) $cs ) );
+	$mon  = gmdate( 'Y-m-d', strtotime( $today . ' -' . ( ( (int) gmdate( 'N', strtotime( $today ) ) ) - 1 ) . ' days' ) );
+	$prev = gmdate( 'Y-m-d', strtotime( $mon . ' -7 days' ) );
+	$out  = array();
+	if ( '' === $cs ) {
+		return $out;
+	}
+	foreach ( (array) $duties as $d ) {
+		if ( strtolower( (string) ( $d['human'] ?? '' ) ) !== $cs || empty( $d['id'] ) ) {
+			continue;
+		}
+		$id   = (string) $d['id'];
+		$last = '';
+		foreach ( (array) $reports as $r ) {
+			if ( preg_match( '/^(\d{4}-\d{2}-\d{2})-' . preg_quote( $id, '/' ) . '\.json$/', (string) $r, $m ) && $m[1] > $last ) {
+				$last = $m[1];
+			}
+		}
+		$out[] = array(
+			'duty'   => $id,
+			'office' => strtolower( (string) ( $d['target']['office'] ?? '' ) ),
+			'last'   => $last,
+			'active' => 'active' === ( $d['status'] ?? '' ) && ( $last === $mon || $last === $prev ),
+		);
+	}
+	return $out;
+}
+
+/** Share links for a member's post: the member taps them; nothing posts by itself. */
+function blts_sf_share( $url, $title ) {
+	$u = rawurlencode( (string) $url );
+	return array(
+		'open'     => (string) $url,
+		'facebook' => 'https://www.facebook.com/sharer/sharer.php?u=' . $u,
+		'x'        => 'https://x.com/intent/post?url=' . $u . '&text=' . rawurlencode( (string) $title ),
+	);
+}
+
+/** A call sign as it may appear in a feed address: letters, digits, dash and underscore, 2 to 30 long. */
+function blts_sf_cs_ok( $cs ) {
+	return (bool) preg_match( '/^[A-Za-z0-9_-]{2,30}$/', (string) $cs );
+}
