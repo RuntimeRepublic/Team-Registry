@@ -37,7 +37,7 @@ function blts_fj_html() {
 		. '.fj-n{flex:none;width:36px;height:36px;border-radius:50%;background:#1B2A4A;color:#fff;font:700 17px/36px Arial;text-align:center}'
 		. '.fj-step h3{font:700 20px Georgia,serif;color:#1B2A4A;margin:4px 0 4px}.fj-step p{margin:0 0 8px}'
 		. '.fj-btns{display:flex;gap:8px;flex-wrap:wrap}.fj-btn{display:inline-block;background:#1B2A4A;color:#fff!important;text-decoration:none;border-radius:4px;padding:8px 14px;font:700 15px Arial}'
-		. '.fj-ghost{background:#fff;color:#1B2A4A!important;border:1px solid #1B2A4A}.fj-soon{font-size:14px;color:#555}'
+		. '.fj-ghost{background:#DCE7F5;color:#1B2A4A!important;border:1px solid #1B2A4A}.fj-ghost:hover,.fj-ghost:focus{background:#C3D5EE}.fj-soon{font-size:14px;color:#555}'
 		. '.fj-side{align-self:start;border-top:5px solid #D4A017;background:#f5f6f8;border-radius:6px;padding:22px}.fj-side h2{font:700 28px Georgia,serif;color:#1B2A4A;margin:0 0 6px}'
 		. '.fj-note{font-size:14px;color:#555}@media (max-width:820px){.fj{grid-template-columns:1fr}.fj h1{font-size:34px}}</style>';
 	return $css . '<div class="fj"><div>'
@@ -49,7 +49,7 @@ function blts_fj_html() {
 			$btn( $offices, 'See the Office Holder pages' ) )
 		. $step( 2, 'Set up your AI bot',
 			'Your own Claude, ChatGPT or Grok checks your offices every day and files a short report with links. A second member checks it before anything goes public. About 15 minutes to set up.',
-			'<span class="fj-soon">The Watcher Kit opens soon.</span> ' . $btn( blts_about_url( 'how-it-works' ), 'How it works', true ) )
+			$btn( function_exists( 'blts_wk_url_or_gh' ) ? blts_wk_url_or_gh( 'watch/kit/README.md' ) : blts_about_url( 'how-it-works' ), 'Open the Watcher Kit' ) . $btn( blts_about_url( 'how-it-works' ), 'How it works', true ) )
 		. $step( 3, 'Sponsor and/or join a team',
 			'Teams of up to 9 work one issue at a time. Sponsors keep the site running: no ads, and no data sold.',
 			$btn( $team, 'Find a team' ) . $btn( home_url( '/sponsors/' ), 'Become a sponsor', true ) )

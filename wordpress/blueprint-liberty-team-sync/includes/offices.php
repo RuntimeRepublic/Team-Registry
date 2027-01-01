@@ -97,15 +97,15 @@ add_action( 'template_redirect', function () {
 /* ---------- Pages ---------- */
 
 function blts_op_index( $all ) {
-	$h = '<div class="card"><h2>Office Holders</h2><p class="muted">Each office has its own page: the public record, how it stands on the bills we rate, letters from constituents and replies.</p>';
+	$h = blts_op_css() . '<div class="op"><div class="op-hd"><div><div class="op-k">BlueprintLiberty.com</div><h1>Office Holders</h1></div></div><div class="op-pane on"><p>Each office has its own page: the public record, how it stands on the bills we rate, letters from constituents and replies.</p>';
 	if ( ! $all ) {
-		return $h . '<p>No office pages yet. They come from letters/officials.json in Team America.</p></div>' . ( function_exists( 'blts_rs_form' ) ? blts_rs_form() : '' );
+		return $h . '<p>No office pages yet. They come from letters/officials.json in Team America.</p></div></div>' . ( function_exists( 'blts_rs_form' ) ? blts_rs_form() : '' );
 	}
 	$h .= '<ul>';
 	foreach ( $all as $id => $o ) {
 		$h .= '<li><a href="' . esc_url( blts_op_url( $id ) ) . '">' . esc_html( blts_op_label( $o ) ) . '</a> <span class="muted">' . esc_html( 'senate' === ( $o['chamber'] ?? '' ) ? 'U.S. Senate' : 'U.S. House' ) . '</span></li>';
 	}
-	return $h . '</ul></div>' . ( function_exists( 'blts_rs_form' ) ? blts_rs_form() : '' );
+	return $h . '</ul></div></div>' . ( function_exists( 'blts_rs_form' ) ? blts_rs_form() : '' );
 }
 
 function blts_op_tabs() {
@@ -404,7 +404,7 @@ function blts_op_css() {
 		. '.op-cell{min-width:58px}.op-mini{height:8px;background:#e3e7ee;border-radius:4px;overflow:hidden;margin-top:3px}.op-mini i{display:block;height:100%;background:#1B2A4A}.op-vote{font-weight:700;white-space:nowrap}'
 		. '.op-bar{margin:10px 0}.op-bt{display:flex;justify-content:space-between;font-size:14px}.op-track{height:14px;background:#e3e7ee;border-radius:7px;margin-top:4px;overflow:hidden}.op-track i{display:block;height:100%;background:#1B2A4A}.op-spark{display:flex;gap:3px;align-items:flex-end;height:34px;margin-top:4px}.op-spark span{flex:1;background:#8a97b5;border-radius:2px 2px 0 0;min-height:1px}'
 		. '.op-steps{display:flex;flex-wrap:wrap;margin:10px 0}.op-step{flex:1 1 110px;text-align:center;font-size:12px;padding:6px 2px}.op-d{width:18px;height:18px;margin:0 auto 4px;transform:rotate(45deg);border:2px solid #1B2A4A;background:#fff}.op-step.done .op-d{background:#1B2A4A}.op-step.now .op-d{background:#D4A017}.op-step.now{font-weight:700}.op-w{display:block;font-size:11px;color:#555}'
-		. '.op-btn{display:inline-block;background:#1B2A4A;color:#fff;border:0;border-radius:3px;padding:9px 16px;font:600 14px Arial,sans-serif;cursor:pointer;text-decoration:none}.op-ghost{background:#fff;color:#1B2A4A;border:1px solid #1B2A4A;margin-bottom:10px}'
+		. '.op-btn{display:inline-block;background:#1B2A4A;color:#fff;border:0;border-radius:3px;padding:9px 16px;font:600 14px Arial,sans-serif;cursor:pointer;text-decoration:none}.op-ghost{background:#DCE7F5;color:#1B2A4A;border:1px solid #1B2A4A;margin-bottom:10px}.op-ghost:hover,.op-ghost:focus{background:#C3D5EE}'
 		. '.op-foot{border-top:1px solid #dcdfe5;padding:10px 16px;font-size:12px;color:#555;display:flex;flex-wrap:wrap;gap:8px 16px}.op-credit{margin-left:auto;font-style:italic;text-align:right}.op-cov{border:1px solid #dcdfe5;border-radius:6px;padding:10px 12px;margin:0 0 14px;background:#f7f8fb}.op-cov b{font-size:17px}.op-form label{display:block;font-weight:600;margin:10px 0 3px}.op-form input,.op-form select,.op-form textarea{width:100%;box-sizing:border-box;padding:7px;border:1px solid #b9c0cc;border-radius:3px;font:14px Arial,sans-serif}@media (max-width:640px){.op-hd h1{font-size:21px}}</style>';
 }
 
