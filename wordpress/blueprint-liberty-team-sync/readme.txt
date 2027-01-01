@@ -237,6 +237,8 @@ Install: Plugins > Add New > Upload Plugin > choose blueprint-liberty-team-sync.
 
 0.66.0: AI-first letters (James, 2026-12-31). Step 4: the prompt has the member's AI interview them and make the two-page PDF with Team-America's make_letter.py (AIs that run Python) or LAYOUT.md (others), plus a backup block. c. Check your AI's PDF: the checklist from the back file; "My PDF passes" unlocks only when every line is checked; "Something's missing, or my AI can't make PDFs: use the website" opens the website letter maker (paste-back, now the backup). Step 5 (Log it) asks which AI helped, House or Senate, and the six bar numbers (team numbers pre-filled, or the ones from the website maker).
 
+0.83.0: Invite someone by email (James, 2027-01-01). A team member types an email address on the team's Home tab; the site emails a sign-up link with a random code (the email itself isn't stored). When that person signs up and activates, they get a request to join the team tagged "Invited by <call sign>", and a team admin still approves. Up to 10 invitations a day per member; links last 14 days.
+
 0.82.4: "Find the portrait" on an empty Office Holder portrait opens a panel: open the official page, paste the image address, Submit. The site files the Office update in Team America with the member's call sign and team; a different member verifies it, and both are credited under the portrait ("Found by … · Checked by …"). Until it's checked, the box shows "Waiting for a second member to check it." (James, 2027-01-01)
 
 0.82.3: A member picks how often their robot runs, Weekly (standard) or Daily, on the "File this week's report" form; the report filed to Team America carries the choice (James, 2027-01-01). The Watcher Kit explains the daily option ("Watch today").

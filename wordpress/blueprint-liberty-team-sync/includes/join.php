@@ -231,7 +231,7 @@ function blts_join_admin_html( $team, $t, $gid, $me ) {
 		$cs    = blts_label_callsign( $uid );
 		$login = blts_profile_field( BLTS_FIELD_NAME, $uid );
 		$days  = (int) floor( ( time() - (int) $req['t'] ) / 86400 );
-		$rows .= '<li style="margin:8px 0"><b>' . esc_html( '' !== $cs ? $cs : 'Member ' . $uid ) . '</b> · GitHub <a href="' . esc_url( 'https://github.com/' . rawurlencode( $login ) ) . '" target="_blank" rel="noopener">' . esc_html( $login ) . '</a> · asked ' . esc_html( blts_join_date( $req['t'] ) )
+		$rows .= '<li style="margin:8px 0"><b>' . esc_html( '' !== $cs ? $cs : 'Member ' . $uid ) . '</b> · GitHub <a href="' . esc_url( 'https://github.com/' . rawurlencode( $login ) ) . '" target="_blank" rel="noopener">' . esc_html( $login ) . '</a> · asked ' . esc_html( blts_join_date( $req['t'] ) ) . ( ! empty( $req['inv'] ) ? ' · <b>Invited by ' . esc_html( blts_label_callsign( (int) $req['inv'] ) ) . '</b>' : '' )
 			. ( 'wait' === $req['st'] && $days > 7 ? ' · <b>waiting ' . $days . ' days</b>' : '' ) . '<br>';
 		if ( 'wait' === $req['st'] ) {
 			$n++;
