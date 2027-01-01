@@ -2813,7 +2813,10 @@ function blts_wr_norm_items( $text ) {
 	$out = array();
 	foreach ( explode( "\n", str_replace( "\r", '', (string) $text ) ) as $l ) {
 		$l = trim( $l );
-		if ( '' === $l || preg_match( '/^(office id|report date|items|summary)\s*:/i', $l ) || preg_match( '/^\(?none\)?\.?$/i', $l ) ) {
+		if ( preg_match( '/^summary\s*:/i', $l ) ) {
+			break; // the summary and anything after it belong in the Summary box
+		}
+		if ( '' === $l || preg_match( '/^(office id|report date|items)\s*:/i', $l ) || preg_match( '/^\(?none\)?\.?$/i', $l ) ) {
 			continue;
 		}
 		if ( preg_match( '/^\d{4}-\d{2}-\d{2}\b/', $l ) || ! $out ) {
