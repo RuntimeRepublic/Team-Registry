@@ -1,0 +1,150 @@
+{
+  "format": "session/1",
+  "id": "us-president-2025-2029",
+  "name": "U.S. Executive Branch, 2025–2029 term",
+  "kind": "executive",
+  "place": "US",
+  "from": "2025-01-20",
+  "to": "2029-01-20",
+  "checked": "2026-12-31",
+  "researched_by": "Longbow",
+  "status": "active",
+  "note": "One group per term of office. The White House and the 15 executive departments. Separate from Congress.",
+  "sources": [
+    "https://www.whitehouse.gov/",
+    "https://www.federalregister.gov/"
+  ],
+  "coverage": {
+    "president": 10,
+    "department": 3
+  },
+  "calendar": [
+    {
+      "date": "2029-01-20",
+      "what": "This term ends at noon (Amendment XX).",
+      "chamber": "executive",
+      "verified": true,
+      "source": "https://constitution.congress.gov/constitution/amendment-20/"
+    }
+  ],
+  "controls": [
+    {
+      "name": "U.S. Constitution, Article II",
+      "level": "constitution",
+      "governs": "the President's powers",
+      "link": "https://www.archives.gov/founding-docs/constitution-transcript"
+    },
+    {
+      "name": "Executive orders (Federal Register)",
+      "level": "order",
+      "governs": "orders the President issues",
+      "link": "https://www.federalregister.gov/presidential-documents/executive-orders"
+    },
+    {
+      "name": "AGCL Control Documents",
+      "level": "order",
+      "governs": "how we rate actions (our standard, not law)",
+      "link": "https://github.com/RuntimeRepublic/AGCL-Control-Documents"
+    }
+  ],
+  "offices": [
+    {
+      "id": "us-president",
+      "title": "President",
+      "holder": null,
+      "researched": false
+    },
+    {
+      "id": "us-dept-state",
+      "title": "Department of State",
+      "holder": null,
+      "researched": false
+    },
+    {
+      "id": "us-dept-treasury",
+      "title": "Department of Treasury",
+      "holder": null,
+      "researched": false
+    },
+    {
+      "id": "us-dept-defense",
+      "title": "Department of Defense",
+      "holder": null,
+      "researched": false
+    },
+    {
+      "id": "us-dept-justice",
+      "title": "Department of Justice",
+      "holder": null,
+      "researched": false
+    },
+    {
+      "id": "us-dept-interior",
+      "title": "Department of Interior",
+      "holder": null,
+      "researched": false
+    },
+    {
+      "id": "us-dept-agriculture",
+      "title": "Department of Agriculture",
+      "holder": null,
+      "researched": false
+    },
+    {
+      "id": "us-dept-commerce",
+      "title": "Department of Commerce",
+      "holder": null,
+      "researched": false
+    },
+    {
+      "id": "us-dept-labor",
+      "title": "Department of Labor",
+      "holder": null,
+      "researched": false
+    },
+    {
+      "id": "us-dept-health-human-services",
+      "title": "Department of Health and Human Services",
+      "holder": null,
+      "researched": false
+    },
+    {
+      "id": "us-dept-housing-urban-development",
+      "title": "Department of Housing and Urban Development",
+      "holder": null,
+      "researched": false
+    },
+    {
+      "id": "us-dept-transportation",
+      "title": "Department of Transportation",
+      "holder": null,
+      "researched": false
+    },
+    {
+      "id": "us-dept-energy",
+      "title": "Department of Energy",
+      "holder": null,
+      "researched": false
+    },
+    {
+      "id": "us-dept-education",
+      "title": "Department of Education",
+      "holder": null,
+      "researched": false
+    },
+    {
+      "id": "us-dept-veterans-affairs",
+      "title": "Department of Veterans Affairs",
+      "holder": null,
+      "researched": false
+    },
+    {
+      "id": "us-dept-homeland-security",
+      "title": "Department of Homeland Security",
+      "holder": null,
+      "researched": false
+    }
+  ],
+  "committees": [],
+  "caucuses": []
+}

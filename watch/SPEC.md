@@ -24,7 +24,7 @@ A **watch duty** is one thing a team watches, kept by one human with their own A
 | `id` | lower case with dashes, unique, for example `team-america-hr25-bill` |
 | `team` | team slug |
 | `goal` | the team goal this serves, 160 characters at most |
-| `scope` | `bill`, `committee`, `member`, `chamber`, `department`, `agency`, `legislature` or `team` |
+| `scope` | `bill`, `committee`, `member`, `chamber`, `department`, `agency`, `legislature`, `team` or `office` |
 | `target` | depends on scope (below) |
 | `watches` | what it counts toward on the map: `US-house`, `US-senate`, `US-congress`, `US-executive` (all 15 departments), `US-dept-<name>`, `XX-legislature`, a local body (`KS-county-sedgwick`, `KS-city-wichita`, `KS-usd-266`, `CA-school-riverside-unified`), or `null` for a team duty |
 | `status` | `open`, `active` or `paused` |
@@ -48,6 +48,16 @@ A **watch duty** is one thing a team watches, kept by one human with their own A
 | agency | `agency` | |
 | legislature | `state`, `chamber` | `committee` |
 | team | `team` | `job` |
+| office | `office` (the Office Holder page ID: `ks-04`, `ks-sen-c2`, `us-president`, `ks-governor`) | |
+
+## Office watch and coverage (added 2026-12-31)
+An **office watch** (`"scope": "office"`) is one member's robot checking one office every day: their own House member, both U.S. Senators and the White House, from the offices in their private My Districts. Anyone can be a watcher; the kit is in `watch/kit/`.
+
+- **Active watcher:** a report filed for this office in the last 7 days.
+- **Covered:** a member of Congress at **5** active watchers, the White House at **10** (James, 2026-12-31). Other offices use the `coverage` numbers in their session or term group in `sessions/` (suggestions until a team votes).
+- **Covered means we stop recruiting** for that office. If watchers go quiet and the count drops, it starts recruiting again by itself.
+- The Office Holder page (`/office/<id>/`) shows the count in words: "3 of 5 watchers, recruiting" or "5 of 5, covered".
+- A robot never merges, never publishes and holds no passwords or keys. A second member checks each report.
 
 ## watch-report/1
 

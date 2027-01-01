@@ -410,4 +410,27 @@ check( 'work: action proposals ranked by thumbs-up', 2 === count( $ac ) && 'Writ
 check( 'billwatch: Bill-Watch repos are legislative groups', blts_is_legislative( array( 'repo' => 'RuntimeRepublic/Kansas-Bill-Watch' ) ) && blts_is_legislative( array( 'repo' => 'RuntimeRepublic/California-Bill-Watch' ) ) );
 check( 'billwatch: teams stay teams, even with a legislature topic', ! blts_is_legislative( array( 'repo' => 'RuntimeRepublic/Team-California', 'topics' => array( 'california-legislature' ) ) ) && ! blts_is_legislative( array( 'repo' => 'RuntimeRepublic/Team-America' ) ) && ! blts_is_legislative( array() ) );
 
+// 0.74.0 Session groups, coverage, watch reports
+$ss = blts_ss_clean( array( 'format' => 'session/1', 'id' => 'us-congress-120', 'name' => '120th', 'from' => '2027-01-03', 'to' => '2029-01-03', 'checked' => '2026-12-31', 'calendar' => array( array( 'date' => '2027-02-01', 'chamber' => 'senate' ), array( 'date' => '2027-01-03', 'chamber' => 'both' ), array( 'date' => '2027-01-10', 'chamber' => 'committee' ) ) ) );
+check( 'session: cleans and sorts the calendar', $ss && '2027-01-03' === $ss['calendar'][0]['date'] && 'legislature' === $ss['kind'] && array() === $ss['controls'] );
+check( 'session: refuses other files', null === blts_ss_clean( array( 'format' => 'season/1' ) ) && null === blts_ss_clean( array( 'format' => 'session/1', 'id' => 'x y', 'from' => '2027-01-01', 'to' => '2028-01-01', 'checked' => '2026-12-31' ) ) );
+check( 'session: status by date', 'upcoming' === blts_ss_status( $ss, '2026-12-31' ) && 'active' === blts_ss_status( $ss, '2027-06-01' ) && 'history' === blts_ss_status( $ss, '2029-01-03' ) );
+check( 'session: House tab shows House and both-chamber days', 2 === count( blts_ss_filter( $ss['calendar'], 'senate' ) ) && 1 === count( blts_ss_filter( $ss['calendar'], 'house' ) ) && 1 === count( blts_ss_filter( $ss['calendar'], 'committee' ) ) && 3 === count( blts_ss_filter( $ss['calendar'], 'all' ) ) );
+$du = array(
+	array( 'id' => 'team-america-ks-04-longbow', 'scope' => 'office', 'status' => 'active', 'target' => array( 'office' => 'ks-04' ) ),
+	array( 'id' => 'team-america-ks-04-frank', 'scope' => 'office', 'status' => 'active', 'target' => array( 'office' => 'ks-04' ) ),
+	array( 'id' => 'team-america-ks-04-quiet', 'scope' => 'office', 'status' => 'active', 'target' => array( 'office' => 'ks-04' ) ),
+	array( 'id' => 'team-america-ks-04-paused', 'scope' => 'office', 'status' => 'paused', 'target' => array( 'office' => 'ks-04' ) ),
+	array( 'id' => 'team-america-hr25-bill', 'scope' => 'bill', 'status' => 'active', 'target' => array() ),
+);
+$cv = blts_op_coverage( $du, array( '2027-01-11-team-america-ks-04-longbow.json', '2027-01-04-team-america-ks-04-frank.json', '2026-12-21-team-america-ks-04-quiet.json', '2027-01-11-team-america-ks-04-paused.json' ), 'ks-04', '2027-01-13' );
+check( 'coverage: active = report this week or last', 2 === $cv['n'] && 5 === $cv['need'] && ! $cv['covered'] && '2 of 5 watchers, recruiting' === $cv['words'] );
+check( 'coverage: White House needs 10, Congress 5', 10 === blts_op_cover_need( 'us-president' ) && 5 === blts_op_cover_need( 'ks-sen-c2' ) && 3 === blts_op_cover_need( 'ks-governor' ) );
+$wr = array( 'office' => 'ks-04', 'date' => '2027-01-06', 'items' => "2027-01-05 | Statement posted | https://estes.house.gov/media | watch", 'summary' => 'One statement.' );
+check( 'watch report: good form passes', array() === blts_wr_problems( $wr ) );
+check( 'watch report: quiet day passes', array() === blts_wr_problems( array_merge( $wr, array( 'items' => '' ) ) ) );
+check( 'watch report: non-.gov, bad signal and phone refused', 3 <= count( blts_wr_problems( array_merge( $wr, array( 'items' => '2027-01-05 | x | https://example.com/ | maybe', 'summary' => 'call (316) 555-1212' ) ) ) ) && 1 === count( blts_wr_problems( array_merge( $wr, array( 'items' => '2027-01-05 | x | https://evil.gov.example.com/ | watch' ) ) ) ) );
+$bd = blts_wr_body( $wr, 'Longbow', 'Claude', 'jhodges07' );
+check( 'watch report: body matches the issue form', false !== strpos( $bd, "### Office ID\n\nks-04\n\n### Report date" ) && false !== strpos( $bd, "GitHub login: jhodges07" ) && false !== strpos( blts_wr_body( array_merge( $wr, array( 'items' => '' ) ), 'A1b', 'Grok', '' ), "### Items\n\n_No response_" ) );
+
 exit( $fail ? 1 : 0 );

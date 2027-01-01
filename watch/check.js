@@ -16,14 +16,16 @@ const SCOPES = {
   agency: ['agency'],
   legislature: ['state', 'chamber'],
   team: ['team'],
+  office: ['office'],
 };
+const OFFICE_ID = /^[a-z]{2}-[a-z0-9]+(-[a-z0-9]+){0,4}$/; // ks-04, ks-sen-c2, us-president, ks-governor
 const AI_TYPES = ['claude', 'chatgpt', 'grok', 'gemini', 'copilot', 'other'];
 const AI_MODES = ['scheduled', 'manual'];
 const CADENCES = ['daily', 'weekly'];
 const NEWSLETTER = ['lead', 'on-board', 'committee', 'washington', 'action', 'none'];
 const SIGNALS = ['progress', 'setback', 'watch', 'action'];
 const STATUS = ['open', 'active', 'paused'];
-const WATCHES = /^([A-Z]{2}-legislature|[A-Z]{2}-(county|city)-[a-z0-9-]+|[A-Z]{2}-usd-[0-9]{3}|[A-Z]{2}-school-[a-z0-9-]+|US-congress|US-executive|US-senate|US-house|US-dept-[a-z]+)$/;
+const WATCHES = /^([A-Z]{2}-legislature|[A-Z]{2}-(county|city)-[a-z0-9-]+|[A-Z]{2}-usd-[0-9]{3}|[A-Z]{2}-school-[a-z0-9-]+|US-congress|US-executive|US-senate|US-house|US-dept-[a-z-]+|US-president)$/;
 const CALLSIGN = /^[A-Za-z0-9]{3,20}$/;
 const SLUG = /^[a-z0-9](?:[a-z0-9-]{0,78}[a-z0-9])?$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -50,6 +52,7 @@ function checkDuty(d) {
   else {
     const t = d.target || {};
     for (const k of SCOPES[d.scope]) if (t[k] === undefined || t[k] === '') e.push(`target.${k} is required for scope "${d.scope}".`);
+    if (t.office !== undefined && !OFFICE_ID.test(String(t.office))) e.push('target.office: the Office Holder page ID, for example "ks-04", "ks-sen-c2" or "us-president".');
   }
   if (d.watches !== null && !WATCHES.test(d.watches || '')) e.push('watches: like "US-house", "US-senate", "US-congress", "US-executive", "US-dept-treasury" or "KS-legislature", or null for a team duty.');
   if (!STATUS.includes(d.status)) e.push(`status must be one of: ${STATUS.join(', ')}.`);
