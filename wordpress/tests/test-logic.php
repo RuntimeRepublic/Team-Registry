@@ -433,4 +433,10 @@ check( 'watch report: non-.gov, bad signal and phone refused', 3 <= count( blts_
 $bd = blts_wr_body( $wr, 'Longbow', 'Claude', 'jhodges07' );
 check( 'watch report: body matches the issue form', false !== strpos( $bd, "### Office ID\n\nks-04\n\n### Report date" ) && false !== strpos( $bd, "GitHub login: jhodges07" ) && false !== strpos( blts_wr_body( array_merge( $wr, array( 'items' => '' ) ), 'A1b', 'Grok', '' ), "### Items\n\n_No response_" ) );
 
+// 0.75.0 Newspaper front page
+check( 'front: teaser drops shortcodes, links and tags, cuts at a word', 'Watch: Every Tax Dollar Has an Owner' === blts_fp_teaser( '[vc_row]Watch: <b>Every</b> https://www.youtube.com/watch?v=x Tax Dollar Has an Owner' ) && 'One two…' === blts_fp_teaser( 'One two three four', 9 ) );
+check( 'front: tile shade steps', 0 === blts_fp_level( 0 ) && 1 === blts_fp_level( 24 ) && 2 === blts_fp_level( 25 ) && 3 === blts_fp_level( 100 ) );
+check( 'front: 51 tiles, no two in one square', 51 === count( blts_fp_tiles() ) && 51 === count( array_unique( array_map( 'json_encode', blts_fp_tiles() ) ) ) );
+check( 'front: place needs a real state; county is 5 digits or empty', array( 'KS', '20173' ) === blts_fp_place( 'ks', '20173' ) && array( 'TX', '' ) === blts_fp_place( 'TX', '12' ) && null === blts_fp_place( 'ZZ', '' ) && null === blts_fp_place( 'Kansas', '' ) );
+
 exit( $fail ? 1 : 0 );
