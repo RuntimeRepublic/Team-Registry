@@ -2375,3 +2375,99 @@ function blts_fp_place( $st, $fips ) {
 	$fips = preg_replace( '/\D/', '', (string) $fips );
 	return array( $st, 5 === strlen( $fips ) ? $fips : '' );
 }
+
+/* ---------- 0.76.0 NBBF control pages and automatic Want Ads ---------- */
+
+/** NBBF control code from a file name: "06_Cost_and_Value_Model.md" => array( '06', 'Cost and Value Model' ), or null. */
+function blts_nb_code( $file ) {
+	if ( ! preg_match( '/^(\d{2}[A-Z]?)_(.+)\.md$/', (string) $file, $m ) ) {
+		return null;
+	}
+	$name = str_replace( '_', ' ', $m[2] );
+	return array( $m[1], 'Control' === $name ? 'Control (the root)' : preg_replace( '/ Control$/', '', $name ) );
+}
+
+/**
+ * Turn an NBBF control's plain text into simple HTML. Drops the front matter; "=====" framed lines become section
+ * headings; "•" lines become lists; other blocks become paragraphs. Returns array( meta, sections ) where each section
+ * is array( id, title, html ) and meta holds title, version, status and the question the control answers.
+ */
+function blts_nb_parse( $text ) {
+	$t    = str_replace( "\r", '', (string) $text );
+	$meta = array( 'title' => '', 'version' => '', 'status' => '', 'question' => '' );
+	if ( preg_match( '/^---\n(.*?)\n---\n/s', $t, $fm ) ) {
+		foreach ( explode( "\n", $fm[1] ) as $l ) {
+			if ( preg_match( '/^(title|version|status):\s*(.+)$/', trim( $l ), $kv ) ) {
+				$meta[ $kv[1] ] = trim( $kv[2] );
+			}
+		}
+		$t = substr( $t, strlen( $fm[0] ) );
+	}
+	if ( preg_match( '/This CONTROL answers:\s*\n+(.+?)(?:\n\s*\n|$)/s', $t, $q ) ) {
+		$meta['question'] = trim( preg_replace( '/\s+/', ' ', $q[1] ) ); // the question can wrap over several lines
+	}
+	$lines    = explode( "\n", $t );
+	$sections = array();
+	$cur      = array( 'title' => 'Overview', 'lines' => array() );
+	$n        = count( $lines );
+	for ( $i = 0; $i < $n; $i++ ) {
+		if ( preg_match( '/^={5,}\s*$/', $lines[ $i ] ) && $i + 2 < $n && preg_match( '/^={5,}\s*$/', $lines[ $i + 2 ] ) && '' !== trim( $lines[ $i + 1 ] ) ) {
+			$sections[] = $cur;
+			$cur        = array( 'title' => trim( $lines[ $i + 1 ] ), 'lines' => array() );
+			$i         += 2;
+			continue;
+		}
+		$cur['lines'][] = $lines[ $i ];
+	}
+	$sections[] = $cur;
+	$out        = array();
+	foreach ( $sections as $k => $s ) {
+		$html = '';
+		foreach ( preg_split( '/\n\s*\n/', trim( implode( "\n", $s['lines'] ) ) ) as $block ) {
+			$rows = array_values( array_filter( array_map( 'trim', explode( "\n", $block ) ), 'strlen' ) );
+			if ( ! $rows ) {
+				continue;
+			}
+			$items = array();
+			$para  = array();
+			foreach ( $rows as $r ) {
+				if ( preg_match( '/^[•\-\*]\s+(.+)$/u', $r, $b ) ) {
+					$items[] = $b[1];
+				} elseif ( $items ) {
+					$items[ count( $items ) - 1 ] .= ' ' . $r; // a wrapped list line
+				} else {
+					$para[] = $r;
+				}
+			}
+			if ( $para ) {
+				$html .= '<p>' . htmlspecialchars( implode( ' ', $para ), ENT_QUOTES, 'UTF-8' ) . '</p>';
+			}
+			if ( $items ) {
+				$html .= '<ul><li>' . implode( '</li><li>', array_map( function ( $x ) {
+					return htmlspecialchars( $x, ENT_QUOTES, 'UTF-8' );
+				}, $items ) ) . '</li></ul>';
+			}
+		}
+		if ( '' === $html ) {
+			continue;
+		}
+		$title = preg_replace_callback( '/\b(Nbbf|Agcl|Cwc|Api|Nbef|Us)\b/', function ( $m ) {
+			return strtoupper( $m[1] );
+		}, ucwords( strtolower( $s['title'] ) ) ); // keep acronyms in capitals
+		$out[] = array( 'id' => 's' . $k, 'title' => $title, 'html' => $html );
+	}
+	return array( $meta, $out );
+}
+
+/** Automatic Want Ad rows sorted for display: unfilled first, then by how many are still needed. */
+function blts_wa_sort( $ads ) {
+	usort( $ads, function ( $a, $b ) {
+		$fa = ! empty( $a['filled'] );
+		$fb = ! empty( $b['filled'] );
+		if ( $fa !== $fb ) {
+			return $fa ? 1 : -1;
+		}
+		return ( (int) ( $b['need'] ?? 0 ) ) - ( (int) ( $a['need'] ?? 0 ) );
+	} );
+	return $ads;
+}

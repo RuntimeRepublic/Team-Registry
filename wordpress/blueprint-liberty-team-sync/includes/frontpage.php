@@ -107,8 +107,15 @@ function blts_fp_page() {
 	$h .= '<div id="fp-local"></div>';
 
 	// Want Ads and the small map.
-	$h .= '<div class="fpc">' . blts_fp_head( 'Want Ads', home_url( '/first-job/' ), 'Act' ) . '<div class="fpwa">'
-		. '<div class="fpb fpwant"><b>WANTED: a vote on H.R. 25 (FairTax)</b>The national registry opens after our product audit. Registered and Verified counts will show here, counts only, never names.<span class="fpd">120th Congress</span></div>'
+	$wa = '';
+	$n  = 0;
+	foreach ( function_exists( 'blts_wa_ads' ) ? blts_wa_ads( '' ) : array() as $a ) {
+		if ( 'US' === $a['place'] && empty( $a['filled'] ) && $n < 2 ) { // 0.76.0: automatic Want Ads
+			$wa .= blts_wa_box( $a );
+			$n++;
+		}
+	}
+	$h .= '<div class="fpc">' . blts_fp_head( 'Want Ads', home_url( '/want-ads/' ), 'All want ads' ) . '<div class="fpwa"><div class="fpwastack">' . $wa . '</div>'
 		. blts_fp_tile_map() . '</div></div>';
 
 	// The Watch (national).
@@ -117,8 +124,9 @@ function blts_fp_page() {
 	// Series.
 	$h .= blts_fp_series();
 
-	// The Plan.
+	// The Plan, then the budget rules (0.76.0).
 	$h .= blts_fp_plan();
+	$h .= blts_fp_nbbf();
 
 	$h .= '<div class="fpfoot"><a href="' . esc_url( home_url( '/about/' ) ) . '">About Us</a> &middot; <a href="' . esc_url( home_url( '/about/publisher/' ) ) . '">Publisher\'s Statement</a> &middot; <a href="' . esc_url( home_url( '/sponsors/' ) ) . '">Become a sponsor</a><br>Published by Lean Office Pro LLC &middot; BlueprintLiberty.com &middot; RuntimeRepublic.com</div>';
 	return $h . '</div></div>' . blts_fp_js();
@@ -187,6 +195,17 @@ function blts_fp_series() {
 		}
 	}
 	return '' === $boxes ? '' : '<div class="fpc">' . blts_fp_head( 'Series', home_url( '/category/post-type/essay/' ), 'All essays' ) . '<div class="fpg">' . $boxes . '</div></div>';
+}
+
+/** The 17 NBBF control boxes, each opening its own page (0.76.0). */
+function blts_fp_nbbf() {
+	$all = function_exists( 'blts_nb_list' ) ? blts_nb_list() : array();
+	if ( ! $all ) {
+		return '';
+	}
+	return '<div class="fpc">' . blts_fp_head( 'The Budget Rules: Node-Based Budget Framework (NBBF)', blts_nb_url(), 'Read the controls' )
+		. '<p class="fpm" style="margin:0 0 10px">How every dollar of government spending is scoped, reviewed, renewed or ended. ' . esc_html( count( $all ) ) . ' control documents; each box opens its own page.</p>'
+		. blts_nb_boxes( $all ) . '</div>';
 }
 
 function blts_fp_plan() {
@@ -263,8 +282,12 @@ function blts_fp_local( $st, $fips ) {
 
 	// State.
 	$boxes = '';
-	if ( 'KS' === $st ) {
-		$boxes .= '<div class="fpb fpwant"><b>WANTED: an end to Kansas property taxes</b>The Kansas registry opens after our product audit. Counts go to the Senate President and House Speaker weekly during the session.<span class="fpd">Kansas Legislature 2027</span></div>';
+	$n = 0;
+	foreach ( function_exists( 'blts_wa_ads' ) ? blts_wa_ads( $st ) : array() as $a ) { // 0.76.0: this state's automatic Want Ads
+		if ( $st === $a['place'] && empty( $a['filled'] ) && $n < 3 ) {
+			$boxes .= blts_wa_box( $a );
+			$n++;
+		}
 	}
 	foreach ( function_exists( 'blts_teams' ) ? blts_teams() : array() as $t ) {
 		if ( 'state' === ( $t['level'] ?? '' ) && 0 === strcasecmp( trim( (string) ( $t['place'] ?? '' ) ), $name ) ) {
@@ -317,7 +340,7 @@ function blts_fp_css() {
 		. '.fpt{display:inline-block;font:700 11px Arial;letter-spacing:.08em;text-transform:uppercase;color:var(--n);background:var(--lb);border:1px solid var(--n);border-radius:10px;padding:1px 8px}'
 		. '.fpg{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}.fpb{border:1px solid var(--l);border-radius:6px;padding:12px;text-decoration:none!important;color:#111!important;display:block;background:#fff}'
 		. 'a.fpb:hover,a.fpb:focus{border-color:var(--n);box-shadow:0 0 0 2px var(--lb)}.fpb b{display:block;color:var(--n);font:700 16px Georgia,serif;margin:6px 0 4px}.fpd{display:block;font-size:12px;color:#555;margin-top:6px}'
-		. '.fpwant{background:#faf7ee;border:2px solid var(--g)}.fpwant b{font-family:Arial;letter-spacing:.03em}.fpwa{display:grid;grid-template-columns:1fr 1.2fr;gap:10px}'
+		. '.fpwant{background:#faf7ee;border:2px solid var(--g)}.fpwastack{display:grid;gap:10px;align-content:start}.fpnb i{width:auto!important;min-width:30px;padding:0 6px;border-radius:13px!important}.fpnb a.on{border-color:var(--g);box-shadow:0 0 0 2px var(--g);font-weight:700}.fpwant b{font-family:Arial;letter-spacing:.03em}.fpwa{display:grid;grid-template-columns:1fr 1.2fr;gap:10px}'
 		. '.fptiles{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;margin:8px 0}.fptiles span{aspect-ratio:1;display:flex;align-items:center;justify-content:center;font:700 10px Arial;border-radius:3px;color:var(--n);background:#eef1f6;border:1px solid var(--l)}'
 		. '.fptiles .l1{background:#c9d6ec}.fptiles .l2{background:#7f98c4;color:#fff}.fptiles .l3{background:var(--n);color:#fff}.fptiles .you{outline:3px solid var(--g);outline-offset:1px}'
 		. '.fpkey{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:#555}.fpkey i{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-2px;margin-right:3px;border:1px solid var(--l)}.fpkey .k0{background:#eef1f6}.fpkey .k1{background:#c9d6ec}.fpkey .k2{background:#7f98c4}.fpkey .k3{background:var(--n)}.fpkey .kyou{background:#fff;outline:2px solid var(--g)}'
