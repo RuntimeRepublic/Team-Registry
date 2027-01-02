@@ -2877,3 +2877,69 @@ function blts_hb_stand( $data, $bioguide ) {
 	}
 	return array( 'no', '' );
 }
+
+/* ---------- 0.85.0 Bill pages (Kansas first; Team-America data/states/ks/bills.json) ---------- */
+
+/** "HB 2001", "hb2001" and "HB-2001" all become "HB2001"; anything else becomes ''. */
+function blts_bl_norm_no( $s ) {
+	$s = strtoupper( preg_replace( '/[^A-Za-z0-9]/', '', (string) $s ) );
+	return preg_match( '/^(HB|SB|HCR|SCR|HR|SR|HCR|SCR|E?RO)?\d{1,5}$/', $s ) && preg_match( '/^[A-Z]+\d+$/', $s ) ? $s : '';
+}
+
+/** Kind of status, for words and shapes (never color alone): law, vetoed, dead, moving. */
+function blts_bl_kind( $status ) {
+	$s = strtolower( (string) $status );
+	if ( false !== strpos( $s, 'approved by governor' ) || false !== strpos( $s, 'overrid' ) || false !== strpos( $s, 'became law' ) ) {
+		return 'law';
+	}
+	if ( false !== strpos( $s, 'veto' ) ) {
+		return 'vetoed';
+	}
+	if ( false !== strpos( $s, 'dead' ) || false !== strpos( $s, 'failed' ) || false !== strpos( $s, 'died' ) ) {
+		return 'dead';
+	}
+	return 'moving';
+}
+
+/** Search and filter bills: $q matches the number or title words; $kind is '', law, vetoed, dead or moving. Newest action first. */
+function blts_bl_filter( $bills, $q = '', $kind = '' ) {
+	$q   = strtolower( trim( (string) $q ) );
+	$no  = blts_bl_norm_no( $q );
+	$out = array();
+	foreach ( is_array( $bills ) ? $bills : array() as $b ) {
+		if ( ! is_array( $b ) || empty( $b['bill'] ) ) {
+			continue;
+		}
+		if ( '' !== $kind && blts_bl_kind( $b['status'] ?? '' ) !== $kind ) {
+			continue;
+		}
+		if ( '' !== $q ) {
+			$hay = strtolower( ( $b['bill'] ?? '' ) . ' ' . ( $b['title'] ?? '' ) . ' ' . ( $b['sponsors'] ?? '' ) );
+			if ( ( '' !== $no && $no !== $b['bill'] ) && false === strpos( $hay, $q ) ) {
+				continue;
+			}
+			if ( '' === $no && false === strpos( $hay, $q ) ) {
+				continue;
+			}
+		}
+		$out[] = $b;
+	}
+	usort( $out, function ( $a, $b ) { return strcmp( (string) ( $b['last_action_date'] ?? '' ), (string) ( $a['last_action_date'] ?? '' ) ) ?: strnatcmp( (string) $a['bill'], (string) $b['bill'] ); } );
+	return $out;
+}
+
+/** A member update: 10 to 1000 characters, and a link (if any) must be https on a .gov site. Returns '' when fine, else the problem. */
+function blts_bl_note_problem( $text, $url ) {
+	$n = strlen( trim( (string) $text ) );
+	if ( $n < 10 || $n > 1000 ) {
+		return 'Write 10 to 1000 characters.';
+	}
+	if ( '' !== trim( (string) $url ) ) {
+		$p = parse_url( trim( (string) $url ) );
+		$h = strtolower( (string) ( $p['host'] ?? '' ) );
+		if ( 'https' !== strtolower( (string) ( $p['scheme'] ?? '' ) ) || ! preg_match( '/(^|\.)[a-z0-9-]+\.gov$/', $h ) ) {
+			return 'Links must be official .gov pages (https).';
+		}
+	}
+	return '';
+}
