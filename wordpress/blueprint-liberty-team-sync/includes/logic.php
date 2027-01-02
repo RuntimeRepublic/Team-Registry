@@ -2910,7 +2910,7 @@ function blts_bl_filter( $bills, $q = '', $kind = '' ) {
 		if ( ! is_array( $b ) || empty( $b['bill'] ) ) {
 			continue;
 		}
-		if ( '' !== $kind && blts_bl_kind( $b['status'] ?? '' ) !== $kind ) {
+		if ( '' !== $kind && blts_bl_kind_now( $b['status'] ?? '', $GLOBALS['blts_bl_biennium'] ?? '', (int) gmdate( 'Y' ) ) !== $kind ) {
 			continue;
 		}
 		if ( '' !== $q ) {
@@ -2974,4 +2974,29 @@ function blts_bl_rating_problem( $bars, $summary ) {
 	}
 	$n = strlen( trim( (string) $summary ) );
 	return ( $n < 10 || $n > 200 ) ? 'Write a summary of 10 to 200 characters.' : '';
+}
+
+/* ---------- 0.85.2 Dead bills are not rated unless the member overrides (James, 2027-01-01) ---------- */
+
+/** A bill's kind, counting the session: a bill still "in progress" after its biennium ended (b2025_26 ends in 2026) died. */
+function blts_bl_kind_now( $status, $biennium, $year ) {
+	$k = blts_bl_kind( $status );
+	if ( 'moving' === $k && preg_match( '/^b\d{4}_(\d{2})$/', (string) $biennium, $m ) && (int) $year > 2000 + (int) $m[1] ) {
+		return 'dead';
+	}
+	return $k;
+}
+
+/** Rate a bill? Not when dead, unless the member chose to rate it anyway. */
+function blts_bl_can_rate( $kind, $override ) {
+	return 'dead' !== $kind || (bool) $override;
+}
+
+/** "A; B; C; D" shown as the first $n names and "and N more". */
+function blts_bl_short_list( $list, $n = 6 ) {
+	$parts = array_values( array_filter( array_map( 'trim', explode( ';', (string) $list ) ) ) );
+	if ( count( $parts ) <= $n ) {
+		return implode( '; ', $parts );
+	}
+	return implode( '; ', array_slice( $parts, 0, $n ) ) . ' and ' . ( count( $parts ) - $n ) . ' more';
 }

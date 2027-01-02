@@ -52,8 +52,8 @@ function blts_bl_url( $st = '', $no = '' ) {
 	return home_url( '/bills/' . ( '' !== $st ? $st . '/' : '' ) . ( '' !== $no ? strtolower( $no ) . '/' : '' ) );
 }
 
-function blts_bl_badge( $status ) {
-	$k = blts_bl_kind( $status );
+function blts_bl_badge( $status, $biennium = '' ) {
+	$k = blts_bl_kind_now( $status, $biennium, (int) wp_date( 'Y' ) );
 	$s = array( 'law' => '&#10004; Law', 'vetoed' => '&#10006; Vetoed', 'dead' => '&#9675; Died', 'moving' => '&#9654; In progress' );
 	return '<span class="bl-b">' . $s[ $k ] . '</span>';
 }
@@ -85,6 +85,7 @@ function blts_bl_index() {
 	$kind = sanitize_key( wp_unslash( $_GET['k'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification
 	$kind = in_array( $kind, array( 'law', 'vetoed', 'dead', 'moving' ), true ) ? $kind : '';
 	$pg   = max( 1, (int) ( $_GET['pg'] ?? 1 ) ); // phpcs:ignore WordPress.Security.NonceVerification
+	$GLOBALS['blts_bl_biennium'] = (string) ( $d['biennium'] ?? '' ); // the filter counts ended sessions as dead
 	$list = blts_bl_filter( array_values( $d['by'] ?? array() ), $q, $kind );
 	$per  = 50;
 	$h    = '<div class="fphd"><div class="fpk">Bill Watch &middot; BlueprintLiberty.com</div><h1>Kansas bills</h1><div class="fpsub"><span>'
@@ -97,7 +98,7 @@ function blts_bl_index() {
 		. '<p class="fpm">Machines gather the facts so members can spend their time reading bills, writing letters and making calls.</p></div>';
 	$rows = '';
 	foreach ( array_slice( $list, ( $pg - 1 ) * $per, $per ) as $b ) {
-		$rows .= '<tr><td><a href="' . esc_url( blts_bl_url( 'ks', $b['bill'] ) ) . '"><b>' . esc_html( $b['bill'] ) . '</b></a></td><td>' . esc_html( (string) ( $b['title'] ?? '' ) ) . '</td><td>' . blts_bl_badge( $b['status'] ?? '' ) . '<br><span class="fpm">' . esc_html( (string) ( $b['last_action_date'] ?? '' ) ) . '</span></td></tr>';
+		$rows .= '<tr><td><a href="' . esc_url( blts_bl_url( 'ks', $b['bill'] ) ) . '"><b>' . esc_html( $b['bill'] ) . '</b></a></td><td>' . esc_html( (string) ( $b['title'] ?? '' ) ) . '</td><td>' . blts_bl_badge( $b['status'] ?? '', $d['biennium'] ?? '' ) . '<br><span class="fpm">' . esc_html( (string) ( $b['last_action_date'] ?? '' ) ) . '</span></td></tr>';
 	}
 	$h .= '<div class="fpc">' . ( '' !== $rows ? '<table class="bl-t"><tr><th>Bill</th><th>What it does</th><th>Status</th></tr>' . $rows . '</table>' : '<p>No bills match.</p>' );
 	$n  = (int) ceil( count( $list ) / $per );
@@ -125,9 +126,11 @@ function blts_bl_page( $no ) {
 	$say = array( 'read' => '&#10004; Marked as read. Thank you.', 'note' => '&#10004; Update added. Another member checks it next.', 'checked' => '&#10004; Checked. Both of you get credit.', 'bad' => 'That update was not added: ' . esc_html( (string) get_transient( 'blts_bl_bad_' . $uid ) ), 'own' => 'Another member has to check your work.', 'rated' => '&#10004; Rating saved. Another member runs it and checks it next.', 'ragree' => '&#10004; Checked. Both of you get credit.' );
 	$h   = isset( $say[ $msg ] ) ? '<p role="status"><b>' . $say[ $msg ] . '</b></p>' : '';
 	$h  .= '<div class="fphd"><div class="fpk"><a href="' . esc_url( blts_bl_url() ) . '">Kansas bills</a> &middot; ' . esc_html( (string) ( $d['biennium'] ?? '' ) ) . '</div><h1>' . esc_html( $no ) . '</h1><div class="fpsub"><span>' . esc_html( (string) ( $b['title'] ?? '' ) ) . '</span></div></div>';
-	$h  .= '<div class="fpc"><p>' . blts_bl_badge( $b['status'] ?? '' ) . ' ' . esc_html( (string) ( $b['status'] ?? '' ) ) . ( ! empty( $b['last_action_date'] ) ? ' &middot; ' . esc_html( $b['last_action_date'] ) : '' ) . '</p>'
+	$kind = blts_bl_kind_now( $b['status'] ?? '', $d['biennium'] ?? '', (int) wp_date( 'Y' ) );
+	$ended = 'dead' === $kind && 'moving' === blts_bl_kind( $b['status'] ?? '' ) ? ' &middot; Died when the ' . esc_html( (string) ( $d['biennium'] ?? '' ) ) . ' session ended' : '';
+	$h  .= '<div class="fpc"><p>' . blts_bl_badge( $b['status'] ?? '', $d['biennium'] ?? '' ) . ' ' . esc_html( (string) ( $b['status'] ?? '' ) ) . $ended . ( ! empty( $b['last_action_date'] ) ? ' &middot; ' . esc_html( $b['last_action_date'] ) : '' ) . '</p>'
 		. ( ! empty( $b['long_title'] ) ? '<p>' . esc_html( $b['long_title'] ) . '</p>' : '' )
-		. ( ! empty( $b['sponsors'] ) ? '<p><b>Sponsors:</b> ' . esc_html( $b['sponsors'] ) . '</p>' : '' ) . '</div>';
+		. ( ! empty( $b['sponsors'] ) ? '<p><b>Sponsors:</b> ' . esc_html( blts_bl_short_list( $b['sponsors'], 6 ) ) . '</p>' : '' ) . '</div>';
 
 	// Read it.
 	$reads = blts_bl_reads( $key );
@@ -153,9 +156,16 @@ function blts_bl_page( $no ) {
 	}
 
 	// 0.85.1 Rate it with your AI, then save the Six Bars; another member checks it.
-	$h .= '<div class="fpc"><h2>Rate it with your AI</h2><p>After you read it, copy this into Claude, ChatGPT or Grok. It rates the bill against the AGCL Control Documents on the Six Citizen Taxpayer Safety Bars.</p>'
-		. ( function_exists( 'blts_wk_ai_box' ) ? blts_wk_ai_box( blts_bl_agcl_prompt( $b ) ) : '<textarea readonly rows="4" style="width:100%">' . esc_textarea( blts_bl_agcl_prompt( $b ) ) . '</textarea>' )
-		. '<p class="fpm">Check the AI: every point should quote the bill. If a quote is not in the bill, do not save that point. If the AI cannot open the link, download the PDF and attach it.</p>';
+	$anyway = ! empty( $_GET['rate'] ); // phpcs:ignore WordPress.Security.NonceVerification -- display only: the member chose to rate a dead bill
+	$canr   = blts_bl_can_rate( $kind, $anyway );
+	$h     .= '<div class="fpc"><h2>Rate it with your AI</h2>';
+	if ( ! $canr ) {
+		$h .= '<p>&#9675; <b>This bill is dead, so it is not rated.</b> Spend your time on live bills. If you know it is coming back (refiled or amended into another bill), you can rate it anyway.</p><p><a class="fpbtn" href="' . esc_url( add_query_arg( 'rate', '1', blts_bl_url( 'ks', $no ) ) ) . '#rate">Rate it anyway</a></p>';
+	} else {
+		$h .= ( 'dead' === $kind ? '<p id="rate"><b>You chose to rate a dead bill.</b> Say why in your summary.</p>' : '' ) . '<p>After you read it, copy this into Claude, ChatGPT or Grok. It rates the bill against the AGCL Control Documents on the Six Citizen Taxpayer Safety Bars.</p>'
+			. ( function_exists( 'blts_wk_ai_box' ) ? blts_wk_ai_box( blts_bl_agcl_prompt( $b ) ) : '<textarea readonly rows="4" style="width:100%">' . esc_textarea( blts_bl_agcl_prompt( $b ) ) . '</textarea>' )
+			. '<p class="fpm">Check the AI: every point should quote the bill. If a quote is not in the bill, do not save that point. If the AI cannot open the link, download the PDF and attach it.</p>';
+	}
 	$rates = blts_bl_rates( $key );
 	$sym   = array( 1 => '&#9650; Better', 0 => '&#8212; No change', -1 => '&#9660; Worse' );
 	foreach ( array_reverse( $rates, true ) as $i => $r ) {
@@ -170,12 +180,12 @@ function blts_bl_page( $no ) {
 		}
 		$h .= '</div>';
 	}
-	if ( $uid ) {
+	if ( $uid && $canr ) {
 		$sel = '';
 		foreach ( blts_bl_bars() as $j => $name ) {
 			$sel .= '<p><label>' . esc_html( $name ) . ' <select name="bar[' . (int) $j . ']" required><option value="">Pick</option><option value="1">Better</option><option value="0">No change</option><option value="-1">Worse</option></select></label></p>';
 		}
-		$h .= '<details><summary><b>Save your AI&#8217;s rating</b></summary><form class="bl-f" method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">' . wp_nonce_field( 'blts_bl_' . $key, '_wpnonce', true, false ) . '<input type="hidden" name="action" value="blts_bill_rate"><input type="hidden" name="bill" value="' . esc_attr( $key ) . '">'
+		$h .= '<details><summary><b>Save your AI&#8217;s rating</b></summary><form class="bl-f" method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">' . wp_nonce_field( 'blts_bl_' . $key, '_wpnonce', true, false ) . '<input type="hidden" name="action" value="blts_bill_rate"><input type="hidden" name="bill" value="' . esc_attr( $key ) . '">' . ( 'dead' === $kind ? '<input type="hidden" name="anyway" value="1">' : '' )
 			. $sel . '<p><label>Which AI <select name="ai"><option>Claude</option><option>ChatGPT</option><option>Grok</option><option>Other</option></select></label></p>'
 			. '<p><label>One-line summary (10 to 200 characters)<br><input type="text" name="summary" size="60" maxlength="200" required></label></p><p><button class="fpbtn" type="submit">Save rating</button></p></form></details>';
 	}
@@ -284,7 +294,9 @@ add_action( 'admin_post_blts_bill_rate', function () {
 	$sum = sanitize_text_field( wp_unslash( $_POST['summary'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification
 	$ai  = sanitize_text_field( wp_unslash( $_POST['ai'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification
 	$ai  = in_array( $ai, array( 'Claude', 'ChatGPT', 'Grok', 'Other' ), true ) ? $ai : 'Other';
-	$bad = blts_bl_rating_problem( $bars, $sum );
+	$d    = blts_bl_feed();
+	$kind = blts_bl_kind_now( $d['by'][ $no ]['status'] ?? '', $d['biennium'] ?? '', (int) wp_date( 'Y' ) );
+	$bad  = blts_bl_can_rate( $kind, ! empty( $_POST['anyway'] ) ) ? blts_bl_rating_problem( $bars, $sum ) : 'This bill is dead. Use Rate it anyway first.'; // phpcs:ignore WordPress.Security.NonceVerification -- checked above
 	if ( '' !== $bad ) {
 		set_transient( 'blts_bl_bad_' . $uid, $bad, 5 * MINUTE_IN_SECONDS );
 		wp_safe_redirect( add_query_arg( 'bl', 'bad', blts_bl_url( 'ks', $no ) ) );
