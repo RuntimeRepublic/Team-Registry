@@ -17,6 +17,7 @@ defined( 'ABSPATH' ) || exit;
 const BLTS_BL_RAW   = 'https://raw.githubusercontent.com/RuntimeRepublic/Team-America/main/data/states/ks/bills.json';
 const BLTS_BL_NOTES = 'blts_bill_notes';
 const BLTS_BL_READS = 'blts_bill_reads';
+const BLTS_BL_RATES = 'blts_bill_ratings'; // 0.85.1
 
 /** The Kansas feed, cached 6 hours (Run now clears blts_watch_*). Keeps the last good copy. */
 function blts_bl_feed() {
@@ -62,13 +63,18 @@ function blts_bl_notes( $key ) {
 	return is_array( $all[ $key ] ?? null ) ? $all[ $key ] : array();
 }
 
+function blts_bl_rates( $key ) {
+	$all = get_option( BLTS_BL_RATES, array() );
+	return is_array( $all[ $key ] ?? null ) ? $all[ $key ] : array();
+}
+
 function blts_bl_reads( $key ) {
 	$all = get_option( BLTS_BL_READS, array() );
 	return (int) ( $all[ $key ] ?? 0 );
 }
 
 function blts_bl_css() {
-	return '<style>.bl-b{display:inline-block;border:2px solid #1B2A4A;border-radius:12px;padding:1px 9px;font-weight:700;font-size:13px;white-space:nowrap}.bl-t td{vertical-align:top;padding:6px 8px;border-bottom:1px solid #e3e7ef}.bl-f input[type=text],.bl-f select,.bl-f textarea{padding:6px;border:1px solid #9aa6bd;border-radius:4px;max-width:100%}.bl-h li{margin:2px 0}.bl-n{border-left:0;background:#f4f6fa;border-radius:6px;padding:8px 10px;margin:8px 0}</style>';
+	return '<style>.bl-b{display:inline-block;border:2px solid #1B2A4A;border-radius:12px;padding:1px 9px;font-weight:700;font-size:13px;white-space:nowrap}.bl-t td{vertical-align:top;padding:6px 8px;border-bottom:1px solid #e3e7ef}.bl-f input[type=text],.bl-f select,.bl-f textarea{padding:6px;border:1px solid #9aa6bd;border-radius:4px;max-width:100%}.bl-h li{margin:2px 0}.bl-n{border-left:0;background:#f4f6fa;border-radius:6px;padding:8px 10px;margin:8px 0}.wk-ai textarea{width:100%;font-size:14px}.wk-m{font-size:14px;color:#445}</style>';
 }
 
 /* ---------- Index ---------- */
@@ -116,7 +122,7 @@ function blts_bl_page( $no ) {
 	$key = 'ks/' . $no;
 	$uid = get_current_user_id();
 	$msg = sanitize_key( wp_unslash( $_GET['bl'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification -- display only
-	$say = array( 'read' => '&#10004; Marked as read. Thank you.', 'note' => '&#10004; Update added. Another member checks it next.', 'checked' => '&#10004; Checked. Both of you get credit.', 'bad' => 'That update was not added: ' . esc_html( (string) get_transient( 'blts_bl_bad_' . $uid ) ), 'own' => 'Another member has to check your update.' );
+	$say = array( 'read' => '&#10004; Marked as read. Thank you.', 'note' => '&#10004; Update added. Another member checks it next.', 'checked' => '&#10004; Checked. Both of you get credit.', 'bad' => 'That update was not added: ' . esc_html( (string) get_transient( 'blts_bl_bad_' . $uid ) ), 'own' => 'Another member has to check your work.', 'rated' => '&#10004; Rating saved. Another member runs it and checks it next.', 'ragree' => '&#10004; Checked. Both of you get credit.' );
 	$h   = isset( $say[ $msg ] ) ? '<p role="status"><b>' . $say[ $msg ] . '</b></p>' : '';
 	$h  .= '<div class="fphd"><div class="fpk"><a href="' . esc_url( blts_bl_url() ) . '">Kansas bills</a> &middot; ' . esc_html( (string) ( $d['biennium'] ?? '' ) ) . '</div><h1>' . esc_html( $no ) . '</h1><div class="fpsub"><span>' . esc_html( (string) ( $b['title'] ?? '' ) ) . '</span></div></div>';
 	$h  .= '<div class="fpc"><p>' . blts_bl_badge( $b['status'] ?? '' ) . ' ' . esc_html( (string) ( $b['status'] ?? '' ) ) . ( ! empty( $b['last_action_date'] ) ? ' &middot; ' . esc_html( $b['last_action_date'] ) : '' ) . '</p>'
@@ -146,6 +152,35 @@ function blts_bl_page( $no ) {
 		$h .= '<div class="fpc"><h2>What has happened</h2><ul class="bl-h">' . $li . '</ul><p class="fpm">Newest first, from the Kansas Legislature.</p></div>';
 	}
 
+	// 0.85.1 Rate it with your AI, then save the Six Bars; another member checks it.
+	$h .= '<div class="fpc"><h2>Rate it with your AI</h2><p>After you read it, copy this into Claude, ChatGPT or Grok. It rates the bill against the AGCL Control Documents on the Six Citizen Taxpayer Safety Bars.</p>'
+		. ( function_exists( 'blts_wk_ai_box' ) ? blts_wk_ai_box( blts_bl_agcl_prompt( $b ) ) : '<textarea readonly rows="4" style="width:100%">' . esc_textarea( blts_bl_agcl_prompt( $b ) ) . '</textarea>' )
+		. '<p class="fpm">Check the AI: every point should quote the bill. If a quote is not in the bill, do not save that point. If the AI cannot open the link, download the PDF and attach it.</p>';
+	$rates = blts_bl_rates( $key );
+	$sym   = array( 1 => '&#9650; Better', 0 => '&#8212; No change', -1 => '&#9660; Worse' );
+	foreach ( array_reverse( $rates, true ) as $i => $r ) {
+		$rows = '';
+		foreach ( blts_bl_bars() as $j => $name ) {
+			$rows .= '<tr><td>' . esc_html( $name ) . '</td><td>' . $sym[ (int) ( $r['bars'][ $j ] ?? 0 ) ] . '</td></tr>';
+		}
+		$chk = ! empty( $r['checker'] ) ? ' &middot; Checked by ' . esc_html( blts_label_callsign( (int) $r['checker'] ) ) : ' &middot; <b>Not checked yet</b>';
+		$h  .= '<div class="bl-n"><p><b>' . esc_html( (string) $r['summary'] ) . '</b></p><table class="bl-t">' . $rows . '</table><p class="fpm">Rated by ' . esc_html( blts_label_callsign( (int) $r['uid'] ) ) . ' with ' . esc_html( (string) $r['ai'] ) . ' on ' . esc_html( wp_date( 'Y-m-d', (int) $r['t'] ) ) . $chk . '</p>';
+		if ( $uid && empty( $r['checker'] ) && (int) $r['uid'] !== $uid ) {
+			$h .= '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">' . wp_nonce_field( 'blts_bl_' . $key, '_wpnonce', true, false ) . '<input type="hidden" name="action" value="blts_bill_rate_check"><input type="hidden" name="bill" value="' . esc_attr( $key ) . '"><input type="hidden" name="i" value="' . (int) $i . '"><button class="fpbtn" type="submit">I ran it too and agree</button></form>';
+		}
+		$h .= '</div>';
+	}
+	if ( $uid ) {
+		$sel = '';
+		foreach ( blts_bl_bars() as $j => $name ) {
+			$sel .= '<p><label>' . esc_html( $name ) . ' <select name="bar[' . (int) $j . ']" required><option value="">Pick</option><option value="1">Better</option><option value="0">No change</option><option value="-1">Worse</option></select></label></p>';
+		}
+		$h .= '<details><summary><b>Save your AI&#8217;s rating</b></summary><form class="bl-f" method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">' . wp_nonce_field( 'blts_bl_' . $key, '_wpnonce', true, false ) . '<input type="hidden" name="action" value="blts_bill_rate"><input type="hidden" name="bill" value="' . esc_attr( $key ) . '">'
+			. $sel . '<p><label>Which AI <select name="ai"><option>Claude</option><option>ChatGPT</option><option>Grok</option><option>Other</option></select></label></p>'
+			. '<p><label>One-line summary (10 to 200 characters)<br><input type="text" name="summary" size="60" maxlength="200" required></label></p><p><button class="fpbtn" type="submit">Save rating</button></p></form></details>';
+	}
+	$h .= '</div>';
+
 	// Member updates: only what the feed misses, checked by another member.
 	$notes = blts_bl_notes( $key );
 	$h    .= '<div class="fpc"><h2>Member updates</h2><p class="fpm">Add only what the official record above does not show yet (a hearing change, a committee note), with an official .gov link. Another member checks it.</p>';
@@ -168,7 +203,7 @@ function blts_bl_page( $no ) {
 	$h .= '</div>';
 
 	// Act.
-	$h .= '<div class="fpc"><h2>Act on it</h2><p>Tell your Kansas senator and representative what you think of ' . esc_html( $no ) . '. A short letter or call from a constituent counts.</p><p><a class="fpbtn" href="https://www.kslegislature.gov/li/" target="_blank" rel="noopener">Find your legislators &#8599;</a></p><p class="fpm">Rate it against the AGCL: ask your AI "/AGCL" with the bill text link.</p></div>';
+	$h .= '<div class="fpc"><h2>Act on it</h2><p>Tell your Kansas senator and representative what you think of ' . esc_html( $no ) . '. A short letter or call from a constituent counts.</p><p><a class="fpbtn" href="https://www.kslegislature.gov/li/" target="_blank" rel="noopener">Find your legislators &#8599;</a></p><p class="fpm">Rate it against the AGCL first, in the box above.</p></div>';
 	return $h;
 }
 
@@ -236,6 +271,47 @@ add_action( 'admin_post_blts_bill_check', function () {
 	$all[ $key ][ $i ]['checked'] = time();
 	update_option( BLTS_BL_NOTES, $all, false );
 	wp_safe_redirect( add_query_arg( 'bl', 'checked', blts_bl_url( 'ks', $no ) ) );
+	exit;
+} );
+
+add_action( 'admin_post_blts_bill_rate', function () {
+	list( $key, $no ) = blts_bl_post_key();
+	$uid  = get_current_user_id();
+	$bars = array();
+	foreach ( range( 0, 5 ) as $j ) {
+		$bars[] = isset( $_POST['bar'][ $j ] ) ? sanitize_text_field( wp_unslash( $_POST['bar'][ $j ] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification -- checked above
+	}
+	$sum = sanitize_text_field( wp_unslash( $_POST['summary'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification
+	$ai  = sanitize_text_field( wp_unslash( $_POST['ai'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification
+	$ai  = in_array( $ai, array( 'Claude', 'ChatGPT', 'Grok', 'Other' ), true ) ? $ai : 'Other';
+	$bad = blts_bl_rating_problem( $bars, $sum );
+	if ( '' !== $bad ) {
+		set_transient( 'blts_bl_bad_' . $uid, $bad, 5 * MINUTE_IN_SECONDS );
+		wp_safe_redirect( add_query_arg( 'bl', 'bad', blts_bl_url( 'ks', $no ) ) );
+		exit;
+	}
+	$all           = get_option( BLTS_BL_RATES, array() );
+	$all           = is_array( $all ) ? $all : array();
+	$all[ $key ][] = array( 'uid' => $uid, 'bars' => array_map( 'intval', $bars ), 'summary' => $sum, 'ai' => $ai, 't' => time(), 'checker' => 0 );
+	update_option( BLTS_BL_RATES, $all, false );
+	wp_safe_redirect( add_query_arg( 'bl', 'rated', blts_bl_url( 'ks', $no ) ) );
+	exit;
+} );
+
+add_action( 'admin_post_blts_bill_rate_check', function () {
+	list( $key, $no ) = blts_bl_post_key();
+	$uid = get_current_user_id();
+	$i   = (int) ( $_POST['i'] ?? -1 ); // phpcs:ignore WordPress.Security.NonceVerification -- checked above
+	$all = get_option( BLTS_BL_RATES, array() );
+	$r   = $all[ $key ][ $i ] ?? null;
+	if ( ! is_array( $r ) || ! empty( $r['checker'] ) || (int) $r['uid'] === $uid ) {
+		wp_safe_redirect( add_query_arg( 'bl', is_array( $r ) && (int) $r['uid'] === $uid ? 'own' : '', blts_bl_url( 'ks', $no ) ) );
+		exit;
+	}
+	$all[ $key ][ $i ]['checker'] = $uid;
+	$all[ $key ][ $i ]['checked'] = time();
+	update_option( BLTS_BL_RATES, $all, false );
+	wp_safe_redirect( add_query_arg( 'bl', 'ragree', blts_bl_url( 'ks', $no ) ) );
 	exit;
 } );
 
