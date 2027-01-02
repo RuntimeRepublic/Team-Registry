@@ -512,4 +512,10 @@ $cl = array( array( 'name' => 'New', 'bioguide' => 'N000001', 'date' => '2026-12
 check( 'hr25 board: new cosponsors in 14 days, withdrawn left out', array( 'New' ) === array_column( blts_hb_new( $cl, '2027-01-01', 14 ), 'name' ) );
 $hd = array( 'sponsor_bioguide' => 'S000001', 'introduced' => '2025-01-03', 'cosponsor_list' => $cl );
 check( 'hr25 board: sponsor, cosponsor, withdrawn, not yet', array( 'sponsor', '2025-01-03' ) === blts_hb_stand( $hd, 's000001' ) && array( 'cosponsor', '2025-03-01' ) === blts_hb_stand( $hd, 'O000001' ) && array( 'withdrawn', '2026-12-31' ) === blts_hb_stand( $hd, 'G000001' ) && array( 'no', '' ) === blts_hb_stand( $hd, 'E000298' ) );
+// 0.85.0 bill pages
+check( 'bills: numbers normalize', 'HB2001' === blts_bl_norm_no( 'hb 2001' ) && 'SB5' === blts_bl_norm_no( 'SB-5' ) && '' === blts_bl_norm_no( 'hello' ) );
+check( 'bills: status kinds', 'law' === blts_bl_kind( 'Approved by Governor' ) && 'law' === blts_bl_kind( 'Vetoes Overridden' ) && 'vetoed' === blts_bl_kind( 'Vetoed' ) && 'dead' === blts_bl_kind( 'Dead / Failed' ) && 'moving' === blts_bl_kind( 'Introduced' ) );
+$bb = array( array( 'bill' => 'HB2001', 'title' => 'Property tax notices', 'status' => 'Dead / Failed', 'last_action_date' => '2026-04-10' ), array( 'bill' => 'SB5', 'title' => 'Sales tax', 'status' => 'Approved by Governor', 'last_action_date' => '2026-05-01' ) );
+check( 'bills: search by number, words, status; newest first', array( 'HB2001' ) === array_column( blts_bl_filter( $bb, 'hb 2001' ), 'bill' ) && array( 'HB2001' ) === array_column( blts_bl_filter( $bb, 'property' ), 'bill' ) && array( 'SB5' ) === array_column( blts_bl_filter( $bb, '', 'law' ), 'bill' ) && array( 'SB5', 'HB2001' ) === array_column( blts_bl_filter( $bb ), 'bill' ) );
+check( 'bills: member update rules', '' === blts_bl_note_problem( 'Hearing moved to Tuesday at 9.', 'https://www.kslegislature.gov/li/x' ) && '' !== blts_bl_note_problem( 'short', '' ) && '' !== blts_bl_note_problem( 'Hearing moved to Tuesday at 9.', 'http://kslegislature.gov/x' ) && '' !== blts_bl_note_problem( 'Hearing moved to Tuesday at 9.', 'https://news.example.com/x' ) );
 exit( $fail ? 1 : 0 );
