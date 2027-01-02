@@ -121,6 +121,7 @@ function blts_reg_page( $id ) {
 	$def = blts_reg_defs()[ $id ];
 	$c   = blts_reg_counts( $id );
 	$h   = '<div class="fphd"><div class="fpk">The Registry &middot; BlueprintLiberty.com</div><h1>' . esc_html( $def['name'] ) . '</h1><div class="fpsub"><span>' . esc_html( blts_reg_wanted( $def, $c['reg'], $c['ver'] ) ) . '</span></div></div>';
+	$h  .= ( 'hr25' === $id && function_exists( 'blts_hb_board' ) ? blts_hb_board() : '' ); // 0.84.0
 	$h  .= '<div class="fpc"><h2>Register</h2>' . blts_reg_box( $id ) . '</div>';
 	$rows = '';
 	foreach ( $c['states'] as $st => $n ) {

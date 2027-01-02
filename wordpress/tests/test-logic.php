@@ -507,4 +507,9 @@ $whole = "Office ID: ks-sen-c3\nReport date: 2027-01-01\nItems:\n2026-12-30 | Se
 check( 'watch report: a whole pasted box keeps only the items (summary and its wrap left out)', "2026-12-30 | Second item. | https://www.moran.senate.gov/a/ | watch" === blts_wr_norm_items( $whole ) );
 // 0.83.5 my reports this week
 check( 'watch to-do: filed this week counts; last week does not', blts_wr_week_done( array( 'ks-sen-c3|2027-01-01' ), 'ks-sen-c3', '2027-01-01' ) && ! blts_wr_week_done( array( 'ks-sen-c3|2026-12-24' ), 'ks-sen-c3', '2027-01-01' ) && ! blts_wr_week_done( array( 'ks-sen-c3|2027-01-01' ), 'ks-04', '2027-01-01' ) );
+// 0.84.0 H.R. 25 board
+$cl = array( array( 'name' => 'New', 'bioguide' => 'N000001', 'date' => '2026-12-28' ), array( 'name' => 'Old', 'bioguide' => 'O000001', 'date' => '2025-03-01' ), array( 'name' => 'Gone', 'bioguide' => 'G000001', 'date' => '2026-12-30', 'withdrawn' => '2026-12-31' ) );
+check( 'hr25 board: new cosponsors in 14 days, withdrawn left out', array( 'New' ) === array_column( blts_hb_new( $cl, '2027-01-01', 14 ), 'name' ) );
+$hd = array( 'sponsor_bioguide' => 'S000001', 'introduced' => '2025-01-03', 'cosponsor_list' => $cl );
+check( 'hr25 board: sponsor, cosponsor, withdrawn, not yet', array( 'sponsor', '2025-01-03' ) === blts_hb_stand( $hd, 's000001' ) && array( 'cosponsor', '2025-03-01' ) === blts_hb_stand( $hd, 'O000001' ) && array( 'withdrawn', '2026-12-31' ) === blts_hb_stand( $hd, 'G000001' ) && array( 'no', '' ) === blts_hb_stand( $hd, 'E000298' ) );
 exit( $fail ? 1 : 0 );
