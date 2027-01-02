@@ -237,6 +237,7 @@ Install: Plugins > Add New > Upload Plugin > choose blueprint-liberty-team-sync.
 
 0.66.0: AI-first letters (James, 2026-12-31). Step 4: the prompt has the member's AI interview them and make the two-page PDF with Team-America's make_letter.py (AIs that run Python) or LAYOUT.md (others), plus a backup block. c. Check your AI's PDF: the checklist from the back file; "My PDF passes" unlocks only when every line is checked; "Something's missing, or my AI can't make PDFs: use the website" opens the website letter maker (paste-back, now the backup). Step 5 (Log it) asks which AI helped, House or Senate, and the six bar numbers (team numbers pre-filled, or the ones from the website maker).
 
+0.84.0: H.R. 25 board (James, 2027-01-01): cosponsor count, latest action and "New cosponsors (last 14 days)" on /registry/hr25/, a Sponsor / Cosponsor / Not a cosponsor line on each Office Holder page, and "hr25" in /feed/situation.json. Data from the Congress.gov API daily feed in Team-America (data/congress/hr-25.json).
 0.83.11: New GitHub video, "GitHub: Your Force Multiplier" (54 s, https://youtu.be/GQk_HQxgqcQ), replaces the Dec 30 "Why You Need GitHub" video on the profile. The Members tab GitHub line gets a "Watch why (54 s)" button.
 0.83.10: Members tab wording (James, 2027-01-01): a GitHub record is "not needed to take part, but vital to be a force multiplier: your work is credited to you, your AI can work in the team's files, and the record lasts."
 

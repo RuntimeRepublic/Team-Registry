@@ -210,11 +210,13 @@ function blts_wr_todo_html( $uid, $office ) {
 	$today = function_exists( 'blts_ss_today' ) ? blts_ss_today() : wp_date( 'Y-m-d' );
 	$rows  = '';
 	$next  = '';
+	$left  = 0; // 0.84.0: this page counts too, so "all filed" shows only when every office is filed
 	foreach ( $offs as $oid => $o ) {
 		if ( strtoupper( (string) ( $o['state'] ?? '' ) ) !== $st ) {
 			continue;
 		}
 		$filed = blts_wr_week_done( $done, $oid, $today );
+		$left += $filed ? 0 : 1;
 		$name  = trim( ( $o['title'] ?? '' ) . ' ' . ( $o['name'] ?? $oid ) );
 		if ( ! $filed && $oid !== $office && '' === $next ) {
 			$next = '<a class="op-btn" href="' . esc_url( blts_op_url( $oid ) ) . '#watch">Next report: ' . esc_html( $name ) . ' &rarr;</a>';
@@ -222,5 +224,5 @@ function blts_wr_todo_html( $uid, $office ) {
 		$rows .= '<li>' . ( $filed ? '&#10004; Filed' : '&#9744; To do' ) . ' &middot; <a href="' . esc_url( blts_op_url( $oid ) ) . '#watch">' . esc_html( $name ) . '</a>' . ( $oid === $office ? ' <span class="muted">(this page)</span>' : '' ) . '</li>';
 	}
 	return '<div class="op-cov" style="margin:8px 0"><div class="op-k" style="color:#1B2A4A">My reports this week</div><ul style="margin:6px 0 8px 18px">' . $rows . '</ul>'
-		. ( '' !== $next ? $next : '<span class="muted">&#10004; All your ' . esc_html( $st ) . ' offices are filed this week.</span>' ) . '</div>';
+		. ( '' !== $next ? $next : ( $left ? '<span class="muted">This page is the last one to file this week.</span>' : '<span class="muted">&#10004; All your ' . esc_html( $st ) . ' offices are filed this week.</span>' ) ) . '</div>';
 }

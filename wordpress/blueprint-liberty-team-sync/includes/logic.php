@@ -2842,3 +2842,38 @@ function blts_wr_week_done( $done, $office, $today ) {
 	}
 	return false;
 }
+
+/* ---------- 0.84.0 H.R. 25 board (Congress.gov API daily feed in Team-America data/congress/hr-25.json) ---------- */
+
+/** Cosponsors who signed on in the last $days days and have not withdrawn, newest first. */
+function blts_hb_new( $list, $today, $days = 14 ) {
+	$from = gmdate( 'Y-m-d', strtotime( $today . ' -' . (int) $days . ' days' ) );
+	$out  = array();
+	foreach ( is_array( $list ) ? $list : array() as $c ) {
+		if ( ! is_array( $c ) || empty( $c['date'] ) || ! empty( $c['withdrawn'] ) ) {
+			continue;
+		}
+		if ( (string) $c['date'] >= $from ) {
+			$out[] = $c;
+		}
+	}
+	usort( $out, function ( $a, $b ) { return strcmp( (string) $b['date'], (string) $a['date'] ); } );
+	return $out;
+}
+
+/** Where one member of Congress stands on H.R. 25: array( 'sponsor'|'cosponsor'|'withdrawn'|'no', date ). */
+function blts_hb_stand( $data, $bioguide ) {
+	$bioguide = strtoupper( (string) $bioguide );
+	if ( '' === $bioguide || ! is_array( $data ) ) {
+		return array( '', '' );
+	}
+	if ( strtoupper( (string) ( $data['sponsor_bioguide'] ?? '' ) ) === $bioguide ) {
+		return array( 'sponsor', (string) ( $data['introduced'] ?? '' ) );
+	}
+	foreach ( (array) ( $data['cosponsor_list'] ?? array() ) as $c ) {
+		if ( is_array( $c ) && strtoupper( (string) ( $c['bioguide'] ?? '' ) ) === $bioguide ) {
+			return ! empty( $c['withdrawn'] ) ? array( 'withdrawn', (string) $c['withdrawn'] ) : array( 'cosponsor', (string) ( $c['date'] ?? '' ) );
+		}
+	}
+	return array( 'no', '' );
+}

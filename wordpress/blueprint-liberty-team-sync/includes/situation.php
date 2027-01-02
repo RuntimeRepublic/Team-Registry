@@ -56,7 +56,7 @@ function blts_sf_situation() {
 			$offices[] = array( 'office' => $oid, 'watchers' => $cv['words'], 'covered' => $cv['covered'], 'url' => blts_op_url( $oid ) );
 		}
 	}
-	$c = array( 'format' => 'situation/1', 'as_of' => gmdate( 'c' ), 'news' => $news, 'want_ads' => $ads, 'campaigns' => $camp, 'registry' => $reg, 'offices' => $offices, 'links' => blts_sf_links(), 'footer' => 'BlueprintLiberty.com · RuntimeRepublic.com' );
+	$c = array( 'format' => 'situation/1', 'as_of' => gmdate( 'c' ), 'news' => $news, 'want_ads' => $ads, 'campaigns' => $camp, 'registry' => $reg, 'hr25' => function_exists( 'blts_hb_feed' ) ? blts_hb_feed() : null, 'offices' => $offices, 'links' => blts_sf_links(), 'footer' => 'BlueprintLiberty.com · RuntimeRepublic.com' );
 	set_transient( 'blts_watch_sf', $c, 10 * MINUTE_IN_SECONDS );
 	return $c;
 }
