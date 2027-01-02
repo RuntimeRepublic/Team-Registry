@@ -2943,3 +2943,35 @@ function blts_bl_note_problem( $text, $url ) {
 	}
 	return '';
 }
+
+/* ---------- 0.85.1 Bill ratings (AGCL, Six Citizen Taxpayer Safety Bars) ---------- */
+
+function blts_bl_bars() {
+	return array( 'Property Security', 'Spending Power', 'Safety', 'Simplicity', 'Taxpayer Supremacy', 'Taxpayer Telemetry' );
+}
+
+/** The copy-ready /AGCL prompt for one bill. */
+function blts_bl_agcl_prompt( $b ) {
+	$b = is_array( $b ) ? $b : array();
+	$p = '/AGCL Rate Kansas bill ' . ( $b['bill'] ?? '' ) . ' (' . ( $b['title'] ?? '' ) . ') against the AGCL Control Documents.';
+	$p .= ' Read the official text: ' . ( ! empty( $b['text_url'] ) ? $b['text_url'] : ( $b['link'] ?? '' ) ) . '.';
+	if ( ! empty( $b['fiscal_note_url'] ) ) {
+		$p .= ' Fiscal note: ' . $b['fiscal_note_url'] . '.';
+	}
+	$p .= ' Quote the bill for every point. If you cannot open the text, say so and stop. End with the Six Bars, each as Better, No change or Worse with one reason: ' . implode( ', ', blts_bl_bars() ) . '.';
+	return $p;
+}
+
+/** A saved rating: six bars, each 1 (better), 0 (no change) or -1 (worse), and a 10 to 200 character summary. '' when fine. */
+function blts_bl_rating_problem( $bars, $summary ) {
+	if ( ! is_array( $bars ) || 6 !== count( $bars ) ) {
+		return 'Pick all six bars.';
+	}
+	foreach ( $bars as $v ) {
+		if ( ! in_array( (int) $v, array( -1, 0, 1 ), true ) || '' === (string) $v ) {
+			return 'Pick all six bars.';
+		}
+	}
+	$n = strlen( trim( (string) $summary ) );
+	return ( $n < 10 || $n > 200 ) ? 'Write a summary of 10 to 200 characters.' : '';
+}
