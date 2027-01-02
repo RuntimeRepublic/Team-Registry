@@ -351,7 +351,7 @@
           }
         ],
         "counts": {
-          "other": 8,
+          "other": 9,
           "letter-card": 2,
           "action-vote": 3,
           "action-card": 2,
@@ -359,6 +359,14 @@
           "joined": 2
         },
         "events": [
+          {
+            "date": "2027-01-01",
+            "login": "blueprint-liberty-bot[bot]",
+            "type": "other",
+            "text": "Team issue opened",
+            "title": "[Watch report] ks-sen-c3, 2027-01-01, Longbow",
+            "url": "https://github.com/RuntimeRepublic/Team-America/issues/73"
+          },
           {
             "date": "2027-01-01",
             "login": "blueprint-liberty-bot[bot]",
